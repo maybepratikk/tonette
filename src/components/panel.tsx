@@ -29,7 +29,8 @@ const subscribeWide = (onChange: () => void) => {
  * The editing panel: presets and a few sliders for all sounds, or every
  * setting of one. It floats on the right on wide screens. On phones it's a
  * sheet over the lower part of the page, so the example being tuned stays in
- * reach above it. Either way it shrinks into one button named after the sound,
+ * reach above it, or most of the screen when a phone lies on its side. Either
+ * way it shrinks into one button named after the sound,
  * and grows back out of it (panel.module.css).
  */
 export function Panel() {
@@ -72,7 +73,7 @@ export function Panel() {
       data-moving={moving || undefined}
       className={cn(
         styles.shell,
-        "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:h-[66dvh] panel:top-4 panel:right-4 panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
+        "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[max(66dvh,min(24rem,100dvh-0.5rem))] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
         !settled && "**:transition-none",
       )}
     >

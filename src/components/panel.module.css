@@ -38,6 +38,8 @@
   --mute-top: 0px;
   --mute-move: calc(-8px - var(--bar-w));
   --mute-seen: visible;
+  /* On phones the two are in the middle together. */
+  --beside: 0px;
 
   /* Leaving is quicker than arriving, and what fades goes first. */
   --time: 280ms;
@@ -55,14 +57,21 @@
   /* On phones it's in the middle at the bottom, and grows up into a sheet. */
   @media (width < 56rem) {
     --low: max(1rem, env(safe-area-inset-bottom));
-    --right: calc((100cqw - var(--bar-w)) / 2);
-    --left: var(--right);
+    --right: calc((100cqw - var(--bar-w)) / 2 + var(--beside));
+    --left: calc((100cqw - var(--bar-w)) / 2 - var(--beside));
     --top: calc(100cqh - var(--low) - var(--bar-h));
     --bottom: var(--low);
     --mute-top: calc(100cqh - var(--low) - var(--bar-h));
-    --mute-move: calc(var(--bar-w) / 2 + 8px + var(--bar-h) - 50cqw);
+    --mute-move: calc(
+      var(--bar-w) / 2 + 8px + var(--bar-h) - 50cqw - var(--beside)
+    );
 
-    transform-origin: 50% calc(100% - var(--low) - var(--bar-h) / 2);
+    transform-origin: calc(50% - var(--beside))
+      calc(100% - var(--low) - var(--bar-h) / 2);
+
+    &:has(.mute) {
+      --beside: calc((var(--bar-h) + 8px) / 2);
+    }
   }
 
   /* The whole button gives, not only what's pressed inside it. */

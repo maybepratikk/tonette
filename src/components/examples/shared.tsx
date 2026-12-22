@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
+// Safari on an iPhone zooms in on a field with text under 16px, on any width.
+// What's written there before you type doesn't count, and matches the page.
 export const FIELD =
-  "w-full bg-control px-4 inner-ring text-base text-foreground placeholder:text-muted-foreground sm:text-sm";
+  "w-full bg-control px-4 inner-ring text-sm text-foreground placeholder:text-sm placeholder:text-muted-foreground pointer-coarse:text-base";
 
 /** Things to do in a while, dropped if the example goes away or `clear`s. */
 export function useLater() {

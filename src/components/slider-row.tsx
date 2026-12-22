@@ -208,7 +208,7 @@ export function SliderRow({
             if (e.key === "Escape") setDraft(null);
           }}
           className={cn(
-            "pointer-events-none relative h-full w-18 bg-transparent text-right tabular-nums transition-colors duration-150 ease-out focus:pointer-events-auto focus:cursor-text focus:text-foreground focus:select-text focus-visible:outline-0",
+            "pointer-events-none relative h-full w-18 bg-transparent text-right tabular-nums transition-colors duration-150 ease-out focus:pointer-events-auto focus:cursor-text focus:text-foreground focus:select-text focus-visible:outline-0 pointer-coarse:focus:text-base",
             value === original ? "text-muted-foreground" : "text-foreground",
           )}
         />

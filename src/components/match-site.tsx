@@ -187,7 +187,7 @@ export function MatchSite() {
             }}
             className={cn(
               FIELD,
-              "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none quiet-scrollbar rounded-[20px] py-2 sm:py-[9.5px]",
+              "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none quiet-scrollbar rounded-[20px] py-[9.5px] pointer-coarse:py-2 pointer-coarse:placeholder:leading-6",
               // A long link stays on its line.
               !text.trim().includes("\n") &&
                 "h-10 [scrollbar-width:none] whitespace-nowrap",

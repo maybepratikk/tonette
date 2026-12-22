@@ -164,7 +164,7 @@ export function Passcode() {
   );
 }
 
-const LINK = "example.com/invite/9f3a";
+const LINK = "example.com/i/9f3a";
 
 export function Copying() {
   const [copied, setCopied] = useState(false);

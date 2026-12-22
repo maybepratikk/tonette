@@ -68,6 +68,8 @@ function Bars({ levels }: { levels: number[] }) {
   return (
     <svg
       viewBox={`0 0 ${BARS * 4 - 2} 48`}
+      // Beside the play button, however wide the row is.
+      preserveAspectRatio="xMinYMid"
       className="size-full"
       fill="currentColor"
     >

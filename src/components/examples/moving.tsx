@@ -145,7 +145,10 @@ export function Carousel() {
           aria-label="Previous"
           disabled={at === 0}
           onClick={() => go(at - 1)}
-          className={buttonClass("quiet", "w-8 px-0 disabled:text-label")}
+          className={buttonClass(
+            "quiet",
+            "w-8 px-0 disabled:text-label pointer-coarse:w-10",
+          )}
         >
           <IconChevronLeftSmall size={18} />
         </button>
@@ -157,7 +160,10 @@ export function Carousel() {
           aria-label="Next"
           disabled={at === TIPS.length - 1}
           onClick={() => go(at + 1)}
-          className={buttonClass("quiet", "w-8 px-0 disabled:text-label")}
+          className={buttonClass(
+            "quiet",
+            "w-8 px-0 disabled:text-label pointer-coarse:w-10",
+          )}
         >
           <IconChevronRightSmall size={18} />
         </button>
