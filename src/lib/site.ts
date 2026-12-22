@@ -7,6 +7,12 @@ export const site = {
     "Design UI sound effects in your browser. Shape 44 sounds for buttons, switches, alerts and typing, then add them to your app. No audio files needed.",
 };
 
+/** Under the contents, or at the end of the page where those don't show. */
+export const links = [
+  { label: "GitHub", href: "https://github.com/maybepratikk" },
+  { label: "Twitter", href: "https://x.com/maybepratikk" },
+];
+
 /** What people install, and import the sounds from. */
 export const packageName = "tonette";
 /** The version `pnpm build:package` makes. CHANGELOG.md says what's in it. */

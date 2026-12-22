@@ -1,6 +1,7 @@
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
 import { Install } from "@/components/install";
+import { Links } from "@/components/links";
 import { MatchSite } from "@/components/match-site";
 import { PageSounds } from "@/components/page-sounds";
 import { Panel } from "@/components/panel";
@@ -116,6 +117,10 @@ export default function Home() {
               </div>
             ))}
           </section>
+
+          <footer className="border-t pt-4 text-[13px]/[1.5] tall:hidden">
+            <Links className="flex-wrap gap-x-5" />
+          </footer>
         </div>
       </main>
       <Panel />

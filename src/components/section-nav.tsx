@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Collapse } from "@/components/collapse";
+import { Links } from "@/components/links";
 import { exampleGroups } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ const ROW = 24;
 /**
  * The contents, left of the column on wide screens. Every section is always
  * there, and the one you're in opens to its examples, so it never outgrows
- * the window.
+ * the window. The links come under them where there's room.
  */
 export function SectionNav() {
   const [current, setCurrent] = useState(places[0]);
@@ -90,65 +91,68 @@ export function SectionNav() {
   };
 
   return (
-    <nav
-      aria-label="Contents"
-      className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2 pb-4 text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-580px),96px)] nav:block"
-    >
-      <ul>
-        {sections.map(({ id, title, items }) => {
-          const at = items.findIndex((item) => item.id === current);
-          const here = at >= 0 || id === current;
-          return (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={id === current ? "location" : undefined}
-                onClick={(e) => go(e, items[0]?.id ?? id, id)}
-                className={cn(
-                  "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
-                  here ? "text-foreground" : "text-muted-foreground",
+    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-580px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-672px),96px)]">
+      <nav
+        aria-label="Contents"
+        className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
+      >
+        <ul>
+          {sections.map(({ id, title, items }) => {
+            const at = items.findIndex((item) => item.id === current);
+            const here = at >= 0 || id === current;
+            return (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  aria-current={id === current ? "location" : undefined}
+                  onClick={(e) => go(e, items[0]?.id ?? id, id)}
+                  className={cn(
+                    "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
+                    here ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {title}
+                </a>
+                {items.length > 0 && (
+                  <Collapse open={at >= 0}>
+                    <ul className="relative mt-0.5 mb-2 border-l">
+                      <span
+                        aria-hidden
+                        className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
+                        style={{
+                          height: ROW,
+                          translate: `0 ${Math.max(at, 0) * ROW}px`,
+                        }}
+                      />
+                      {items.map((item) => (
+                        <li key={item.id}>
+                          <a
+                            href={`#${item.id}`}
+                            aria-current={
+                              item.id === current ? "location" : undefined
+                            }
+                            onClick={(e) => go(e, item.id, item.id)}
+                            style={{ height: ROW }}
+                            className={cn(
+                              "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
+                              item.id === current
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {item.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </Collapse>
                 )}
-              >
-                {title}
-              </a>
-              {items.length > 0 && (
-                <Collapse open={at >= 0}>
-                  <ul className="relative mt-0.5 mb-2 border-l">
-                    <span
-                      aria-hidden
-                      className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
-                      style={{
-                        height: ROW,
-                        translate: `0 ${Math.max(at, 0) * ROW}px`,
-                      }}
-                    />
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <a
-                          href={`#${item.id}`}
-                          aria-current={
-                            item.id === current ? "location" : undefined
-                          }
-                          onClick={(e) => go(e, item.id, item.id)}
-                          style={{ height: ROW }}
-                          className={cn(
-                            "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
-                            item.id === current
-                              ? "text-foreground"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {item.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </Collapse>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <Links className="hidden shrink-0 flex-col px-2 pt-10 pb-4 tall:flex" />
+    </div>
   );
 }

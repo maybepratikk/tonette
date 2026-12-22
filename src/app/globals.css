@@ -50,6 +50,9 @@
   color-scheme: dark;
 }
 
+/* Room for the contents with the links under them. */
+@custom-variant tall (@media (width >= 80rem) and (height >= 43rem));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
