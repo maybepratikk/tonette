@@ -14,7 +14,9 @@
 
 ## All sounds and one sound
 
-The panel has two levels. The menu at its top moves between them.
+Press **Edit** to open the panel. It has two levels, and the menu at its top moves between them.
+
+The whole page plays the sounds you're making: the examples, and the site's own buttons, links and fields. The speaker beside the panel mutes it, and stays that way until you turn it back on. On a phone it's beside **Edit**, while the panel is closed.
 
 <table>
   <tr>

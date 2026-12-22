@@ -28,6 +28,8 @@ export {
   IconTrashCan,
   IconTrophy,
   IconUnlocked,
+  IconVolumeFull,
+  IconVolumeOff,
   IconWifiFull,
   IconWifiNoSignal,
 } from "./placeholder-icons";

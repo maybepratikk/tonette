@@ -1,0 +1,207 @@
+# Tonette
+
+Interface sounds for the web, made by code. Add one line and your React app has them: a tap for a button, a lower note as a switch turns off, a slide as a menu opens.
+
+- **44 sounds, no audio files.** Every one is made with the Web Audio API as it plays.
+- **They play by themselves.** Buttons, switches, tabs, menus, dialogs and sliders need no handlers.
+- **Tune them in your own app.** A panel on localhost changes them as you listen. Production builds leave it out.
+- **No dependencies.** The sounds and what plays them add about 9 KB zipped to your app.
+
+![A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played.](https://raw.githubusercontent.com/maybepratikk/tonette/main/docs/images/toolbar.png)
+
+## Install
+
+```bash
+npm install tonette
+```
+
+Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 18 or later. [Without React](#without-react) works too.
+
+## Use it
+
+Put `<Sounds />` in your layout, once:
+
+```tsx
+import { Sounds } from "tonette";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <Sounds />
+      </body>
+    </html>
+  );
+}
+```
+
+This is a Next.js layout, where it needs no `"use client"`. With Vite, put it in your top component.
+
+Now press something. For what can't be seen from outside, like whether a save worked, play a sound yourself:
+
+```tsx
+import { play } from "tonette";
+
+async function onSave() {
+  play((await save()) ? "success" : "failure");
+}
+```
+
+## What plays by itself
+
+| When you                           | It plays                                     |
+| ---------------------------------- | -------------------------------------------- |
+| Press a button or a menu item      | `tap`                                        |
+| Turn a switch on or off            | `toggle`, lower for off                      |
+| Tick a checkbox                    | `check`, lower when it's cleared             |
+| Choose a radio, tab or option      | `select`                                     |
+| Open or close a menu or a popover  | `open`, lower as it closes                   |
+| Open or close a dialog or a drawer | `dialog`, lower as it closes                 |
+| Open or close an accordion         | `expand`, lower as it closes                 |
+| Move a slider                      | `tick`, higher towards the end               |
+| Follow a link                      | Nothing, unless you ask: `<Sounds links />`  |
+| Type in a field                    | Nothing, unless you ask: `<Sounds typing />` |
+
+It goes by roles and states, like `role="switch"` and `aria-expanded`, so it works with any component library that sets them. One action plays one sound.
+
+An element can have another sound, or none:
+
+```tsx
+<button data-sound="delete">Delete</button>
+<button data-sound="none">Quiet</button>
+```
+
+## Change the sounds
+
+In development there's a small button at the bottom right of your app. It opens a panel with presets, a few sliders for the whole set, and every setting of each sound. **Select** picks something in your app, to give it a sound of its own.
+
+What you change stays in your browser until it's in your code. **Copy prompt** has everything a coding agent needs to put it there.
+
+By hand, give `<Sounds />` the sounds that should differ:
+
+```tsx
+import { Sounds, type SoundSet } from "tonette";
+
+const sounds = {
+  tap: { pitch: 520, decay: 90 },
+  // One of your own, for data-sound="tile" or play("tile").
+  tile: { material: "wood", pitch: 380, decay: 60 },
+} satisfies SoundSet;
+
+<Sounds sounds={sounds} />;
+```
+
+What a sound leaves out has its default. The types describe every setting. Keep the object outside your component, so it isn't a new one on every render.
+
+## Play
+
+```ts
+play("toggle", { transpose: -5 });
+```
+
+| Option      | Type      | What it does                                             |
+| ----------- | --------- | -------------------------------------------------------- |
+| `on`        | `Element` | Moves this element with the sound                        |
+| `transpose` | `number`  | Moves the whole sound up or down, in semitones           |
+| `gain`      | `number`  | Multiplies the volume: `0.5` is half, `1` is as designed |
+
+It gives you a function that stops the sound, for one that repeats:
+
+```ts
+const stop = play("ring");
+stop();
+```
+
+## Let people mute it
+
+Not everyone wants sounds, so give them a way out. It's remembered in their browser:
+
+```tsx
+"use client";
+
+import { useMuted } from "tonette";
+
+export function MuteButton() {
+  const [muted, setMuted] = useMuted();
+  return (
+    <button onClick={() => setMuted(!muted)}>
+      {muted ? "Turn sounds on" : "Turn sounds off"}
+    </button>
+  );
+}
+```
+
+`setMuted` also works on its own, outside a component.
+
+## The 44 sounds
+
+| For      | Names                                                                     |
+| -------- | ------------------------------------------------------------------------- |
+| Pressing | `tap` `toggle` `select` `tick` `step` `like` `rate` `delete` `shutter`    |
+| Writing  | `type` `check` `digit` `unlock` `copy` `undo`                             |
+| Moving   | `lift` `drop` `swipe` `add`                                               |
+| Opening  | `open` `expand` `dialog`                                                  |
+| Outcomes | `success` `failure` `warning` `info` `accept` `error` `achievement`       |
+| Waiting  | `progress` `complete` `count` `alarm` `refresh` `record` `stop`           |
+| People   | `notify` `send` `receive` `ring` `answer` `hangup` `connect` `disconnect` |
+
+They share one scale and one beat, so any of them can follow another. `sounds` has the settings of each.
+
+## Move with the sound
+
+Each sound also has a movement, made from the same settings. `play("tap", { on: button })` does both. For the movement alone:
+
+| Function                  | What it gives you                                                |
+| ------------------------- | ---------------------------------------------------------------- |
+| `animate(element, sound)` | Moves the element now, and returns its `Animation`               |
+| `motion(sound)`           | The duration and keyframes, for an animation library             |
+| `motionCss(name, sound)`  | The same movement as CSS: `@keyframes` and a class with the name |
+
+They take settings, like `sounds.tap`. `animate` and `motionCss` respect reduced motion. With `motion`, check `prefers-reduced-motion` yourself.
+
+## Without React
+
+`tonette/vanilla` doesn't need React. It has no panel or components, and the rest is the same:
+
+```ts
+import { listen, play, setSounds } from "tonette/vanilla";
+
+// Buttons, switches and the like sound by themselves from here on.
+const stop = listen({ links: false, typing: false });
+
+// Your own settings, if you have any.
+setSounds({ tap: { pitch: 520, decay: 90 } });
+
+play("success");
+```
+
+It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
+
+In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
+
+## In production
+
+The sounds stay and the panel goes. It loads behind a check of `process.env.NODE_ENV`, which Next.js, Vite and other bundlers fill in, so your production build drops it.
+
+## Browsers
+
+Recent versions of Chrome, Edge, Firefox and Safari. It has been tested in Chrome so far.
+
+Browsers block audio until someone presses something on the page. Until then, `play` does nothing.
+
+## Known limits
+
+- A `div` that only has a click handler is silent until you give it a `data-sound`. Make it a `button` if you can, so it works with a keyboard too.
+- A dialog that takes a while to open may play `tap` first.
+- The first sound after a page loads can be a little late.
+- While a native `<dialog>` is open as a modal, the panel can't be used.
+- The package has only ES modules.
+
+## Licence
+
+[MIT](https://github.com/maybepratikk/tonette/blob/main/LICENSE). [What's new](https://github.com/maybepratikk/tonette/blob/main/CHANGELOG.md) in each version.

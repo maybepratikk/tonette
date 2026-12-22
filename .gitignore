@@ -10,5 +10,6 @@
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+/dist/
 /toolbar/dist/
 /toolbar/*.tgz

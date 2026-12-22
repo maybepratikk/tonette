@@ -12,23 +12,22 @@
 
 ## Overview
 
-Tonette is one page and two routes. The sounds are edited and played in the browser. The server only builds packages and reads the design of other sites. There's no database and there are no accounts.
+Tonette is one page, one route and one npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
 
 <p align="center">
-  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store, and /p builds the package your project installs from the store's edits." width="960">
+  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a prompt or a file, for your project, which plays them with the package from npm." width="960">
 </p>
 
 ## Routes
 
-| Route            | What it does                                                                  |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `/`              | The whole site                                                                |
-| `/p/<edits>.tgz` | Builds an npm package from the edits in its address. 404 if they aren't valid |
-| `/design?url=`   | Returns a page's corners, timing, easing, spacing and lightness, as JSON      |
+| Route          | What it does                                                             |
+| -------------- | ------------------------------------------------------------------------ |
+| `/`            | The whole site                                                           |
+| `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
 
 ## The engine
 
-`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. Both are used by the site and copied into every package as they are. `loaders/engine-source.mjs` turns them into text, JavaScript and type declarations when the site is built.
+`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. The site and the package both use them as they are. They're also in what people copy from **Other ways to take it**: `loaders/engine-source.mjs` turns them into text and JavaScript for that when the site is built.
 
 That puts two rules on them. They can't import anything they don't bring along, and every function they export needs its return type written out, or the build stops with an error.
 
@@ -44,12 +43,20 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 ## Installing
 
-`link.ts` writes the difference between your sounds and the originals into an address, and reads it back. It accepts nothing but known settings within their range, because those values end up in code that people run.
+`package/build.mjs` makes the npm package in `dist`. It has three parts:
 
-`package.ts` builds the files and puts them in a `.tgz`. The same address always gives the same bytes: the dates in it are fixed, and it's stored without compression, as that can differ between versions of Node.js.
+| File         | What it is                                                               |
+| ------------ | ------------------------------------------------------------------------ |
+| `index.js`   | `<Sounds />`, `useMuted` and `play`, for React                           |
+| `vanilla.js` | The same without React or the panel                                      |
+| `panel.js`   | The panel. `<Sounds />` loads it in development, and production drops it |
+
+The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
+
+`prompt.ts` writes the prompt people copy from the site, and `toolbar/prompt.ts` the one from the panel. They share the parts they have in common.
 
 > [!IMPORTANT]
-> Lockfiles keep a checksum of the package. Once the site is public, a change to the engine, the original sounds or the package's files changes what existing addresses give. Clean installs with an older lockfile would then fail. Before such a change, give the route a version, like `/p/2/…`, and keep the old one.
+> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can: the site's prompt puts all 44 in the file, so nobody depends on them without knowing.
 
 ## What's saved
 
@@ -59,8 +66,10 @@ Everything is kept in the browser's `localStorage`:
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached, and your package manager |
 | `ui-sounds-history` | The last 100 steps, for undo and redo                                                                             |
+| `tonette-tried`     | That the panel has been opened, so the "Try it out" note doesn't come back                                        |
+| `tonette-muted`     | That the page is muted                                                                                            |
 
-The keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved. From before the sounds were linked, the set gets its scale and beat, and every setting someone changed on a single sound keeps its value, detached.
+The first two keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved. From before the sounds were linked, the set gets its scale and beat, and every setting someone changed on a single sound keeps its value, detached.
 
 ## Project layout
 
@@ -68,11 +77,11 @@ The keys use the name the project had at first, so what people saved then still 
 docs/                        these guides and their pictures
 loaders/engine-source.mjs    the engine as text, JavaScript and types
 scripts/                     switches the icons to Central Icons
-toolbar/                     the toolbar package and its build
+package/                     what's published on npm: its entries, README and build
+toolbar/                     what listens to an app, and the panel in it
 src/
   app/
     page.tsx                 the site
-    p/[file]/route.ts        serves the packages
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group
@@ -97,11 +106,10 @@ src/
     read-design.ts           finds a design in a page, CSS or tokens
     read-page.ts             works out the CSS for a page's buttons
     css.ts                   reads CSS rules and their values
-    link.ts                  edits to and from an address
-    package.ts               builds the npm package
+    prompt.ts                the prompt, and the file with someone's sounds
     install.ts               the install commands
     export.ts                the TypeScript file and the console snippet
-    site.ts                  the project's name, and the package's
+    site.ts                  the project's name, and the package's name and version
 ```
 
 ---

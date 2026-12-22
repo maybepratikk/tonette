@@ -9,10 +9,10 @@
 
 .shell {
   /* A control's height, and the button's size: 16px, "Edit", the name, 16px.
-     The two words are measured. */
+     The two words are measured, and until then it says "All sounds". */
   --ctl: 2rem;
   --bar-h: calc(var(--ctl) + 8px);
-  --bar-w: calc(var(--lead, 3.25rem) + var(--name, 2rem) + 32px);
+  --bar-w: calc(var(--lead, 3.25rem) + var(--name, 4.25rem) + 32px);
 
   /* Closed: the clip is the button, in the panel's top right corner. */
   --top: 0px;
@@ -34,6 +34,10 @@
   --shown: 0;
   --seen: hidden;
   --rise: -6px;
+  /* Beside the button, and pushed along by the panel. */
+  --mute-top: 0px;
+  --mute-move: calc(-8px - var(--bar-w));
+  --mute-seen: visible;
 
   /* Leaving is quicker than arriving, and what fades goes first. */
   --time: 280ms;
@@ -43,7 +47,6 @@
   container-type: size;
   pointer-events: none;
   transform-origin: calc(100% - var(--bar-w) / 2) calc(var(--bar-h) / 2);
-  transition: scale 150ms var(--ease-out);
 
   @media (pointer: coarse) {
     --ctl: 2.5rem;
@@ -56,12 +59,14 @@
     --left: var(--right);
     --top: calc(100cqh - var(--low) - var(--bar-h));
     --bottom: var(--low);
+    --mute-top: calc(100cqh - var(--low) - var(--bar-h));
+    --mute-move: calc(var(--bar-w) / 2 + 8px + var(--bar-h) - 50cqw);
 
     transform-origin: 50% calc(100% - var(--low) - var(--bar-h) / 2);
   }
 
   /* The whole button gives, not only what's pressed inside it. */
-  &:has(.toggle[aria-expanded="false"]:active) {
+  &:has(.toggle[aria-expanded="false"]:active) :is(.edge, .surface) {
     scale: 0.97;
   }
 }
@@ -84,6 +89,7 @@
     --shown: 1;
     --seen: visible;
     --rise: 0px;
+    --mute-move: calc(-100cqw - 8px);
     --time: 360ms;
     --fade: 220ms;
     --wait: 70ms;
@@ -108,6 +114,7 @@
     --shown: 1;
     --seen: visible;
     --rise: 0px;
+    --mute-seen: hidden;
     --time: 360ms;
     --fade: 220ms;
     --wait: 70ms;
@@ -120,6 +127,8 @@
   position: absolute;
   inset: 0;
   pointer-events: auto;
+  transform-origin: inherit;
+  transition: scale 150ms var(--ease-out);
 }
 
 .edge {
@@ -170,6 +179,27 @@
   scale: calc(0.9 + 0.1 * var(--shown));
 }
 
+/* Under the shape, so a sheet comes up over it. */
+.mute {
+  position: absolute;
+  top: var(--mute-top);
+  right: 0;
+  width: var(--bar-h);
+  height: var(--bar-h);
+  translate: var(--mute-move);
+  visibility: var(--mute-seen);
+  pointer-events: auto;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    color 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+
+  &:active {
+    scale: 0.97;
+  }
+}
+
 .fade {
   opacity: var(--shown);
   visibility: var(--seen);
@@ -180,12 +210,22 @@
   .shell[data-moving] {
     & :is(.edge, .surface) {
       transition:
+        scale 150ms var(--ease-out),
         clip-path var(--time) var(--ease-drawer),
         background-color var(--time) var(--ease-out);
     }
 
     & :is(.content, .name) {
       transition: translate var(--time) var(--ease-drawer);
+    }
+
+    & .mute {
+      transition:
+        translate var(--time) var(--ease-drawer),
+        visibility var(--time) linear,
+        background-color var(--time) var(--ease-out),
+        color 150ms var(--ease-out),
+        scale 150ms var(--ease-out);
     }
 
     & .toggle {

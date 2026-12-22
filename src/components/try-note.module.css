@@ -1,0 +1,47 @@
+/* A handwritten note under the closed panel.
+
+   Every stroke is one dash: 0 long to begin with, and as long as the stroke
+   once it's written. It leaves the way it reads: the words fade from the first
+   on, and then the arrow's dash shrinks towards its head, so it runs on into
+   the button. As these are transitions, that also works from halfway.
+   Reduced motion, in globals.css, has them all done at once. */
+
+.note {
+  position: absolute;
+  top: calc(var(--bar-h) + 4px);
+  right: 0;
+  pointer-events: auto;
+  transition: color 150ms var(--ease-out);
+
+  /* What's left of it lies on the panel, and isn't in its way. */
+  &[data-over] {
+    pointer-events: none;
+  }
+}
+
+/* None of it shows before its turn or after: a round end would be a dot. */
+.stroke {
+  stroke-dasharray: 1 3;
+  transition:
+    stroke-dasharray var(--for) linear var(--at),
+    opacity 1ms linear var(--at);
+
+  @starting-style {
+    stroke-dasharray: 0 3;
+    opacity: 0;
+  }
+
+  .note[data-leaving] & {
+    opacity: 0;
+    transition: opacity 80ms linear var(--leave);
+  }
+
+  .note[data-leaving] &.shaft {
+    stroke-dasharray: 0 3;
+    stroke-dashoffset: -1;
+    transition:
+      stroke-dasharray 150ms var(--ease-drawer) var(--leave),
+      stroke-dashoffset 150ms var(--ease-drawer) var(--leave),
+      opacity 40ms linear calc(var(--leave) + 110ms);
+  }
+}

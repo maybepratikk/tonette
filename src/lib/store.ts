@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { managers, type Manager } from "./install";
-import { play, type PlayOptions, type Sound } from "./engine";
+import { play as playSound, type PlayOptions, type Sound } from "./engine";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
 import { designSound, startingDesign } from "./design";
@@ -323,6 +323,27 @@ export const undo = () => step("past", "future");
 /** Brings back the last change undone. Gives its name, if there was one. */
 export const redo = () => step("future", "past");
 
+/** What the sounds here go through. */
+interface Player {
+  play: typeof playSound;
+  /** Says that what someone just did has its sound. */
+  claim: () => void;
+}
+let player: Player = { play: playSound, claim: () => {} };
+
+/** For a page that plays sounds of its own around these, and can be muted. */
+export function playWith(next: Player) {
+  player = next;
+}
+
+const play: typeof playSound = (sound, options) => player.play(sound, options);
+
+/** Plays a sound that isn't one of the set. */
+export function playOther(sound: Sound) {
+  player.claim();
+  play(sound);
+}
+
 // The sound playing from the panel. The next one cuts it short, so dragging a
 // slider on a long sound doesn't pile up copies of it.
 let stopPreview = () => {};
@@ -331,6 +352,7 @@ const previewListeners = new Set<(sound: Sound) => void>();
 
 export function preview() {
   const { sound, silent } = current(get());
+  player.claim();
   stopTogether();
   stopPreview();
   if (silent) return;
@@ -352,6 +374,7 @@ let lastPreview = 0;
 let nextPreview: ReturnType<typeof setTimeout> | undefined;
 
 function previewSoon() {
+  player.claim();
   clearTimeout(nextPreview);
   const wait = lastPreview + PREVIEW_GAP - performance.now();
   nextPreview = setTimeout(
@@ -542,7 +565,14 @@ export function applyMatch(match: Match) {
     },
     { label: match.site ? `${match.site} match` : "match" },
   );
+  player.claim();
   playAfter("success");
+}
+
+/** Whether someone has made anything here yet. */
+export function hasWork() {
+  const { sounds, past, future } = get();
+  return past.length + future.length > 0 || !same(sounds, initial.sounds);
 }
 
 /** Whether undo would take back the match the sounds have now. */
@@ -709,6 +739,7 @@ const TOGETHER: SoundId[] = ["open", "select", "toggle", "check", "success"];
 
 /** Plays those one after another, on the set's own beat. */
 export function playTogether() {
+  player.claim();
   stopPreview();
   stopTogether();
   const { sounds, set } = get();
@@ -728,6 +759,7 @@ export function playTogether() {
 export function trigger(id: SoundId, options?: PlayOptions) {
   const { sounds, active, all } = get();
   if (active !== id || all) select(id);
+  player.claim();
   play(sounds[id], options);
 }
 

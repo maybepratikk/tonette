@@ -1,0 +1,277 @@
+// `pnpm build:package`: makes the npm package in `dist`, from the same engine,
+// sounds, sliders and undo as the site. `index.js` is for React, `vanilla.js`
+// works without it, and `panel.js` is only ever loaded in development.
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import ts from "typescript";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const out = join(root, "dist");
+const read = (file) => readFileSync(join(root, file), "utf8");
+
+// Tailwind's compiler comes with the plugin the site uses.
+const require = createRequire(import.meta.url);
+const tailwind = createRequire(require.resolve("@tailwindcss/postcss"));
+const { compile, optimize } = await import(
+  tailwind.resolve("@tailwindcss/node")
+);
+const { Scanner } = await import(tailwind.resolve("@tailwindcss/oxide"));
+
+const postcss = tailwind("postcss");
+
+const { packageName, packageVersion } = await (async () => {
+  const js = ts.transpileModule(read("src/lib/site.ts"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  }).outputText;
+  return import(`data:text/javascript,${encodeURIComponent(js)}`);
+})();
+const sources = read("src/lib/sounds.ts");
+const [, listed] = sources.match(
+  /soundNames: Record<SoundId, string> = \{([^}]*)\}/,
+);
+const ids = [...listed.matchAll(/^\s*(\w+):/gm)].map(([, id]) => id);
+
+// What people read about it has to be about this version.
+for (const id of ids)
+  if (!read("package/README.md").includes(`\`${id}\``))
+    throw new Error(`package/README.md doesn't mention the sound "${id}".`);
+if (!read("CHANGELOG.md").includes(`## ${packageVersion}`))
+  throw new Error(`CHANGELOG.md has nothing about ${packageVersion}.`);
+
+const result = await build({
+  absWorkingDir: root,
+  entryPoints: ["package/index.tsx", "package/vanilla.ts", "toolbar/panel.tsx"],
+  outdir: out,
+  entryNames: "[name]",
+  bundle: true,
+  splitting: true,
+  write: false,
+  metafile: true,
+  format: "esm",
+  target: "es2022",
+  jsx: "automatic",
+  chunkNames: "shared-[hash]",
+  external: ["react", "react-dom"],
+  // Left for the app's own build to fill in. That's what drops the panel.
+  define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
+  alias: { "@/components/icons": "./toolbar/icons.tsx" },
+  legalComments: "none",
+});
+
+/** Only the classes used by what went into the panel. */
+async function styles() {
+  const files = Object.keys(result.metafile.inputs).filter((file) =>
+    /^(src|package|toolbar)\/.*\.tsx?$/.test(file),
+  );
+  const scanner = new Scanner({});
+  const classes = scanner.scanFiles(
+    files.map((file) => ({
+      content: read(file),
+      extension: file.split(".").pop(),
+    })),
+  );
+  const compiler = await compile(read("src/app/globals.css"), {
+    base: join(root, "src/app"),
+    onDependency() {},
+  });
+  const modules = result.outputFiles.find(({ path }) => path.endsWith(".css"));
+  let css = compiler.build(classes);
+  // @property does nothing in a shadow root. Tailwind has a fallback for
+  // browsers without it, which is what's needed here.
+  css = css
+    .replace(/@supports \(\(-webkit-hyphens[^{]*\{/, "@media all {")
+    .replace(/@property [^{]+\{[^}]*\}/g, "");
+  css = `${css}\n${modules.text}\n:host { --font-allo: ui-sans-serif; }`;
+  const sheet = postcss.parse(optimize(css).code);
+  sheet.walkRules((rule) => {
+    rule.selector = rule.selector.replaceAll(":root", ":host");
+  });
+  // A rem is as big as the app says, and this has a size of its own.
+  sheet.walkDecls((declaration) => {
+    declaration.value = declaration.value.replace(
+      /(\d*\.?\d+)rem\b/g,
+      (_, size) => `${Number(size) * 16}px`,
+    );
+  });
+  return optimize(sheet.toString(), { minify: true }).code;
+}
+
+const declarationsOf = (file) =>
+  ts.transpileDeclaration(read(file), { compilerOptions: {} }).outputText;
+
+const vanillaTypes = `${declarationsOf("src/lib/engine.ts")
+  .match(/export interface (Sound|PlayOptions) \{[^]*?\n\}/g)
+  .join("\n\n")
+  .replace("export interface PlayOptions", "interface EngineOptions")}
+
+export type SoundName =
+  | ${ids.map((id) => `"${id}"`).join("\n  | ")};
+
+/** The sounds that differ, and any under a name of your own. */
+export type SoundSet = { [K in SoundName]?: Partial<Sound> } & {
+  [name: string]: Partial<Sound> | undefined;
+};
+
+export interface PlayOptions extends EngineOptions {
+  /** An element to move with the sound. */
+  on?: Element | null;
+}
+
+export interface Options {
+  /** Plain links sound like buttons. Off unless asked for. */
+  links?: boolean;
+  /** Typing in a field sounds. Off unless asked for. */
+  typing?: boolean;
+}
+
+/** The package's own sounds, by name. */
+export declare const sounds: Record<SoundName, Sound>;
+/** Plays a sound, for what can't be seen from outside, like a finished save. */
+export declare function play(
+  sound: SoundName | (string & {}) | Partial<Sound>,
+  options?: PlayOptions,
+): () => void;
+/**
+ * Plays these from now on, and the package's own for what they leave out.
+ * With React, give them to \`<Sounds />\` instead.
+ */
+export declare function setSounds(sounds?: SoundSet): void;
+/**
+ * Has buttons, switches, menus and the like sound by themselves, and gives a
+ * function that stops it. With React, \`<Sounds />\` does this.
+ */
+export declare function listen(options?: Options): () => void;
+/** Mutes the app in this browser until it's turned back on. */
+export declare function setMuted(muted: boolean): void;
+/** Whether this browser is muted. */
+export declare function isMuted(): boolean;
+
+${declarationsOf("src/lib/motion.ts")
+  .replace(/^import .*\n/m, "")
+  .trim()}
+`;
+
+const types = `import type { ReactNode } from "react";
+import type { Options, SoundSet, setMuted } from "./vanilla.js";
+
+export { animate, motion, motionCss, play, setMuted, sounds } from "./vanilla.js";
+export type {
+  Motion,
+  PlayOptions,
+  Sound,
+  SoundName,
+  SoundSet,
+} from "./vanilla.js";
+
+export interface SoundsProps extends Options {
+  /**
+   * The sounds that differ, and any under a name of your own. An element with
+   * data-sound="name" plays that one instead of its usual sound, and with
+   * data-sound="none" it's silent.
+   */
+  sounds?: SoundSet;
+}
+
+/** Put it in the layout once. The app then sounds, with a panel in development. */
+export declare function Sounds(props: SoundsProps): ReactNode;
+/** Whether the app is muted in this browser, and a function to change it. */
+export declare function useMuted(): readonly [boolean, typeof setMuted];
+`;
+
+/** The licences of what's built into the panel, which ask to come along. */
+function notices() {
+  const names = new Set(["tailwindcss"]);
+  for (const file of Object.keys(result.metafile.inputs)) {
+    const [, name] = file.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/) ?? [];
+    if (name) names.add(name);
+  }
+  const texts = [...names].sort().map((name) => {
+    const folder = join(root, "node_modules", name);
+    const file = ["LICENSE", "LICENSE.md", "license"].find((file) =>
+      statSync(join(folder, file), { throwIfNoEntry: false }),
+    );
+    if (!file) throw new Error(`${name} has no licence to bring along.`);
+    return `${name}\n\n${readFileSync(join(folder, file), "utf8").trim()}\n`;
+  });
+  return `The panel, which only runs in development, has parts of these in it.\n\n${texts.join(`\n${"-".repeat(72)}\n\n`)}`;
+}
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+const css = await styles();
+for (const { path, text } of result.outputFiles) {
+  if (path.endsWith(".css")) continue;
+  // What's bundled loses the marks that say it runs in the browser.
+  const code = text
+    .replace(/^\s*"use client";\n/gm, "")
+    .replace(/\bPANEL_CSS\b/, () => JSON.stringify(css));
+  writeFileSync(
+    path,
+    path.endsWith("index.js") ? `"use client";\n${code}` : code,
+  );
+}
+writeFileSync(join(out, "index.d.ts"), types);
+writeFileSync(join(out, "vanilla.d.ts"), vanillaTypes);
+writeFileSync(join(out, "THIRD-PARTY-LICENSES.txt"), notices());
+copyFileSync(join(root, "package/README.md"), join(out, "README.md"));
+for (const file of ["LICENSE", "CHANGELOG.md"])
+  copyFileSync(join(root, file), join(out, file));
+
+const github = "https://github.com/maybepratikk/tonette";
+writeFileSync(
+  join(out, "package.json"),
+  `${JSON.stringify(
+    {
+      name: packageName,
+      version: packageVersion,
+      description:
+        "Interface sounds for the web, made by code. 44 sounds, no audio files, and a panel on localhost to tune them in your own app.",
+      keywords: [
+        "sound",
+        "sounds",
+        "ui",
+        "ui-sounds",
+        "sound-effects",
+        "audio",
+        "web-audio",
+        "synthesizer",
+        "react",
+        "nextjs",
+      ],
+      license: "MIT",
+      author: "Pratik (https://github.com/maybepratikk)",
+      repository: { type: "git", url: `git+${github}.git` },
+      bugs: `${github}/issues`,
+      type: "module",
+      sideEffects: false,
+      main: "./index.js",
+      types: "./index.d.ts",
+      exports: {
+        ".": { types: "./index.d.ts", default: "./index.js" },
+        "./vanilla": { types: "./vanilla.d.ts", default: "./vanilla.js" },
+        "./package.json": "./package.json",
+      },
+      files: ["*.js", "*.d.ts", "CHANGELOG.md", "THIRD-PARTY-LICENSES.txt"],
+      peerDependencies: { react: ">=18", "react-dom": ">=18" },
+      // `tonette/vanilla` has no use for them.
+      peerDependenciesMeta: {
+        react: { optional: true },
+        "react-dom": { optional: true },
+      },
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+console.log(`${packageName} ${packageVersion} is ready in:\n${out}`);

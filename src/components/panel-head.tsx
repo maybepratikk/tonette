@@ -126,6 +126,7 @@ export function PanelHead({
               panel, so it keeps the focus either way. */}
       <button
         type="button"
+        data-sound="open"
         aria-expanded={open}
         aria-label={
           open ? "Hide the panel" : `Edit ${all ? "all sounds" : title}`

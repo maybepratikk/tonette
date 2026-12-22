@@ -260,6 +260,8 @@ export function Hold() {
   return (
     <button
       type="button"
+      // Only holding it to the end does something.
+      data-sound="none"
       onPointerDown={(e) => e.button === 0 && start()}
       onPointerUp={cancel}
       onPointerLeave={cancel}

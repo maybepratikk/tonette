@@ -74,6 +74,12 @@ export const IconTrophy = icon(
   "M8 4h8v6a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v5M9 20h6",
 );
 export const IconUnlocked = icon("M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.800-1");
+export const IconVolumeFull = icon(
+  "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11",
+);
+export const IconVolumeOff = icon(
+  "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5",
+);
 export const IconWifiFull = icon(
   "M4 10a12 12 0 0 1 16 0M7 13.500a7.500 7.500 0 0 1 10 0M12 18v.01",
 );

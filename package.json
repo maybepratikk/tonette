@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "toolbar": "node toolbar/build.mjs",
+    "build:package": "node package/build.mjs",
     "icons:install": "pnpm add central-icons@npm:@central-icons-react/round-outlined-radius-2-stroke-1.5@^1.2.29 && node scripts/use-central-icons.mjs"
   },
   "dependencies": {

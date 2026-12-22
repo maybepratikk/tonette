@@ -8,22 +8,44 @@
 - [Move with the sound](#move-with-the-sound)
 - [Change a sound in code](#change-a-sound-in-code)
 - [Update your sounds](#update-your-sounds)
-- [What the address says](#what-the-address-says)
+- [Without React](#without-react)
 - [Other ways to take the sounds](#other-ways-to-take-the-sounds)
 - [Good to know](#good-to-know)
 
 ## Install
 
-Design your sounds on the site, then press **Copy install command**. It's written for the package manager you chose in the Install section:
+> [!NOTE]
+> The package isn't on npm yet. See [Publishing](development.md#publish-the-package).
+
+### With a prompt
+
+Design your sounds on the site, press **Copy prompt** and paste it to your coding agent, in your own project. It installs `tonette`, saves your sounds, adds `<Sounds />` to your layout and checks that it works. Then it lists a few places where other sounds would fit, and waits for you to choose.
+
+It changes nothing else and doesn't commit. The prompt is plain text, so you can read it first in the Install section.
+
+### By hand
+
+Install the package:
 
 ```bash
-npm install tonette@https://your-domain/p/tap:pitch=520,decay=90.tgz
-pnpm add tonette@https://your-domain/p/tap:pitch=520,decay=90.tgz
-yarn add tonette@https://your-domain/p/tap:pitch=520,decay=90.tgz
-bun add tonette@https://your-domain/p/tap:pitch=520,decay=90.tgz
+npm install tonette
+pnpm add tonette
+yarn add tonette
+bun add tonette
 ```
 
-`your-domain` is wherever you have the site open. If that's `localhost`, the command only works on your own computer, while the server runs.
+Download `sounds.ts` from the Install section and put it next to your layout. Then add one line:
+
+```tsx
+import { Sounds } from "tonette";
+import { sounds } from "./sounds";
+
+<Sounds sounds={sounds} />;
+```
+
+It needs React 18 or later. Buttons, switches, menus and more now [sound by themselves](toolbar.md#what-sounds-by-itself), and a [panel](toolbar.md) shows on localhost.
+
+The file holds all 44 sounds, also the ones you didn't change. That way they stay as you designed them, even if a later version of the package has other ones.
 
 ## Play a sound
 
@@ -108,43 +130,43 @@ Anything you leave out uses its default. [Designing a sound](designing-a-sound.m
 
 ## Update your sounds
 
-Change a sound on the site, then copy the new command and run it. The address is different, so your package manager treats it as a new version and replaces the old one.
+Change a sound on the site, then copy the prompt again and paste it. The agent finds the sounds you already have and replaces them. Sounds you added under names of your own stay. By hand, download `sounds.ts` again and replace the old one.
 
-Your project keeps the address in `package.json`, so the site has to be reachable whenever the package is installed fresh, such as on a build server. If it can't be, use the [package file](#other-ways-to-take-the-sounds) instead.
+You can also change them in your app, with [the panel](toolbar.md#keep-your-changes). The site doesn't know about those changes, so the last one you put in your code is the one that counts.
 
-## What the address says
+## Without React
 
-The address holds only what you changed from the original sounds:
+`tonette/vanilla` has everything but the panel, `<Sounds />` and `useMuted`, and it doesn't need React:
 
-```text
-/p/all:wave=square~tap:pitch=520,decay=90~error:volume=0.2.tgz
+```ts
+import { listen, setSounds } from "tonette/vanilla";
+import { sounds } from "./sounds";
+
+setSounds(sounds);
+listen();
 ```
 
-| Part                     | Meaning                               |
-| ------------------------ | ------------------------------------- |
-| `all:wave=square`        | Every sound uses a square wave        |
-| `tap:pitch=520,decay=90` | Tap is at 520 Hz and fades over 90 ms |
-| `error:volume=0.2`       | Error is at a fifth of full volume    |
-| `~`                      | Goes between one sound and the next   |
+Run it once in the browser, as the page loads. `listen` is what makes buttons, switches and menus sound by themselves. It takes `links` and `typing`, like `<Sounds />` does, and gives you a function that stops it. Leave it out if you only want `play`.
 
-`/p/original.tgz` is the set with no changes. Only known settings, within their range, are accepted. Anything else gets a 404.
+It also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
+
+In a React server component, read `sounds` or call `motionCss` from here as well. What comes from `tonette` itself only works in the browser.
 
 ## Other ways to take the sounds
 
 You'll find these in the Install section of the site:
 
-| In the site           | What you get                                          | Good for                                                   |
-| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
-| Package file          | The same `.tgz`, downloaded                           | Keeping it with your code, so installs never need the site |
-| One file              | A TypeScript file with the sounds and what plays them | Owning the code, with nothing to install                   |
-| Audio                 | A WAV file of the sound you have open                 | Video, prototypes and native apps                          |
-| Try it on a live site | A snippet to paste into the browser's console         | Hearing the sounds on any website before you add them      |
+| In the site           | What you get                                          | Good for                                              |
+| --------------------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| One file              | A TypeScript file with the sounds and what plays them | Owning the code, with nothing to install              |
+| Audio                 | A WAV file of the sound you have open                 | Video, prototypes and native apps                     |
+| Try it on a live site | A snippet to paste into the browser's console         | Hearing the sounds on any website before you add them |
 
 ## Good to know
 
 - **The first sound needs an action.** Browsers block audio until someone clicks, taps or presses a key. Until then, `play` does nothing.
 - **It runs in the browser.** Importing the package on a server is fine, but call `play` and `animate` from events or effects.
-- **It's small.** The package is about 6 KB zipped with all 44 sounds, and it has no dependencies.
+- **It's small.** The sounds and what plays them add about 9 KB zipped to your app, and the package has no dependencies.
 
 ---
 

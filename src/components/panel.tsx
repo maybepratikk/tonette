@@ -6,10 +6,12 @@ import { CopyButton } from "@/components/copy-button";
 import { HistoryKeys } from "@/components/history";
 import { IconArrowDownWall, IconSettingsSliderHor } from "@/components/icons";
 import { useMorph } from "@/components/morph";
+import { MuteButton } from "@/components/mute-button";
 import { PanelHead } from "@/components/panel-head";
 import { AllSounds, OneSound } from "@/components/panel-settings";
+import { TryNote } from "@/components/try-note";
 import { downloadWav } from "@/lib/download";
-import { installCommand } from "@/lib/install";
+import { installPrompt } from "@/lib/prompt";
 import { soundNames } from "@/lib/sounds";
 import { onOpenEditor, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -31,10 +33,10 @@ const subscribeWide = (onChange: () => void) => {
  * and grows back out of it (panel.module.css).
  */
 export function Panel() {
-  const { sounds, all, active, manager } = useStudio();
-  // Open on wide screens and closed on phones to begin with, so each has its
-  // own state.
-  const [panelOpen, setPanelOpen] = useState(true);
+  const { sounds, all, active } = useStudio();
+  // Closed to begin with, so the page comes first. Wide screens and phones
+  // each have their own state, as a sheet covers what a panel doesn't.
+  const [panelOpen, setPanelOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // Nothing moves as the page loads and the saved sounds come in.
   const [settled, setSettled] = useState(false);
@@ -75,6 +77,7 @@ export function Panel() {
       )}
     >
       <HistoryKeys />
+      <MuteButton className={styles.mute} />
       <div aria-hidden className={styles.edge} />
       <div className={styles.surface}>
         <div className={cn(styles.content, "flex flex-col")}>
@@ -111,9 +114,9 @@ export function Panel() {
           >
             <CopyButton
               variant="primary"
-              label="Copy install command"
+              label="Copy prompt"
               className="h-9 flex-1"
-              text={() => installCommand(manager, sounds, location.origin)}
+              text={() => installPrompt(sounds)}
             />
             <button
               type="button"
@@ -127,6 +130,7 @@ export function Panel() {
           </div>
         </div>
       </div>
+      <TryNote open={open} onOpen={() => setOpen(true)} />
     </aside>
   );
 }

@@ -1,18 +1,16 @@
 import type { Sound } from "@/lib/engine";
 import type { Sounds } from "@/lib/match";
 import { hasOwn, partSound, type Part, type Parts } from "@/lib/parts";
+import { EXACTLY, LIMITS, WHERE, soundsFile } from "@/lib/prompt";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import { originals, soundIds, soundNames, type SoundId } from "@/lib/sounds";
-import { soundsCode } from "@/lib/sounds-code";
 import { allOf, partOf } from "./find";
 import { givenTo } from "./listen";
-import { NONE } from "./sounds";
+import { NONE, type SoundSet } from "./sounds";
 
 // Everything an agent needs to put the changes in the project's code, for one
 // that has never heard of this. It's also the way to copy the code by hand.
-
-const NAME = `${packageName}-toolbar`;
 
 export interface Work {
   /** What the code has now. */
@@ -20,6 +18,8 @@ export interface Work {
   partsBefore: Parts;
   now: Sounds;
   parts: Parts;
+  /** What the code gives `<Sounds />`, if anything. */
+  given?: SoundSet;
 }
 
 /** What a part's data-sound has to be. */
@@ -75,17 +75,17 @@ export const isDone = (work: Work) =>
   !toMark(work).length;
 
 /** The sounds as the file has to have them. */
-function code({ now, parts }: Work) {
+function code({ now, parts, given }: Work) {
   const sounds: Record<string, Sound> = {};
+  // One that's in the code stays there, even if it's the package's own. The
+  // prompt from the site puts them all in, so they never change by themselves.
   for (const id of soundIds)
-    if (!same(now[id], originals[id])) sounds[id] = now[id];
+    if (given?.[id] || !same(now[id], originals[id])) sounds[id] = now[id];
   for (const [key, part] of Object.entries(parts))
     if (part.from !== null && (hasOwn(part) || !part.where))
       sounds[key] = partSound(now, part);
   if (!Object.keys(sounds).length) return null;
-  return `import type { SoundSet } from "${NAME}";
-
-${soundsCode(sounds)} satisfies SoundSet;`;
+  return soundsFile(sounds).trim();
 }
 
 /** pitch 430 → 520, decay 75 → 90 */
@@ -252,18 +252,18 @@ export function promptFor(
       file
         ? `Put the sounds in the code
 
-Find where \`<Sounds />\` from \`${NAME}\` is rendered. It's usually in the root layout. If it already has a \`sounds\` prop, update what that prop is given. If it doesn't, make a file called \`sounds\` near it, and pass it in as \`<Sounds sounds={sounds} />\`. Keep its other props. There must be only one such object in the project.
+Find where \`<Sounds />\` from \`${packageName}\` is rendered. It's usually in the root layout. ${WHERE}
 
-These are all the sounds that differ from the package's own, so they replace everything that was in that object:
+This is everything that object has to hold, so it replaces what was in it:
 
 \`\`\`ts
 ${file}
 \`\`\`
 
-Use the values exactly as they are. Don't round them or leave any out. A setting that isn't listed has its default. The file's name, quotes and formatting can follow the project's style.`
+${EXACTLY}`
         : `Take the sounds out of the code
 
-Every sound is back to the package's own. Find where \`<Sounds />\` from \`${NAME}\` is rendered, remove its \`sounds\` prop, and remove the object it was given if nothing else uses it. Keep its other props.`,
+Every sound is back to the package's own. Find where \`<Sounds />\` from \`${packageName}\` is rendered, remove its \`sounds\` prop, and remove the object it was given if nothing else uses it. Keep its other props.`,
     );
 
   if (marks.length)
@@ -277,7 +277,7 @@ ${marks.map(([key, part]) => mark(key, part, single)).join("\n\n")}`);
 
   return `# Save my sound changes in this project
 
-This app plays its interface sounds with the package \`${NAME}\`, which is already installed. I changed some of them in its panel, and so far that's only in my browser. Put the changes in the code, so everyone who uses the app gets them.
+This app plays its interface sounds with the package \`${packageName}\`, which is already installed. I changed some of them in its panel, and so far that's only in my browser. Put the changes in the code, so everyone who uses the app gets them.
 
 ${changes.length ? `What changed:\n\n${changes.map((line) => `- ${line}`).join("\n")}\n\n` : ""}${steps
     .map((step, i) => `## ${i + 1}. ${step}`)
@@ -285,10 +285,9 @@ ${changes.length ? `What changed:\n\n${changes.map((line) => `- ${line}`).join("
 
 ## Limits
 
-- Change nothing else: no other behaviour, styles or text.
+${LIMITS.map((line) => `- ${line}`).join("\n")}
 - Don't add or update any packages.
 - Don't add handlers, wrappers or your own code that plays sounds.
-- Don't commit.
 
 ## Check it
 

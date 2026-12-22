@@ -1,39 +1,54 @@
 "use client";
 
 import { IconArrowDownWall } from "@/components/icons";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { CopyButton } from "@/components/copy-button";
 import { Segmented } from "@/components/segmented";
 import { download, downloadWav } from "@/lib/download";
 import { consoleCode, fileCode } from "@/lib/export";
-import { installCommand, managers, packageUrl } from "@/lib/install";
+import { installCommand, managers } from "@/lib/install";
+import { installPrompt, soundsFile } from "@/lib/prompt";
 import { packageName } from "@/lib/site";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
 import { setManager, useStudio } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 const MANAGERS = managers.map((value) => ({ value, label: value }));
 
-const useOrigin = () =>
-  useSyncExternalStore(
-    () => () => {},
-    () => location.origin,
-    () => "",
-  );
+const layout = `import { Sounds } from "${packageName}";
+import { sounds } from "./sounds";
+
+// Once, in your layout, after the rest of the page.
+<Sounds sounds={sounds} />`;
 
 const usage = (id: SoundId) => `import { play } from "${packageName}";
 
-// The button moves with the sound. Leave "on" out if not.
-<button onClick={(e) => play("${id}", { on: e.currentTarget })}>
-  Save
-</button>`;
+play((await save()) ? "success" : "failure");
 
-function Code({ label, children }: { label: string; children: string }) {
+// An element can move with a sound.
+play("${id}", { on: button });`;
+
+const text = (code: string) => new Blob([code], { type: "text/plain" });
+
+function Code({
+  label,
+  wrap = false,
+  children,
+}: {
+  label: string;
+  /** For words, which read badly on one long line. */
+  wrap?: boolean;
+  children: string;
+}) {
   return (
     <pre
       tabIndex={0}
       aria-label={label}
-      className="max-h-40 quiet-scrollbar overflow-auto rounded-3xl px-5 py-4 font-mono text-xs/[1.7] text-foreground focus-visible:halo-inside"
+      className={cn(
+        "max-h-40 quiet-scrollbar overflow-auto rounded-3xl px-5 py-4 font-mono text-xs/[1.7] text-foreground focus-visible:halo-inside",
+        wrap && "whitespace-pre-wrap",
+      )}
     >
       <code>{children}</code>
     </pre>
@@ -60,11 +75,11 @@ function Row({
   );
 }
 
-/** The edited sounds as a package to install, or as plain files. */
+/** The edited sounds for someone's project: as a prompt, or by hand. */
 export function Install() {
   const { sounds, active, manager } = useStudio();
-  const origin = useOrigin();
-  const command = installCommand(manager, sounds, origin);
+  const prompt = installPrompt(sounds);
+  const command = installCommand(manager);
 
   return (
     <section
@@ -78,9 +93,35 @@ export function Install() {
             Install
           </h2>
           <p className="text-body text-pretty">
-            Every sound here as a package, with its motion and your edits. The
-            edits are written into the address, so change a sound and run the
-            new command to update.
+            Paste this to your coding agent. It adds all {soundIds.length}{" "}
+            sounds to your React app as you designed them, and a panel on
+            localhost to change them later. Then it suggests where others could
+            play, and you choose. Changed something here? Copy it again to
+            update.
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-3xl bg-card">
+          <div className="flex items-center justify-between border-b p-3 pl-5">
+            <span className="text-sm/[1.5]">Prompt</span>
+            <CopyButton
+              variant="primary"
+              label="Copy prompt"
+              text={() => prompt}
+            />
+          </div>
+          <Code label="The prompt" wrap>
+            {prompt}
+          </Code>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title">By hand</h2>
+          <p className="text-body text-pretty">
+            Install the package, save your sounds next to your layout, and add
+            one line to it.
           </p>
         </div>
 
@@ -97,6 +138,40 @@ export function Install() {
             <CopyButton label="Copy" text={() => command} />
           </div>
           <Code label="Install command">{command}</Code>
+        </div>
+
+        <div className="overflow-hidden rounded-3xl bg-card">
+          <div className="flex items-center justify-between border-b p-3 pl-5">
+            <span className="text-sm/[1.5]">sounds.ts</span>
+            <div className="flex gap-2">
+              <CopyButton label="Copy" text={() => soundsFile(sounds)} />
+              <button
+                type="button"
+                aria-label="Download sounds.ts"
+                onClick={() => download("sounds.ts", text(soundsFile(sounds)))}
+                className={buttonClass("quiet")}
+              >
+                <IconArrowDownWall size={14} />
+                .ts
+              </button>
+            </div>
+          </div>
+          <Code label="Your sounds">{soundsFile(sounds)}</Code>
+        </div>
+
+        <div className="overflow-hidden rounded-3xl bg-card">
+          <Code label="How to add the sounds to your layout">{layout}</Code>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title">Play one yourself</h2>
+          <p className="text-body text-pretty">
+            Buttons, switches, menus and the like sound by themselves. For what
+            can’t be seen from outside, like whether a save worked, play a sound
+            by its name.
+          </p>
         </div>
 
         <div className="overflow-hidden rounded-3xl bg-card">
@@ -127,30 +202,15 @@ export function Install() {
         <h2 className="text-title">Other ways to take it</h2>
         <ul className="border-b">
           <Row
-            title="Package file"
-            about="The same package to keep with your code."
-          >
-            <a
-              href={packageUrl(sounds, origin)}
-              download={`${packageName}.tgz`}
-              className={buttonClass("quiet")}
-            >
-              <IconArrowDownWall size={14} />
-              .tgz
-            </a>
-          </Row>
-          <Row
             title="One file"
-            about="Every sound in TypeScript, nothing to install."
+            about="Every sound and what plays it in TypeScript, nothing to install."
           >
             <CopyButton label="Copy" text={() => fileCode(sounds)} />
             <button
               type="button"
+              aria-label={`Download ${packageName}.ts`}
               onClick={() =>
-                download(
-                  `${packageName}.ts`,
-                  new Blob([fileCode(sounds)], { type: "text/plain" }),
-                )
+                download(`${packageName}.ts`, text(fileCode(sounds)))
               }
               className={buttonClass("quiet")}
             >

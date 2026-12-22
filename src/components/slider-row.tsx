@@ -215,6 +215,8 @@ export function SliderRow({
         <input
           ref={range}
           type="range"
+          // It's heard through what it changes.
+          data-sound="none"
           aria-label={control.name ?? label}
           aria-valuetext={shown}
           min={min}

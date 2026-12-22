@@ -1,21 +1,16 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { Sound } from "@/lib/engine";
-import type { SoundId } from "@/lib/sounds";
-import { claim, listen, type Options } from "./listen";
+import { listen, type Options } from "../toolbar/listen";
 import {
   isMuted,
   onMuted,
-  play as playSound,
   setMuted,
   setSounds,
-  type PlayOptions,
   type SoundSet,
-} from "./sounds";
+} from "../toolbar/sounds";
 
-export type { PlayOptions, SoundSet };
-export { setMuted };
+export { animate, motion, motionCss, play, setMuted, sounds } from "./vanilla";
 
 export interface SoundsProps extends Options {
   /** The sounds that differ, and any under a name of your own. */
@@ -34,7 +29,7 @@ export function Sounds({ sounds, links, typing }: SoundsProps) {
     if (process.env.NODE_ENV !== "production") {
       let gone = false;
       let remove: (() => void) | undefined;
-      void import("./panel").then(({ mount }) => {
+      void import("../toolbar/panel").then(({ mount }) => {
         if (!gone) remove = mount(sounds, links);
       });
       return () => {
@@ -44,18 +39,6 @@ export function Sounds({ sounds, links, typing }: SoundsProps) {
     }
   }, [sounds, links]);
   return null;
-}
-
-/**
- * Plays a sound by name, or one made from settings, for what can't be seen
- * from outside, like whether a save worked. Returns a function that stops it.
- */
-export function play(
-  sound: SoundId | (string & {}) | Partial<Sound>,
-  options?: PlayOptions,
-) {
-  claim();
-  return playSound(sound, options);
 }
 
 /** Whether the app is muted in this browser, and a function to change it. */

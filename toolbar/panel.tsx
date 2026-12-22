@@ -435,6 +435,7 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
                     now: sounds,
                     parts,
                     detached,
+                    given,
                   })
                 }
               >

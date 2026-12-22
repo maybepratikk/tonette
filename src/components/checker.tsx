@@ -177,6 +177,8 @@ export function Checker() {
                   <button
                     type="button"
                     aria-label={`Fix ${title}`}
+                    // Plays the sound once it's fixed.
+                    data-sound="none"
                     aria-disabled={fixing}
                     onClick={() =>
                       apply(

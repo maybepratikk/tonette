@@ -9,12 +9,12 @@
   <a href="#status">Status</a>
 </p>
 
-Tonette is a website for designing interface sounds. Drag a slider, hear the change on a live example, then install the whole set in your project with one command.
+Tonette is a website for designing interface sounds. Drag a slider, hear the change on a live example, then paste one prompt to your coding agent to put the whole set in your app.
 
-There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them come to under 6 KB zipped.
+There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them come to about 6 KB zipped.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Picking the Bubble preset, raising the pitch of every sound, pressing a button to edit its sound, then copying the install command." width="960">
+  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, pressing a button to edit its sound, then copying the prompt." width="960">
 </p>
 
 ## What you can do
@@ -24,7 +24,8 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 - **Match your site.** Paste a link. Tonette reads the page's corners, timing, easing, spacing and lightness, and makes sounds to suit.
 - **Check the set.** The sound checker listens to all 44 and finds what's too loud, too long, too quiet, too sharp or too alike. It can fix them too.
 - **Go back and forth.** Every change can be undone, up to 100 steps, even after a reload.
-- **Take it with you.** Install the set with npm, pnpm, yarn or bun, or save it as TypeScript, a console snippet or WAV files.
+- **Put it in your app.** Copy a prompt for your coding agent, or install it by hand. You can also save the sounds as TypeScript, a console snippet or WAV files.
+- **Keep tuning them there.** The package brings a panel that shows on localhost only.
 
 ## Quick start
 
@@ -37,42 +38,41 @@ pnpm install
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000), press any example to hear it, and drag a slider in the panel on the right.
+Open [localhost:3000](http://localhost:3000) and press **Edit** at the top right. Pick a preset or drag a slider, and the whole page plays your sounds: the examples, and its own buttons, links and fields.
 
 ## Use the sounds
 
-Press **Copy install command** in the panel and run it in your project. The command holds your edits:
+Press **Copy prompt** in the panel and paste it to your coding agent, in your own project. The prompt holds your sounds and asks the agent to:
+
+1. install the package `tonette`
+2. save your 44 sounds in a file
+3. add `<Sounds />` to your layout, which gives buttons, switches, menus and the like their sounds
+4. suggest a few places where other sounds fit, like a finished save, and wait for you to choose
+
+Copy it again after you change something, and the same steps update what's there.
+
+By hand, it's one command, a file you download from the site and one line:
 
 ```bash
-npm install tonette@https://your-domain/p/tap:pitch=520,decay=90.tgz
+npm install tonette
 ```
-
-Then play a sound by its name:
-
-```ts
-import { play } from "tonette";
-
-play("success");
-
-// Lower, for something turning off.
-play("toggle", { transpose: -5 });
-```
-
-A sound can also move the element that made it:
 
 ```tsx
-<button onClick={(e) => play("tap", { on: e.currentTarget })}>Save</button>
+import { Sounds } from "tonette";
+import { sounds } from "./sounds";
+
+<Sounds sounds={sounds} />;
 ```
 
-The package has no dependencies, comes with types and respects reduced motion. [Using the sounds](docs/using-the-sounds.md) covers the rest.
+[Using the sounds](docs/using-the-sounds.md) covers the rest, also without React.
 
 ## How it works
 
 <p align="center">
-  <img src="docs/images/install.png" alt="Your sounds become an address that holds only what you changed. The address becomes a package, built when it's asked for, which your project installs." width="960">
+  <img src="docs/images/install.png" alt="Your sounds go into a prompt or a file. The package plays them in your project, and its panel lets you change them there." width="960">
 </p>
 
-Your edits are written into the address of the package, and the server builds it when a package manager asks. Nothing is stored, and there are no accounts. The code that plays a sound on the site is the same code you install, so what you hear is what you get.
+Your sounds are plain settings in a file of your own. The package has the code that plays them, which is the same code this site uses, so what you hear is what you get. Nothing is stored here, and there are no accounts. Once it's installed, your app needs nothing from this site.
 
 ## Documentation
 
@@ -83,7 +83,7 @@ Your edits are written into the address of the package, and the server builds it
 | [The sounds](docs/sounds.md)                   | All 44, with their waveforms, names and uses                  |
 | [Matching a site](docs/matching-a-site.md)     | What Tonette reads from a page and how it becomes sound       |
 | [The sound checker](docs/sound-checker.md)     | What it listens for, its limits and how it fixes things       |
-| [The toolbar](docs/toolbar.md)                 | A test package that adds sounds and a panel to your own app   |
+| [The toolbar](docs/toolbar.md)                 | What sounds by itself in your app, and the panel to change it |
 | [Architecture](docs/architecture.md)           | How the code fits together, the routes and what's saved       |
 | [Development](docs/development.md)             | Scripts, icons, adding a sound or a setting, and going public |
 
@@ -91,11 +91,14 @@ Your edits are written into the address of the package, and the server builds it
 
 Tonette is an early version, and it isn't live yet.
 
-- **The package isn't on the npm registry.** It installs from the address of your own copy of the site. A `localhost` address only works on your computer, while the server runs.
-- **The toolbar is a test.** It works, but its options may change.
+- **The package isn't on npm yet.** It's ready, and [Publishing](docs/development.md#publish-the-package) says how. Until then, the prompt and the install commands have nothing to install.
 - **The icons are placeholders.** The real ones are [Central Icons](https://centralicons.com), which need a licence. See [Icons](docs/development.md#icons).
 - **It isn't ready for public traffic.** [Before going public](docs/development.md#before-going-public) lists what's left.
 
 ## Built with
 
 [Next.js](https://nextjs.org) 16, [React](https://react.dev) 19, [Tailwind CSS](https://tailwindcss.com) 4, [TypeScript](https://www.typescriptlang.org) and the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+
+## Licence
+
+[MIT](LICENSE). The font and the icons have licences of their own.

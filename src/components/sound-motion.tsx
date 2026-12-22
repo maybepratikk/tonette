@@ -5,11 +5,10 @@ import { buttonClass } from "@/components/button";
 import { CopyButton } from "@/components/copy-button";
 import { useMoves } from "@/components/moves";
 import { designSound, easings, startingDesign } from "@/lib/design";
-import { play } from "@/lib/engine";
 import { animate, motion, motionCss } from "@/lib/motion";
 import { setFrom } from "@/lib/set";
 import { soundNames, type SoundId } from "@/lib/sounds";
-import { preview, select, useStudio } from "@/lib/store";
+import { playOther, preview, select, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 // Sounds that move in ways you can tell apart.
@@ -113,7 +112,7 @@ export function SoundMotion() {
               <button
                 type="button"
                 onClick={(e) => {
-                  play(sounds[active]);
+                  playOther(sounds[active]);
                   animate(e.currentTarget, sounds[active]);
                 }}
                 style={{ borderRadius: radius }}

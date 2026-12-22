@@ -2,10 +2,7 @@
 
 [Tonette](../README.md) / The toolbar
 
-The toolbar is a second package, for React and Next.js apps. Add one line and your whole app has sounds, with a panel on localhost to adjust them while you use the app itself.
-
-> [!NOTE]
-> This is a test. It isn't published, and its options may change.
+The toolbar is part of the `tonette` package, for React and Next.js apps. Add one line and your whole app has sounds, with a panel on localhost to adjust them while you use the app itself.
 
 <p align="center">
   <img src="images/toolbar.png" alt="A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played." width="960">
@@ -13,22 +10,18 @@ The toolbar is a second package, for React and Next.js apps. Add one line and yo
 
 ## Set it up
 
-Build the package from this repository:
+The quickest way is the site's **Copy prompt**, which also brings the sounds you designed there. By hand, install the package. It needs React 18 or later.
 
 ```bash
-pnpm toolbar
+npm install tonette
 ```
 
-Then install the file it makes in your app. It needs React 18 or later.
-
-```bash
-npm install /path/to/tonette/toolbar/tonette-toolbar-0.0.1.tgz
-```
+To try a version that isn't published, build it and [install the file](development.md#try-it-in-an-app).
 
 Add it to your layout once:
 
 ```tsx
-import { Sounds } from "tonette-toolbar";
+import { Sounds } from "tonette";
 
 export default function RootLayout({
   children,
@@ -111,7 +104,7 @@ A `data-sound` attribute says what an element plays. It needs no handler, and it
 The name is one of the package's sounds, `none` for silence, or a name of your own that you add to `sounds`:
 
 ```tsx
-import type { SoundSet } from "tonette-toolbar";
+import type { SoundSet } from "tonette";
 
 export const sounds = {
   tile: { pitch: 520, decay: 90 },
@@ -127,7 +120,7 @@ Some things can't be seen from outside, like whether a save worked. Play those y
 ```tsx
 "use client";
 
-import { play } from "tonette-toolbar";
+import { play } from "tonette";
 
 export function SaveButton({ save }: { save: () => Promise<boolean> }) {
   return (
@@ -138,13 +131,13 @@ export function SaveButton({ save }: { save: () => Promise<boolean> }) {
 }
 ```
 
-It takes the same [options](using-the-sounds.md#options) as the package from the site.
+It takes a few [options](using-the-sounds.md#options), like playing lower or quieter.
 
 ## Keep your changes
 
 What you change in the panel stays in your browser until it's in your code. Press **Copy prompt** and paste the result to your coding agent. It has everything the agent needs:
 
-- the sounds you changed, with their exact values
+- the sounds you changed, with their exact values, and those your code already has
 - each element you picked: its component, file and line, and how to recognise it
 - where all of it goes, what to leave alone and how to check it
 
@@ -155,7 +148,7 @@ Once the code has all your changes, the panel starts from the code and **Copy pr
 To do it by hand, take the code from the prompt, put it in a file and pass it in:
 
 ```tsx
-import { Sounds } from "tonette-toolbar";
+import { Sounds } from "tonette";
 import { sounds } from "./sounds";
 
 export function AppSounds() {
@@ -170,7 +163,7 @@ export function AppSounds() {
 ```tsx
 "use client";
 
-import { useMuted } from "tonette-toolbar";
+import { useMuted } from "tonette";
 
 export function MuteButton() {
   const [muted, setMuted] = useMuted();
@@ -184,7 +177,7 @@ export function MuteButton() {
 
 ## In production
 
-The sounds stay, and the panel goes. It's loaded behind a check of `process.env.NODE_ENV`, so your app's own build leaves it out. What remains adds 6 to 10 KB zipped.
+The sounds stay, and the panel goes. It's loaded behind a check of `process.env.NODE_ENV`, so your app's own build leaves it out. What remains adds about 9 KB zipped.
 
 ## Known limits
 

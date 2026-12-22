@@ -40,6 +40,7 @@ export function CopyButton({
   return (
     <button
       type="button"
+      data-sound="copy"
       onClick={copy}
       className={buttonClass(variant, className)}
     >

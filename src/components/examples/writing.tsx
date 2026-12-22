@@ -22,6 +22,8 @@ export function Typing() {
       rows={3}
       aria-label="Try typing"
       placeholder="Type something"
+      // It plays its own, with a lower one for a new line.
+      data-sound="none"
       onClick={() => trigger("type")}
       onInput={(e) => {
         const { inputType } = e.nativeEvent as InputEvent;
@@ -181,7 +183,13 @@ export function Copying() {
   return (
     <div className="flex w-full max-w-72 items-center justify-between gap-3 rounded-full bg-control p-1 pl-4 inner-ring">
       <span className="truncate text-[13px] text-muted-foreground">{LINK}</span>
-      <button type="button" onClick={copy} className={buttonClass("quiet")}>
+      <button
+        type="button"
+        // Heard once it's known whether it was copied.
+        data-sound="none"
+        onClick={copy}
+        className={buttonClass("quiet")}
+      >
         <Swap
           swapped={copied}
           to={

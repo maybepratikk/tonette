@@ -7,6 +7,7 @@ import { IconChevronDownSmall } from "@/components/icons";
 import { down } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { ANY } from "../../../toolbar/listen";
 
 const ACTIONS = ["Rename", "Duplicate", "Archive"];
 
@@ -25,7 +26,11 @@ export function Menus() {
       trigger("open", down("open"));
     };
     const onPointerDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) close();
+      const target = e.target as Element;
+      if (root.current?.contains(target)) return;
+      // Something else was pressed, which has a sound of its own.
+      if (target.closest(ANY)) setOpen(false);
+      else close();
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -140,8 +145,7 @@ export function Dialog() {
       <dialog
         ref={dialog}
         aria-labelledby="dialog-title-text"
-        // However it closes: a button, Escape or a press outside.
-        onClose={() => trigger("dialog", down("dialog"))}
+        // The page's own listener hears it close, however that happens.
         onClick={(e) => e.target === e.currentTarget && close()}
         className="m-auto w-72 rounded-3xl border border-panel-border bg-panel opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out not-open:scale-95 backdrop:bg-background/70 open:opacity-100 open:duration-200 motion-reduce:not-open:scale-100 open:starting:scale-95 open:starting:opacity-0"
       >

@@ -2,6 +2,7 @@ import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
+import { PageSounds } from "@/components/page-sounds";
 import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
 import { SoundMotion } from "@/components/sound-motion";
@@ -26,7 +27,7 @@ export default function Home() {
   return (
     <>
       <SectionNav />
-      <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-40 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[368px]">
+      <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-40 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[384px]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
           <header id="introduction" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
@@ -117,6 +118,7 @@ export default function Home() {
         </div>
       </main>
       <Panel />
+      <PageSounds />
     </>
   );
 }
