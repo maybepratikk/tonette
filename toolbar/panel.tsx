@@ -1,0 +1,324 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { buttonClass } from "@/components/button";
+import { Collapse } from "@/components/collapse";
+import { CopyButton } from "@/components/copy-button";
+import { HistoryKeys } from "@/components/history";
+import { useMorph } from "@/components/morph";
+import { PanelHead } from "@/components/panel-head";
+import { AllSounds, Group, Setting } from "@/components/panel-settings";
+import shellStyles from "@/components/panel.module.css";
+import { controls, groups, type Control } from "@/lib/controls";
+import { defaults, type Sound } from "@/lib/engine";
+import type { Sounds } from "@/lib/match";
+import { same } from "@/lib/saved";
+import { packageName } from "@/lib/site";
+import { originals, soundIds, type SoundId } from "@/lib/sounds";
+import { soundsCode } from "@/lib/sounds-code";
+import { hear, select, startFrom, useStudio } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { IconChevronDownSmall, IconVolumeFull, IconVolumeOff } from "./icons";
+import styles from "./panel.module.css";
+import {
+  isMuted,
+  onMuted,
+  onPlay,
+  setMuted,
+  setSounds,
+  type SoundSet,
+} from "./sounds";
+
+/** All of the panel's CSS. The build puts it here. */
+declare const PANEL_CSS: string;
+
+const NAME = `${packageName}-toolbar`;
+
+/** What to paste into the project: only the sounds that aren't the originals. */
+function code(sounds: Sounds) {
+  const changed = Object.fromEntries(
+    soundIds
+      .filter((id) => !same(sounds[id], originals[id]))
+      .map((id) => [id, sounds[id]]),
+  );
+  return `// In the layout: <Sounds sounds={sounds} />
+import type { SoundSet } from "${NAME}";
+
+${soundsCode(changed)} satisfies SoundSet;
+`;
+}
+
+/** The settings that say most about a sound: its body, or only its click. */
+const mainOf = (sound: Sound): (keyof Sound)[] =>
+  sound.tone > 0
+    ? ["pitch", "decay", "volume", "click", "room"]
+    : ["clickTone", "clickLength", "volume", "click", "room"];
+
+/** A setting on its own, so its label can't lean on its group's name. */
+function main(key: keyof Sound): Control {
+  const control = controls.get(key)!;
+  return { ...control, label: control.name ?? control.label };
+}
+
+function OneSound({ settled }: { settled: boolean }) {
+  const { sounds, active } = useStudio();
+  const [more, setMore] = useState(false);
+  const keys = mainOf(sounds[active]);
+  return (
+    <div>
+      <div className="flex flex-col gap-1.5">
+        {keys.map((key) => (
+          <Setting key={key} control={main(key)} settled={settled} />
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-expanded={more}
+        onClick={() => setMore(!more)}
+        className={buttonClass(
+          "icon",
+          "mt-1.5 w-auto px-3.5 text-xs pointer-coarse:w-auto",
+        )}
+      >
+        More
+        <IconChevronDownSmall
+          size={16}
+          className={cn(
+            "-mr-1 transition-[rotate] duration-200 ease-out",
+            more && "rotate-180",
+          )}
+        />
+      </button>
+      <Collapse open={more}>
+        <div className="flex flex-col gap-5 pt-3">
+          {groups.map(({ id, name, controls }) => (
+            <Group key={id} name={name}>
+              {controls
+                .filter(({ key }) => !keys.includes(key))
+                .map((control) => (
+                  <Setting
+                    key={control.key}
+                    control={control}
+                    settled={settled}
+                  />
+                ))}
+            </Group>
+          ))}
+        </div>
+      </Collapse>
+    </div>
+  );
+}
+
+/** What's at a point, with what's inside other tools' shadow roots. */
+function at(
+  x: number,
+  y: number,
+  root: Document | ShadowRoot = document,
+): Element[] {
+  const found: Element[] = [];
+  for (const el of root.elementsFromPoint(x, y)) {
+    if (el === host || el.getRootNode() !== root) continue;
+    if (el.shadowRoot) found.push(...at(x, y, el.shadowRoot));
+    found.push(el);
+  }
+  return found;
+}
+
+/** How much of the corner something small already has, from the edge. */
+function taken() {
+  const { innerWidth, innerHeight } = window;
+  let most = 0;
+  for (const found of at(innerWidth - 36, innerHeight - 36)) {
+    // The part you can see: the box it floats in is often wider.
+    let seen = 0;
+    for (let el: Element | null = found; el; el = el.parentElement) {
+      const { position, backgroundColor } = getComputedStyle(el);
+      const { left, width, height } = el.getBoundingClientRect();
+      const small = width < innerWidth / 3 && height < innerHeight / 3;
+      const painted = !/^(transparent|.*[,/] ?0\))$/.test(backgroundColor);
+      if (small && painted) seen = Math.max(seen, innerWidth - left);
+      if (position === "fixed") {
+        most = Math.max(most, seen);
+        break;
+      }
+    }
+  }
+  return Math.round(most);
+}
+
+function Toolbar({ given }: { given?: SoundSet }) {
+  const { sounds, all } = useStudio();
+  const muted = useSyncExternalStore(onMuted, isMuted);
+  const [open, setOpen] = useState(false);
+  const { shell, name, lead, moving, move } = useMorph();
+  // How many sounds the app has played, for checking it from outside.
+  const [played, setPlayed] = useState(0);
+
+  // The app plays what the panel has.
+  useEffect(() => setSounds(sounds), [sounds, given]);
+
+  // It follows the app: what you press is what you can change.
+  useEffect(
+    () =>
+      onPlay((id: SoundId) => {
+        if (open && all) hear(id);
+        else select(id);
+        setPlayed((count) => count + 1);
+      }),
+    [open, all],
+  );
+
+  const toggle = useCallback(() => {
+    move();
+    setOpen((open) => !open);
+  }, [move]);
+
+  // Other tools float in this corner too. They may still be loading.
+  useEffect(() => {
+    const aside = () =>
+      shell.current!.style.setProperty("--aside", `${taken()}px`);
+    aside();
+    const later = setTimeout(aside, 1200);
+    return () => clearTimeout(later);
+  }, [shell, open]);
+
+  // As tall as what's in it, up to the window.
+  const content = useRef<HTMLDivElement>(null);
+  const settings = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const rest =
+        content.current!.offsetHeight -
+        settings.current!.parentElement!.offsetHeight;
+      const height = rest + settings.current!.offsetHeight + 2;
+      shell.current!.style.setProperty("--tall", `${height}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(settings.current!);
+    return () => observer.disconnect();
+  }, [shell, all]);
+
+  return (
+    <aside
+      ref={shell}
+      aria-label="Sounds"
+      data-open={open || undefined}
+      data-moving={moving || undefined}
+      data-played={played}
+      className={cn(
+        shellStyles.shell,
+        styles.corner,
+        "fixed right-[calc(1rem+var(--aside,0px))] bottom-4 h-[min(var(--tall,24rem),40rem,calc(100dvh-2rem))] w-72 max-w-[calc(100vw-2rem-var(--aside,0px))] font-sans text-foreground antialiased",
+      )}
+    >
+      <HistoryKeys within={shell} />
+      <div aria-hidden className={shellStyles.edge} />
+      <div className={shellStyles.surface}>
+        <div ref={content} className={cn(shellStyles.content, "flex flex-col")}>
+          <PanelHead open={open} onToggle={toggle} name={name} lead={lead}>
+            {muted ? <IconVolumeOff size={16} /> : <IconVolumeFull size={16} />}
+          </PanelHead>
+
+          <div
+            key={all ? "all" : "one"}
+            className={cn(
+              shellStyles.fade,
+              "min-h-0 flex-1 quiet-scrollbar overflow-y-auto overscroll-contain border-t",
+            )}
+          >
+            <div ref={settings} className="flex flex-col gap-5 p-3">
+              {all ? <AllSounds settled={open} /> : <OneSound settled={open} />}
+            </div>
+          </div>
+
+          <div className={cn(shellStyles.fade, "flex gap-1.5 border-t p-3")}>
+            <CopyButton
+              variant="primary"
+              label="Copy as code"
+              className="h-9 flex-1"
+              text={() => code(sounds)}
+            />
+            <button
+              type="button"
+              aria-pressed={muted}
+              aria-label="Mute the app"
+              title={muted ? "Turn the app’s sounds back on" : "Mute the app"}
+              onClick={() => setMuted(!muted)}
+              className={buttonClass("quiet", "size-9 px-0")}
+            >
+              {muted ? (
+                <IconVolumeOff size={16} />
+              ) : (
+                <IconVolumeFull size={16} />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// The app's sounds when they were last seen, to tell when they've changed.
+const CODE = "tonette-code";
+
+function start(given?: SoundSet) {
+  const now = JSON.stringify(given ?? {});
+  let changed = false;
+  try {
+    changed = (localStorage.getItem(CODE) ?? "{}") !== now;
+    localStorage.setItem(CODE, now);
+  } catch {}
+  const sounds = { ...originals };
+  for (const id of soundIds)
+    if (given?.[id]) sounds[id] = { ...defaults, ...given[id] };
+  startFrom(sounds, changed);
+}
+
+// Presses in the panel are none of the app's business: they'd close its
+// dialogs, take its shortcuts or be counted as clicks.
+const EVENTS =
+  "pointerdown pointerup pointermove mousedown mouseup click dblclick contextmenu touchstart touchmove touchend wheel keydown keyup keypress focusin focusout input change copy cut paste";
+
+let root: Root | undefined;
+let host: HTMLElement | undefined;
+let leaving: ReturnType<typeof setTimeout> | undefined;
+
+/** Shows the panel over the app. Gives a function that takes it away. */
+export function mount(given?: SoundSet) {
+  clearTimeout(leaving);
+  start(given);
+  if (!root) {
+    host = document.createElement(`${packageName}-panel`);
+    host.dataset.tonette = "";
+    // Nothing of the app's own styles comes in, and it lies above everything.
+    host.style.cssText =
+      "all: initial; position: fixed; z-index: 2147483000; color-scheme: dark";
+    for (const type of EVENTS.split(" "))
+      host.addEventListener(type, (event) => event.stopPropagation());
+    const shadow = host.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = PANEL_CSS;
+    const container = document.createElement("div");
+    shadow.append(style, container);
+    // Beside the body, which dialogs hide from screen readers and block.
+    document.documentElement.append(host);
+    root = createRoot(container);
+  }
+  root.render(<Toolbar given={given} />);
+  return () => {
+    // Strict mode and new sounds take it away only to bring it right back.
+    leaving = setTimeout(() => {
+      root?.unmount();
+      host?.remove();
+      root = host = undefined;
+    });
+  };
+}

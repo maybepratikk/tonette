@@ -1,0 +1,82 @@
+import {
+  play as playSound,
+  type PlayOptions as EngineOptions,
+  type Sound,
+} from "@/lib/engine";
+import { animate } from "@/lib/motion";
+import { originals, type SoundId } from "@/lib/sounds";
+
+// What plays in someone's app. The panel hears about it from here, so that
+// nothing of the panel is needed when it isn't there.
+
+export type SoundSet = { [K in SoundId]?: Partial<Sound> };
+
+export interface PlayOptions extends EngineOptions {
+  /** An element to move with the sound. */
+  on?: Element | null;
+}
+
+let sounds: SoundSet = originals;
+
+/** Plays these from now on, and the originals for what they leave out. */
+export function setSounds(set?: SoundSet) {
+  sounds = { ...originals, ...set };
+}
+
+const MUTED = "tonette-muted";
+const muteListeners = new Set<() => void>();
+
+/** Whether this browser asked for silence. */
+export function isMuted() {
+  try {
+    return localStorage.getItem(MUTED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Mutes the app in this browser until it's turned back on. */
+export function setMuted(muted: boolean) {
+  try {
+    if (muted) localStorage.setItem(MUTED, "");
+    else localStorage.removeItem(MUTED);
+  } catch {}
+  muteListeners.forEach((listener) => listener());
+}
+
+/** Calls back when it's muted or unmuted, in another tab too. */
+export function onMuted(listener: () => void) {
+  const onStorage = ({ key }: StorageEvent) => {
+    if (key === MUTED || key === null) listener();
+  };
+  muteListeners.add(listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    muteListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+const playListeners = new Set<(id: SoundId) => void>();
+
+/** Calls back with the name of each sound the app plays. */
+export function onPlay(listener: (id: SoundId) => void) {
+  playListeners.add(listener);
+  return () => {
+    playListeners.delete(listener);
+  };
+}
+
+/** Plays a sound by name, or one made from settings. */
+export function play(
+  sound: SoundId | Partial<Sound>,
+  { on, ...options }: PlayOptions = {},
+) {
+  if (isMuted()) return () => {};
+  const settings = typeof sound === "string" ? sounds[sound] : sound;
+  if (!settings) return () => {};
+  if (on) animate(on, settings);
+  if (typeof sound === "string")
+    playListeners.forEach((listener) => listener(sound));
+  return playSound(settings, options);
+}

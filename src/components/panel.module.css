@@ -1,0 +1,216 @@
+/* The sound editor is one shape in two sizes: a button, and the panel it opens
+   into. The shell always has the panel's size; what shows of it is a clip that
+   morphs from the button's outline to the panel's. The sound's name is in both,
+   so it travels, and the rest fades.
+
+   The clip and the moves only ease while the editor opens or closes
+   (data-moving). Otherwise they'd trail behind a window being resized, or a
+   phone's address bar sliding away. */
+
+.shell {
+  /* A control's height, and the button's size: 16px, "Edit", the name, 16px.
+     The two words are measured. */
+  --ctl: 2rem;
+  --bar-h: calc(var(--ctl) + 8px);
+  --bar-w: calc(var(--lead, 3.25rem) + var(--name, 2rem) + 32px);
+
+  /* Closed: the clip is the button, in the panel's top right corner. */
+  --top: 0px;
+  --right: 0px;
+  --bottom: calc(100cqh - var(--bar-h));
+  --left: calc(100cqw - var(--bar-w));
+  --round-top: calc(var(--bar-h) / 2);
+  --round-bottom: var(--round-top);
+  --line-bottom: 1px;
+  /* A step lighter than the cards it can lie over. */
+  --surface: var(--toast);
+  --line: var(--toast-edge);
+
+  /* From 27px in, where the name is on the panel. */
+  --name-move: calc(var(--left) + var(--lead, 3.25rem) - 11px) -9px;
+  --toggle-move: calc(13px - var(--right)) -13px;
+  --toggle-width: var(--bar-w);
+  --toggle-height: var(--bar-h);
+  --shown: 0;
+  --seen: hidden;
+  --rise: -6px;
+
+  /* Leaving is quicker than arriving, and what fades goes first. */
+  --time: 280ms;
+  --fade: 110ms;
+  --wait: 0ms;
+
+  container-type: size;
+  pointer-events: none;
+  transform-origin: calc(100% - var(--bar-w) / 2) calc(var(--bar-h) / 2);
+  transition: scale 150ms var(--ease-out);
+
+  @media (pointer: coarse) {
+    --ctl: 2.5rem;
+  }
+
+  /* On phones it's in the middle at the bottom, and grows up into a sheet. */
+  @media (width < 56rem) {
+    --low: max(1rem, env(safe-area-inset-bottom));
+    --right: calc((100cqw - var(--bar-w)) / 2);
+    --left: var(--right);
+    --top: calc(100cqh - var(--low) - var(--bar-h));
+    --bottom: var(--low);
+
+    transform-origin: 50% calc(100% - var(--low) - var(--bar-h) / 2);
+  }
+
+  /* The whole button gives, not only what's pressed inside it. */
+  &:has(.toggle[aria-expanded="false"]:active) {
+    scale: 0.97;
+  }
+}
+
+/* Open: the clip is the whole shell, and everything is where it's laid out. */
+@media (width >= 56rem) {
+  .shell[data-panel] {
+    --top: 0px;
+    --right: 0px;
+    --bottom: 0px;
+    --left: 0px;
+    --round-top: 20px;
+    --round-bottom: 20px;
+    --surface: var(--panel);
+    --line: var(--panel-edge);
+    --name-move: 0px 0px;
+    --toggle-move: 0px 0px;
+    --toggle-width: var(--ctl);
+    --toggle-height: var(--ctl);
+    --shown: 1;
+    --seen: visible;
+    --rise: 0px;
+    --time: 360ms;
+    --fade: 220ms;
+    --wait: 70ms;
+  }
+}
+
+@media (width < 56rem) {
+  .shell[data-sheet] {
+    --top: 0px;
+    --right: 0px;
+    --bottom: 0px;
+    --left: 0px;
+    --round-top: 20px;
+    --round-bottom: 0px;
+    --line-bottom: 0px;
+    --surface: var(--panel);
+    --line: var(--panel-edge);
+    --name-move: 0px 0px;
+    --toggle-move: 0px 0px;
+    --toggle-width: var(--ctl);
+    --toggle-height: var(--ctl);
+    --shown: 1;
+    --seen: visible;
+    --rise: 0px;
+    --time: 360ms;
+    --fade: 220ms;
+    --wait: 70ms;
+  }
+}
+
+/* The border is a slightly larger shape behind, as a clip cuts a real one. */
+.edge,
+.surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.edge {
+  background: var(--line);
+  clip-path: inset(
+    var(--top) var(--right) var(--bottom) var(--left) round var(--round-top)
+      var(--round-top) var(--round-bottom) var(--round-bottom)
+  );
+}
+
+.surface {
+  background: var(--surface);
+  clip-path: inset(
+    calc(var(--top) + 1px) calc(var(--right) + 1px)
+      calc(var(--bottom) + var(--line-bottom)) calc(var(--left) + 1px) round
+      calc(var(--round-top) - 1px) calc(var(--round-top) - 1px)
+      max(var(--round-bottom) - 1px, 0px) max(var(--round-bottom) - 1px, 0px)
+  );
+}
+
+/* Rides on the shape's top edge, so the sheet comes up as one piece. */
+.content {
+  position: absolute;
+  inset: 1px;
+  translate: 0px var(--top);
+}
+
+.name {
+  translate: var(--name-move);
+}
+
+.lead {
+  opacity: calc(1 - var(--shown));
+}
+
+.toggle {
+  width: var(--toggle-width);
+  height: var(--toggle-height);
+  translate: var(--toggle-move);
+
+  &[aria-expanded="true"]:active {
+    scale: 0.97;
+  }
+}
+
+.cross {
+  opacity: var(--shown);
+  scale: calc(0.9 + 0.1 * var(--shown));
+}
+
+.fade {
+  opacity: var(--shown);
+  visibility: var(--seen);
+  translate: 0px var(--rise);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell[data-moving] {
+    & :is(.edge, .surface) {
+      transition:
+        clip-path var(--time) var(--ease-drawer),
+        background-color var(--time) var(--ease-out);
+    }
+
+    & :is(.content, .name) {
+      transition: translate var(--time) var(--ease-drawer);
+    }
+
+    & .toggle {
+      transition:
+        width var(--time) var(--ease-drawer),
+        height var(--time) var(--ease-drawer),
+        translate var(--time) var(--ease-drawer),
+        background-color 150ms var(--ease-out);
+    }
+
+    & .lead {
+      transition: opacity 140ms var(--ease-out);
+    }
+
+    & .cross {
+      transition:
+        opacity 160ms var(--ease-out) var(--wait),
+        scale 200ms var(--ease-out) var(--wait);
+    }
+
+    & .fade {
+      transition:
+        opacity var(--fade) var(--ease-out) var(--wait),
+        translate var(--fade) var(--ease-out) var(--wait),
+        visibility var(--fade) linear var(--wait);
+    }
+  }
+}

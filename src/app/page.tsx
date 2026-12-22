@@ -1,0 +1,120 @@
+import { Examples } from "@/components/examples";
+import { Checker } from "@/components/checker";
+import { Install } from "@/components/install";
+import { MatchSite } from "@/components/match-site";
+import { Panel } from "@/components/panel";
+import { SectionNav } from "@/components/section-nav";
+import { SoundMotion } from "@/components/sound-motion";
+import { groups } from "@/lib/controls";
+import { mixControls } from "@/lib/set";
+import { site } from "@/lib/site";
+
+function Entry({ label, about }: { label: string; about: string }) {
+  return (
+    <div className="grid grid-cols-[116px_1fr] gap-x-4">
+      <dt className="text-foreground">{label}</dt>
+      <dd className="text-pretty">{about}</dd>
+    </div>
+  );
+}
+
+// One 480px column, set like a page of documentation, with the panel floating
+// on its right. From the nav breakpoint the column sits in the middle of the
+// screen, clear of both the contents and the panel; narrower, it's centred in
+// the space the panel leaves. On phones the panel is a sheet at the bottom.
+export default function Home() {
+  return (
+    <>
+      <SectionNav />
+      <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-40 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[368px]">
+        <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
+          <header id="introduction" className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-title">{site.name}</h1>
+              <p className="text-body text-pretty">
+                Design the sounds your interface makes. Press anything below to
+                hear it and change just that one, or change all of them together
+                and each follows in its own way. Then install the set in your
+                project. There are no audio files: every sound is made by code
+                as it plays.
+              </p>
+            </div>
+            <MatchSite />
+          </header>
+
+          <Examples />
+
+          <SoundMotion />
+
+          <Checker />
+
+          <Install />
+
+          <section
+            id="reference"
+            aria-labelledby="reference-title"
+            className="flex flex-col gap-10"
+          >
+            <div className="flex flex-col gap-1">
+              <h2 id="reference-title" className="text-title">
+                Reference
+              </h2>
+              <p className="text-body text-pretty">
+                What each control in the panel does. Double-click a slider to
+                put it back, or click its value to type one. Some appear only
+                once another is turned up.
+              </p>
+            </div>
+            <div className="flex flex-col gap-4">
+              <h3 className="border-b pb-3 text-sm/[1.5]">
+                All sounds
+                <span className="ml-2 text-muted-foreground">
+                  First in the panel’s list.
+                </span>
+              </h3>
+              <p className="text-body text-pretty">
+                A preset gives all of them its character, and the sliders move
+                each from where it is, so they change together and still differ.
+                They stay within what’s comfortable to hear.
+              </p>
+              <dl className="flex flex-col gap-2 text-body">
+                {mixControls.map(({ key, label, about }) => (
+                  <Entry key={key} label={label} about={about} />
+                ))}
+              </dl>
+            </div>
+            <div className="flex flex-col gap-4">
+              <h3 className="border-b pb-3 text-sm/[1.5]">
+                One sound
+                <span className="ml-2 text-muted-foreground">
+                  Changes that sound and no other.
+                </span>
+              </h3>
+              <p className="text-body text-pretty">
+                An edit is kept as a difference from the rest. Make Error
+                quieter and a little lower, then go from Wood to Glass, and
+                Error turns to glass too, still quieter and a little lower.
+                Edited sounds have a dot in the list. Reset puts one back in
+                line, and Clear edits all of them.
+              </p>
+            </div>
+            {groups.map(({ id, name, about, controls }) => (
+              <div key={id} className="flex flex-col gap-4">
+                <h3 className="border-b pb-3 text-sm/[1.5]">
+                  {name}
+                  <span className="ml-2 text-muted-foreground">{about}</span>
+                </h3>
+                <dl className="flex flex-col gap-2 text-body">
+                  {controls.map(({ key, label, about }) => (
+                    <Entry key={key} label={label} about={about} />
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </section>
+        </div>
+      </main>
+      <Panel />
+    </>
+  );
+}

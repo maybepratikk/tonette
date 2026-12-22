@@ -1,0 +1,28 @@
+## Project conventions
+
+- This is Next.js 16: read the guide in `node_modules/next/dist/docs/` before using an API from memory.
+- Colors: semantic tokens from `src/app/globals.css` (`bg-background`, `bg-card`, `bg-control`, `text-muted-foreground`, …), all on Tailwind's neutral scale. No hard-coded hex values, no drop shadows, no grain or noise in the background.
+- Shape: controls are full pills (`rounded-full`) with `inner-ring`, a faint ring just inside the edge (none on white). They're flat: no gradients, highlights or shine. What holds them is rounded to match: cards `rounded-3xl`, the panel, multi-line fields and menus 20px.
+- Focus: the soft `halo` (`halo-inside` where the edge would be cut off), set once for `:focus-visible` in `globals.css`. Never a solid line or a gap. A wrapper that shows it for what's inside uses `has-focus-visible:halo`.
+- Motion: `ease-out` for what appears, `ease-drawer` for what moves across the screen, under 300ms, only opacity and transforms. Presses scale to 0.97, exits are quicker than entrances, and nothing glides while it's dragged or moved with the keyboard. The panel's morph (`panel.module.css`) and `Collapse` are the exceptions: they change shape, and the panel takes 360ms. Reduced motion is handled once in `globals.css`; put `data-progress` on a transition that shows progress to keep it.
+- Theme: dark only. Never dim text with opacity: use `text-muted-foreground`.
+- Type: Allo (the `allo-font` package), `text-body` for text and `text-title` for section titles; Geist Mono for code only.
+- Icons: Central Icons only, imported by name from `@/components/icons` (add new ones to its list).
+- Contents menu: every section always fits in the window; only the current one opens to its examples.
+- The closed panel is one button, "Edit" and "All sounds" or the sound's name. What's only useful with the settings in view stays in the panel.
+- Menus: our own (`sound-picker.tsx`), never the device's `<select>`. They grow from their button and open instantly from the keyboard.
+- Class names: compose with `cn()` from `@/lib/utils`.
+- `src/lib/engine.ts` and `src/lib/motion.ts` are copied into other people's projects through `loaders/engine-source.mjs`. Every function they export needs an explicit return type, or every page fails to build.
+- `src/lib/read-site.ts` fetches addresses that strangers type. Never loosen its checks (public addresses only, on connecting and on every redirect; ports 80 and 443; 8 MB), and never fetch such an address any other way.
+- `src/lib/css.ts`, `read-page.ts` and `read-design.ts` read hostile pages on the server: one pass, bounded patterns, no nested repeats in a regex, and matching stops at a limit (`WORK`). Never special-case a site: fix what makes it go wrong.
+- Rendering is repeatable: `render.ts` gives the noise the same start every time, so the checker always says the same. Keep random numbers out of anything it measures.
+- The checker's limits in `limits.ts` were measured on the original sounds, which must have nothing to fix, and Fix all must leave nothing on every preset.
+- Matching a site (`match-site.tsx`, in the header) only makes sounds. The examples on the page are how people hear them, so it has no example or sliders of its own. Its field and its "Matched to" pill are the same height, so the page doesn't move. Starting again from a preset ends the match.
+- Anything that changes the sounds goes through `change()` in `src/lib/store.ts`, with a label that reads well after "Undo". That is what makes it undoable. Something that comes in a stream, like a drag, also names its `control`, so it counts once.
+- The panel has two levels: all sounds (presets and a few sliders) and one sound (every setting). Changing one sound never changes another. An edit is stored as its difference from the set (`src/lib/set.ts`), and nothing but Reset, Clear edits and undo takes it away.
+- Two sounds must never end up the same through a change to all of them, or go past the limits in `src/lib/limits.ts`. Such a change goes through `applyMix` or `setFrom` in `src/lib/set.ts`, which move each sound from its own settings.
+- `outline` in `limits.ts` estimates a sound's loudness and length from its settings, as rendering 44 sounds on every move of a slider is too slow. It was fitted to what `check.ts` measures, so if you change the engine, compare the two again.
+- What people have saved must keep loading exactly as it sounded. If the saved shape changes, `src/lib/saved.ts` reads the old one too.
+- `toolbar/` is bundled from the site's own components and `src/lib`, so a change to the panel's parts changes both. Try both. Its styles go in a shadow root, sized in px, and it brings its own icons (`toolbar/icons.tsx`): it can't count on Tailwind, Allo or Central Icons in someone's project.
+- The toolbar's panel is loaded behind `process.env.NODE_ENV`, which `toolbar/build.mjs` must leave as written for the app's own build to drop. After changing how it loads, build an app for production and search the output for the panel's words.
+- One action plays one sound (`toolbar/listen.ts`). It goes by roles and states, never by a library's class names.

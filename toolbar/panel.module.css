@@ -1,0 +1,30 @@
+/* The same shape as the site's panel (src/components/panel.module.css), but
+   it always floats, and closes into the bottom right corner. */
+
+.corner.corner {
+  --right: 0px;
+  --left: calc(100cqw - var(--bar-w));
+  --top: calc(100cqh - var(--bar-h));
+  --bottom: 0px;
+
+  transform-origin: calc(100% - var(--bar-w) / 2) calc(100% - var(--bar-h) / 2);
+}
+
+.corner.corner[data-open] {
+  --left: 0px;
+  --top: 0px;
+  --round-top: 20px;
+  --round-bottom: 20px;
+  --surface: var(--panel);
+  --line: var(--panel-edge);
+  --name-move: 0px 0px;
+  --toggle-move: 0px 0px;
+  --toggle-width: var(--ctl);
+  --toggle-height: var(--ctl);
+  --shown: 1;
+  --seen: visible;
+  --rise: 0px;
+  --time: 320ms;
+  --fade: 200ms;
+  --wait: 60ms;
+}

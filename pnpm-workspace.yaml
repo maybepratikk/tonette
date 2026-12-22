@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false
+  # Central Icons verifies CENTRAL_LICENSE_KEY in a preinstall script.
+  "@central-icons-react/round-outlined-radius-2-stroke-1.5": true
