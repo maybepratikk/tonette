@@ -10,7 +10,7 @@ export const site = {
 /** Under the contents, or at the end of the page where those don't show. */
 export const links = [
   { label: "GitHub", href: "https://github.com/maybepratikk" },
-  { label: "Twitter", href: "https://x.com/maybepratikk" },
+  { label: "Twitter", href: "https://x.com/maybepratik" },
 ];
 
 /** What people install, and import the sounds from. */
