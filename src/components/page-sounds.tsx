@@ -9,7 +9,8 @@ import { isMuted, setSounds } from "../../toolbar/sounds";
 /**
  * Has the whole page play the set, with what plays it in people's apps: its
  * buttons, links and fields, as much as the examples. Those play a sound of
- * their own, and then it's the only one.
+ * their own, and then it's the only one. Not the panel, which only plays what
+ * you're editing.
  */
 export function PageSounds() {
   const { sounds } = useStudio();

@@ -16,7 +16,7 @@
 
 Press **Edit** to open the panel. It has two levels, and the menu at its top moves between them.
 
-The whole page plays the sounds you're making: the examples, and the site's own buttons, links and fields. The speaker beside the panel mutes it, and stays that way until you turn it back on. On a phone it's beside **Edit**, while the panel is closed.
+The whole page plays the sounds you're making: the examples, and the site's own buttons, links and fields. The panel's own buttons are silent, so in there you only hear the sound you're editing. The speaker beside the panel mutes it, and stays that way until you turn it back on. On a phone it's beside **Edit**, while the panel is closed.
 
 <table>
   <tr>

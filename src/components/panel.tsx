@@ -68,6 +68,9 @@ export function Panel() {
     <aside
       ref={shell}
       aria-label="Sound editor"
+      // Its own controls are silent (listen.ts), so all you hear in it is the
+      // sound you're editing.
+      data-tonette
       data-panel={panelOpen || undefined}
       data-sheet={sheetOpen || undefined}
       data-moving={moving || undefined}
