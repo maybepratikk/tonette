@@ -1,5 +1,5 @@
-import type { SoundId } from "@/lib/sounds";
-import { play } from "./sounds";
+import { down, up, type SoundId } from "@/lib/sounds";
+import { isKnown, play as playSound, type PlayOptions } from "./sounds";
 
 // Works out what someone just did in an app, from the element they pressed and
 // what changed right after, and plays one sound for it. What changes without a
@@ -12,7 +12,7 @@ export interface Options {
   typing?: boolean;
 }
 
-const KINDS = {
+export const KINDS = {
   toggle: "[role=switch], input[type=checkbox][switch]",
   check: "input[type=checkbox], [role=checkbox], [role=menuitemcheckbox]",
   choice:
@@ -24,9 +24,9 @@ const KINDS = {
     "button, summary, [role=button], [role=menuitem], [role=combobox]:not(input), input[type=button], input[type=submit], input[type=reset], input[type=image]",
   link: "a[href], [role=link]",
 };
-type Kind = keyof typeof KINDS;
-const ANY = Object.values(KINDS).join(", ");
-const FIELD =
+export type Kind = keyof typeof KINDS;
+export const ANY = Object.values(KINDS).join(", ");
+export const FIELD =
   "textarea, [contenteditable]:not([contenteditable=false]), input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset], [type=image], [type=file], [type=color])";
 
 /** What opens over the page. A tooltip or a notification isn't an answer. */
@@ -36,10 +36,8 @@ const LAYERS =
 const LEAVING =
   "[data-state=closed], [data-closed], [data-ending-style], [data-exiting], [aria-hidden=true], [aria-hidden=true] *, [inert], [inert] *";
 /** Not the app: the panel, and the development tools of Next.js. */
-const OURS = "[data-tonette], nextjs-portal";
+export const OURS = "[data-tonette], nextjs-portal";
 
-/** Lower is for off, closed and back, as on the site. */
-const LOWER = { transpose: -5 };
 /** How long after a press something can still be its result, in ms. */
 const AFTER = 150;
 /** While a slider moves, it ticks at most this often, in ms. */
@@ -59,16 +57,40 @@ interface Action {
   done: boolean;
 }
 
-const kindOf = (control: Element) =>
-  (Object.keys(KINDS) as Kind[]).find((kind) => control.matches(KINDS[kind]))!;
+/** Undefined for what only has a sound because the code gives it one. */
+export const kindOf = (control: Element) =>
+  (Object.keys(KINDS) as Kind[]).find((kind) => control.matches(KINDS[kind]));
+
+/** The sound an element is given, whatever it would play by itself. */
+export const givenTo = (element: Element) => element.getAttribute("data-sound");
+let nameOf = givenTo;
+
+/** Has the panel say it, for what isn't in the code yet. */
+export function setNames(names?: (element: Element) => string | null) {
+  nameOf = names ?? givenTo;
+}
+
+/** Plays what a control is given, or else the sound for what happened. */
+function play(id: SoundId, control: Element | null, options?: PlayOptions) {
+  const name = control && nameOf(control);
+  playSound(name && isKnown(name) ? name : id, options, control);
+}
 
 const isOff = (control: Element) =>
   control.matches(":disabled, [aria-disabled=true]");
 
 function controlAt(element: Element | null) {
-  const control =
+  const near =
     element?.closest(ANY) ?? element?.closest("label")?.control ?? null;
-  return control?.matches(ANY) && !isOff(control) ? control : null;
+  let control = near?.matches(ANY) ? near : null;
+  // Anything can be given a sound. What's inside it still has its own.
+  if (!element?.closest(FIELD))
+    for (let el = element; el && el !== control; el = el.parentElement)
+      if (nameOf(el) !== null) {
+        if (!control || !el.contains(control)) control = el;
+        break;
+      }
+  return control && !isOff(control) ? control : null;
 }
 
 /** Whether something is on, selected or open. Null if it can't be. */
@@ -169,7 +191,8 @@ function answer(
   }
 
   if (clicked && kind === "button") return ["tap"];
-  if (clicked && kind === "link" && links) return ["tap"];
+  const plain = clicked && control && (!kind || kind === "link");
+  if (plain && (links || nameOf(control))) return ["tap"];
   return null;
 }
 
@@ -234,7 +257,7 @@ export function listen(options: Options = {}) {
       if (!id) return;
       action.done = true;
       observer.disconnect();
-      play(id, lower ? LOWER : undefined);
+      play(id, action.control, lower ? down(id) : undefined);
     });
   };
 
@@ -283,7 +306,7 @@ export function listen(options: Options = {}) {
     tickedOn = slider;
     // Higher towards the end.
     const at = max > min ? (value - min) / (max - min) : 0.5;
-    play("tick", { transpose: Math.round(at * 10 - 5) });
+    play("tick", slider, up("tick", Math.round(at * 10) - 6));
   };
 
   /** What an event is about. Null when it isn't the app's. */
@@ -365,16 +388,20 @@ export function listen(options: Options = {}) {
     const target = targetOf(event);
     if (!target) return;
     if (target.matches(KINDS.slider)) tick(target);
-    else if (options.typing && target.matches(FIELD)) {
+    else if (
+      target.matches(FIELD) &&
+      (options.typing || nameOf(target) !== null)
+    ) {
       const { inputType } = event as InputEvent;
-      play("type", inputType?.startsWith("delete") ? LOWER : undefined);
+      const back = inputType?.startsWith("delete");
+      play("type", target, back ? down("type") : undefined);
     }
   };
   const onChange = (event: Event) => {
     const target = targetOf(event);
     if (!target?.matches(KINDS.native) || !event.isTrusted) return;
     claim();
-    play("select");
+    play("select", target);
   };
 
   const stop = new AbortController();

@@ -4,6 +4,7 @@ import { controls, toPosition, toValue, type SliderControl } from "./controls";
 import { levelOf, limits, QUIET, SHARP_UNDER } from "./limits";
 import { render } from "./render";
 import { soundIds, soundNames, type SoundId } from "./sounds";
+import { nearestPitch } from "./tune";
 
 // Listens to the finished audio instead of reading the settings, so it hears
 // what people will: two sounds with different settings can still sound alike.
@@ -220,9 +221,14 @@ export async function check(sounds: Record<SoundId, Sound>) {
         let best: Partial<Sound> = {};
         let bestScore = -1;
         for (const semitones of [4, -4, 7, -7, 10, -10, 14, -14]) {
-          const times = 2 ** (semitones / 12);
+          // To a note of the set's scale, so it still goes with the rest.
+          const pitch = nearestPitch(
+            { ...now[b], pitch: now[b].pitch * 2 ** (semitones / 12) },
+            now.tap.pitch,
+          );
+          const times = pitch / now[b].pitch;
           const change = {
-            pitch: fit("pitch", now[b].pitch * times),
+            pitch,
             clickTone: fit("clickTone", now[b].clickTone * times),
             cutoff: fit("cutoff", now[b].cutoff * times),
           };
@@ -299,7 +305,8 @@ export async function check(sounds: Record<SoundId, Sound>) {
               attack: fit("attack", sound.attack * 0.75),
               room: fit("room", sound.room * 0.6),
               echo: fit("echo", sound.echo * 0.6),
-              gap: fit("gap", sound.gap * 0.85),
+              // Half as long is still on the beat.
+              gap: i < 5 ? sound.gap : fit("gap", now[id].gap / 2),
             };
           }
           const { decay, hold, clickLength, attack, room, echo, gap } = sound;

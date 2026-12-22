@@ -1,18 +1,62 @@
 /* The same shape as the site's panel (src/components/panel.module.css), but
-   it always floats, and closes into the bottom right corner. */
+   it always floats, and closes into a button that can be dragged anywhere.
+
+   --x and --y are how far the button is from the sides it's nearest to, which
+   data-side and data-end name. The panel lines up with the button there, so it
+   opens towards the middle. Where that doesn't fit it moves over, and the
+   button is some way into it (--in-x and --in-y). */
 
 .corner.corner {
-  --right: 0px;
-  --left: calc(100cqw - var(--bar-w));
-  --top: calc(100cqh - var(--bar-h));
-  --bottom: 0px;
+  --w: min(20rem, 100vw - 2rem - var(--aside, 0px));
+  --h: min(var(--tall, 24rem), 40rem, 100dvh - 2rem);
+  --from-x: var(--x, calc(1rem + var(--aside, 0px)));
+  --from-y: var(--y, 1rem);
+  --at-x: clamp(8px, var(--from-x), 100vw - var(--w) - 8px);
+  --at-y: clamp(8px, var(--from-y), 100dvh - var(--h) - 8px);
+  --in-x: calc(
+    clamp(8px, var(--from-x), 100vw - var(--bar-w) - 8px) - var(--at-x)
+  );
+  --in-y: calc(
+    clamp(8px, var(--from-y), 100dvh - var(--bar-h) - 8px) - var(--at-y)
+  );
+  --middle-x: calc(100% - var(--in-x) - var(--bar-w) / 2);
+  --middle-y: calc(100% - var(--in-y) - var(--bar-h) / 2);
 
-  transform-origin: calc(100% - var(--bar-w) / 2) calc(100% - var(--bar-h) / 2);
+  --right: var(--in-x);
+  --left: calc(100cqw - var(--bar-w) - var(--in-x));
+  --bottom: var(--in-y);
+  --top: calc(100cqh - var(--bar-h) - var(--in-y));
+
+  right: var(--at-x);
+  bottom: var(--at-y);
+  width: var(--w);
+  height: var(--h);
+  transform-origin: var(--middle-x) var(--middle-y);
+}
+
+.corner.corner[data-side="left"] {
+  --left: var(--in-x);
+  --right: calc(100cqw - var(--bar-w) - var(--in-x));
+  --middle-x: calc(var(--in-x) + var(--bar-w) / 2);
+
+  right: auto;
+  left: var(--at-x);
+}
+
+.corner.corner[data-end="top"] {
+  --top: var(--in-y);
+  --bottom: calc(100cqh - var(--bar-h) - var(--in-y));
+  --middle-y: calc(var(--in-y) + var(--bar-h) / 2);
+
+  top: var(--at-y);
+  bottom: auto;
 }
 
 .corner.corner[data-open] {
   --left: 0px;
+  --right: 0px;
   --top: 0px;
+  --bottom: 0px;
   --round-top: 20px;
   --round-bottom: 20px;
   --surface: var(--panel);
@@ -27,4 +71,22 @@
   --time: 320ms;
   --fade: 200ms;
   --wait: 60ms;
+}
+
+/* Over everything, as the pointer can be ahead of it at the window's edge. */
+.corner.corner[data-dragging],
+.corner.corner[data-dragging] * {
+  cursor: grabbing;
+}
+
+/* What's pointed at or picked in the app. Light with a dark line around it,
+   as the app can be either. */
+.around {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-shadow:
+    0 0 0 1.5px var(--primary),
+    0 0 0 3px var(--background);
+  background: rgb(255 255 255 / 0.12);
 }

@@ -28,7 +28,8 @@ export function motion(settings: Partial<Sound>): Motion {
   // The end of a fade is too quiet to hear, so it isn't worth moving for.
   const settle = clamp(s.hold + fade * 0.8, 70, 450);
   // A press takes a moment to be seen, however sudden it sounds.
-  const hit = clamp(s.attack + 24, 24, 90);
+  const swell = s.tone > 0 ? 0 : s.clickLength * s.swell;
+  const hit = clamp(s.attack + swell + 24, 24, 90);
   const duration = beats + hit + settle;
 
   // Low sounds are heavy and move more. High ones are light.

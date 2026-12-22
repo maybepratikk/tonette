@@ -1,4 +1,4 @@
-import type { Sound } from "./engine";
+import { contacts, PAIR, passing, ringing, type Sound } from "./engine";
 import type { SoundId } from "./sounds";
 
 // How loud and long a sound can be before it bothers people, and a quick way
@@ -46,7 +46,13 @@ const STEP = 0.01;
 /** Decibels, from a power. */
 const db = (power: number) => 10 * Math.log10(power + 1e-12);
 /** The power of each wave at full level. */
-const POWER = { sine: 0.5, triangle: 1 / 3, square: 1, sawtooth: 1 / 3 };
+const POWER = {
+  sine: 0.5,
+  triangle: 1 / 3,
+  square: 1,
+  sawtooth: 1 / 3,
+  pulse: 0.25,
+};
 /** What reaches one ear of a sound in the middle. */
 const CENTRE = 0.5;
 
@@ -88,15 +94,39 @@ export function outline(s: Sound, typical = false) {
   const driven = 1 + s.drive * 24;
 
   const size = s.room > 0 ? s.roomSize : 0;
-  const lasts = noteAt(s.notes - 1) + Math.max(attack + hold + decay, clickFor);
+  const hits = contacts(s.clicks);
+  const lasts =
+    noteAt(s.notes - 1) +
+    Math.max(attack + hold + decay, clickFor + hits[hits.length - 1]);
+  const stepped = s.wave === "pulse" && s.material === "none";
   const powers = new Float64Array(Math.ceil((lasts + size) / STEP) + 1);
   let energy = 0;
   for (let note = 0; note < s.notes; note++) {
     const up = 2 ** ((note * s.interval) / 12);
-    const toneAt = (cutoff: number) =>
-      (s.tone * 0.5) ** 2 *
-      (POWER[s.wave] * passed(s, cutoff, s.pitch * up) +
-        s.depth ** 2 * 0.5 * passed(s, cutoff, (s.pitch * up) / 2));
+    // Everything pitched: how high it is, its power, and how long it rings.
+    const voices = [
+      ...(s.material === "none"
+        ? [{ times: 1, power: POWER[s.wave], lasts: 1, beats: 0 }]
+        : ringing(s, s.pitch * up).map(({ times, beside, level, lasts }) => ({
+            times,
+            power: level ** 2 / 2,
+            lasts,
+            beats: beside ? (beside - times) * s.pitch * up : 0,
+          }))),
+      { times: 0.5, power: s.depth ** 2 / 2, lasts: 1, beats: 0 },
+    ].filter(({ power }) => power > 0);
+    const fadingOf = (from: number, to: number, lasts: number) => {
+      if (!stepped)
+        return fading(
+          from,
+          to,
+          s.material === "none" ? 0.0002 / Math.max(s.tone, 0.001) : 0.0002,
+          decay * lasts,
+        );
+      const left = (t: number) =>
+        (1 - Math.min(Math.max(t / decay, 0), 1)) ** 3;
+      return ((left(from) - left(to)) * decay) / 3;
+    };
     // Noise through a band as wide as it is high, which narrows at the top.
     const click =
       (((s.click * even) ** 2 / 3) * ((1.57 * s.clickTone * up) / 22050)) /
@@ -110,14 +140,35 @@ export function outline(s: Sound, typical = false) {
       const to = t + STEP / 2;
       const top = attack + hold;
       const rising = Math.min(to, attack);
-      const toned =
+      const before =
         Math.max(rising ** 3 - from ** 3, 0) / (3 * attack ** 2) +
-        Math.max(Math.min(to, top) - Math.max(from, attack), 0) +
-        fading(from - top, to - top, 0.0002 / Math.max(s.tone, 0.001), decay);
-      const clicked = fading(from, to, 1e-4, clickFor);
+        Math.max(Math.min(to, top) - Math.max(from, attack), 0);
+      let clicked = 0;
+      hits.forEach((hit, n) => {
+        const at = Math.min(Math.max((t - hit) / clickFor, 0), 1);
+        clicked +=
+          0.36 ** n *
+          (s.swell > 0
+            ? passing(s.swell, at) ** 4 *
+              (0.4 + 0.9 * passing(s.swell, at)) *
+              STEP
+            : fading(from - hit, to - hit, 1e-4, clickFor));
+      });
       const left = Math.max(1 - t / (attack + hold + decay), 0);
       const cutoff = s.cutoff * 2 ** (s.sweep * left);
-      const fromTone = (toneAt(cutoff) * toned) / STEP;
+      let toned = 0;
+      for (const { times, power, lasts, beats } of voices)
+        toned +=
+          power *
+          // A pair starts in step, and drifts in and out of it.
+          (beats
+            ? PAIR ** 2 +
+              (1 - PAIR) ** 2 +
+              2 * PAIR * (1 - PAIR) * Math.cos(2 * Math.PI * beats * t)
+            : 1) *
+          passed(s, cutoff, s.pitch * up * times) *
+          (before + fadingOf(from - top, to - top, lasts));
+      const fromTone = ((s.tone * 0.5) ** 2 * toned) / STEP;
       // Noise is wide: some gets past a filter that isn't where it is, but
       // little gets through two narrow ones.
       const through = passed(s, cutoff, s.clickTone * up);
@@ -132,8 +183,11 @@ export function outline(s: Sound, typical = false) {
           (x * driven > 1 ? 0.8 : 0.5);
       }
       powers[i] += power;
-      // A room makes more of a tone than of noise. Measured.
-      energy += (fromTone * (typical ? 2 : 4) + fromClick * 0.6) * STEP;
+      // A room makes more of a tone than of noise, and moving air is
+      // somewhere between. Measured.
+      energy +=
+        (fromTone * (typical ? 2 : 4) + fromClick * (s.swell > 0 ? 1.5 : 0.6)) *
+        STEP;
     }
   }
 
@@ -165,6 +219,17 @@ export function outline(s: Sound, typical = false) {
 /** Whether much of a sound could be where ears are most sensitive. */
 export function mayBeSharp(s: Sound) {
   const inside = (hz: number) => hz > 1800 && hz < 5200;
+  if (s.tone > 0 && s.material !== "none") {
+    let all = 0;
+    let sharp = 0;
+    for (const { times, level, lasts } of ringing(s, s.pitch)) {
+      const energy = level ** 2 * lasts;
+      all += energy;
+      if (inside(s.pitch * times)) sharp += energy;
+    }
+    if (sharp > all * 0.45) return true;
+    return s.click > s.tone * 0.4 && inside(s.clickTone);
+  }
   const metal = s.metal > 0.4 ? s.ratio * s.pitch : 0;
   return (
     (s.tone > 0 &&

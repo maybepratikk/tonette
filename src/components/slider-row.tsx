@@ -12,9 +12,9 @@ const DRAG_START = { touch: 6, mouse: 3 };
 const give = (past: number) =>
   Math.sign(past) * Math.min(Math.sqrt(Math.abs(past)) * 0.5, 5);
 
-// Roughly how wide the row is, and its words are, in pixels.
-const ROW = 294;
-const reach = (text: string) => 20 + text.length * 6.6;
+// Roughly how wide the row is at its narrowest, and its words, in pixels.
+const ROW = 260;
+const reach = (text: string) => 26 + text.length * 6.6;
 
 /**
  * A slider as one full row: its name, its value, and the fill behind them.
@@ -27,12 +27,15 @@ export function SliderRow({
   value,
   original,
   onChange,
+  onReset = () => onChange(original),
   className,
 }: {
   control: Slider;
   value: number;
   original: number;
   onChange: (value: number) => void;
+  /** What a double-click does, when that's more than going back. */
+  onReset?: () => void;
   className?: string;
 }) {
   const { label, min, max, step, log, unit } = control;
@@ -48,6 +51,9 @@ export function SliderRow({
   // The fill glides to a new value, but stays with the pointer and the keys.
   const [instant, setInstant] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  // Pressed or dragged, it has the focus for the arrow keys, but no halo
+  // until one is used.
+  const [pointed, setPointed] = useState(false);
 
   const shown = unit.format(value);
   const position = toPosition(control, value);
@@ -115,6 +121,7 @@ export function SliderRow({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (/^(Arrow|Page|Home|End)/.test(e.key)) setPointed(false);
     const direction = {
       ArrowRight: 1,
       ArrowUp: 1,
@@ -149,13 +156,15 @@ export function SliderRow({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        onDoubleClick={(e) => e.target !== field.current && change(original)}
+        onDoubleClick={(e) => e.target !== field.current && onReset()}
         onClick={() => {
-          if (!field.current?.matches(":focus"))
-            range.current?.focus({ preventScroll: true });
+          if (field.current?.matches(":focus")) return;
+          range.current?.focus({ preventScroll: true });
+          setPointed(true);
         }}
         className={cn(
-          "group relative flex h-9 cursor-ew-resize touch-pan-y items-center justify-between overflow-hidden rounded-full bg-control px-3.5 text-xs inner-ring transition-[background-color,translate] select-none hover:bg-control-hover has-[[type=range]:focus-visible]:halo motion-reduce:translate-none! pointer-coarse:h-11",
+          "group relative flex h-9 cursor-ew-resize touch-pan-y items-center justify-between overflow-hidden rounded-full bg-control px-3.5 text-xs inner-ring transition-[background-color,translate] select-none hover:bg-control-hover motion-reduce:translate-none! pointer-coarse:h-11",
+          !pointed && "has-[[type=range]:focus-visible]:halo",
           glide,
         )}
       >
@@ -213,7 +222,12 @@ export function SliderRow({
           step={log ? "any" : step}
           value={value}
           onKeyDown={onKeyDown}
-          onBlur={() => setInstant(false)}
+          onBlur={(e) => {
+            setInstant(false);
+            // Going to another window and back isn't leaving it.
+            const root = e.target.getRootNode() as Document | ShadowRoot;
+            if (root.activeElement !== e.target) setPointed(false);
+          }}
           onChange={(e) => change(snap(control, Number(e.target.value)))}
           className="pointer-events-none absolute inset-0 opacity-0"
         />

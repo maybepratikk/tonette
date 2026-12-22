@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/button";
 import { IconArrowRotateClockwise } from "@/components/icons";
 import { Swap } from "@/components/swap";
+import { up } from "@/lib/sounds";
 import { playAfter, trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Meter, useLater } from "./shared";
@@ -24,7 +25,7 @@ export function Upload() {
       later(i * STEP, () => {
         setPart(i);
         // Climbs with the bar, so you can hear how far along it is.
-        if (i < PARTS) playAfter("progress", { transpose: i });
+        if (i < PARTS) playAfter("progress", up("progress", i));
         else playAfter("complete");
       });
     }

@@ -9,7 +9,10 @@ import { originals, type SoundId } from "@/lib/sounds";
 // What plays in someone's app. The panel hears about it from here, so that
 // nothing of the panel is needed when it isn't there.
 
-export type SoundSet = { [K in SoundId]?: Partial<Sound> };
+/** The sounds that differ, and any under a name of your own. */
+export type SoundSet = { [K in SoundId]?: Partial<Sound> } & {
+  [name: string]: Partial<Sound> | undefined;
+};
 
 export interface PlayOptions extends EngineOptions {
   /** An element to move with the sound. */
@@ -17,6 +20,13 @@ export interface PlayOptions extends EngineOptions {
 }
 
 let sounds: SoundSet = originals;
+
+/** The name for no sound at all. */
+export const NONE = "none";
+
+/** Whether there's a sound with this name. */
+export const isKnown = (name: string) =>
+  name === NONE || !!(Object.hasOwn(sounds, name) && sounds[name]);
 
 /** Plays these from now on, and the originals for what they leave out. */
 export function setSounds(set?: SoundSet) {
@@ -57,10 +67,11 @@ export function onMuted(listener: () => void) {
   };
 }
 
-const playListeners = new Set<(id: SoundId) => void>();
+type PlayListener = (name: string, by?: Element | null) => void;
+const playListeners = new Set<PlayListener>();
 
-/** Calls back with the name of each sound the app plays. */
-export function onPlay(listener: (id: SoundId) => void) {
+/** Calls back with the name of each sound the app plays, and what for. */
+export function onPlay(listener: PlayListener) {
   playListeners.add(listener);
   return () => {
     playListeners.delete(listener);
@@ -69,14 +80,15 @@ export function onPlay(listener: (id: SoundId) => void) {
 
 /** Plays a sound by name, or one made from settings. */
 export function play(
-  sound: SoundId | Partial<Sound>,
+  sound: string | Partial<Sound>,
   { on, ...options }: PlayOptions = {},
+  by?: Element | null,
 ) {
   if (isMuted()) return () => {};
   const settings = typeof sound === "string" ? sounds[sound] : sound;
   if (!settings) return () => {};
   if (on) animate(on, settings);
   if (typeof sound === "string")
-    playListeners.forEach((listener) => listener(sound));
+    playListeners.forEach((listener) => listener(sound, by));
   return playSound(settings, options);
 }

@@ -57,7 +57,7 @@ play("tap", { transpose: -5, gain: 0.5 });
 | `transpose` | `number`  | Moves the whole sound up or down, in semitones           |
 | `gain`      | `number`  | Multiplies the volume: `0.5` is half, `1` is as designed |
 
-Playing a sound a little lower is an easy way to say "off", "closed" or "back". The site does this with `transpose: -5`:
+Playing a sound a little lower is an easy way to say "off", "closed" or "back". On the site it's `transpose: -5` for most sounds, and `-7` where that keeps it on [the scale](designing-a-sound.md#one-scale-and-one-beat):
 
 ```ts
 function onToggle(isOn: boolean) {

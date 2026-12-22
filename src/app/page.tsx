@@ -33,10 +33,9 @@ export default function Home() {
               <h1 className="text-title">{site.name}</h1>
               <p className="text-body text-pretty">
                 Design the sounds your interface makes. Press anything below to
-                hear it and change just that one, or change all of them together
-                and each follows in its own way. Then install the set in your
-                project. There are no audio files: every sound is made by code
-                as it plays.
+                hear it and change it, and the others move with it, so they stay
+                one set. Then install the set in your project. There are no
+                audio files: every sound is made by code as it plays.
               </p>
             </div>
             <MatchSite />
@@ -87,15 +86,18 @@ export default function Home() {
               <h3 className="border-b pb-3 text-sm/[1.5]">
                 One sound
                 <span className="ml-2 text-muted-foreground">
-                  Changes that sound and no other.
+                  The rest of the set moves with it.
                 </span>
               </h3>
               <p className="text-body text-pretty">
-                An edit is kept as a difference from the rest. Make Error
-                quieter and a little lower, then go from Wood to Glass, and
-                Error turns to glass too, still quieter and a little lower.
-                Edited sounds have a dot in the list. Reset puts one back in
-                line, and Clear edits all of them.
+                Every setting is linked. Raise the pitch of Tap and all of them
+                rise by as much, still on one scale and one beat. A choice, like
+                the wave, changes on the sounds that came with the same one. To
+                change one sound alone, press the link beside a setting: that
+                setting is then detached, and nothing else moves it. Press it
+                again to link it, and it keeps its difference. Sounds with
+                something detached have a dot in the list. Reset puts one back
+                in line, and Clear edits all of them.
               </p>
             </div>
             {groups.map(({ id, name, about, controls }) => (

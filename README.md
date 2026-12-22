@@ -20,7 +20,7 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 ## What you can do
 
 - **Change every sound at once.** Pick one of eight presets, or move five sliders: pitch, length, loudness, brightness and room. Each sound follows in its own way, so it keeps what makes it different.
-- **Change one sound in detail.** Each has 31 settings, from its wave and pitch to its filter, echo and room.
+- **Change one sound in detail.** Each has 35 settings, from its wave and pitch to its filter, echo and room.
 - **Match your site.** Paste a link. Tonette reads the page's corners, timing, easing, spacing and lightness, and makes sounds to suit.
 - **Check the set.** The sound checker listens to all 44 and finds what's too loud, too long, too quiet, too sharp or too alike. It can fix them too.
 - **Go back and forth.** Every change can be undone, up to 100 steps, even after a reload.
@@ -79,7 +79,7 @@ Your edits are written into the address of the package, and the server builds it
 | Guide                                          | What's in it                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------- |
 | [Using the sounds](docs/using-the-sounds.md)   | Installing, playing, motion, updating, and every other export |
-| [Designing a sound](docs/designing-a-sound.md) | How a sound is built, all 31 settings, presets and undo       |
+| [Designing a sound](docs/designing-a-sound.md) | How a sound is built, all 35 settings, presets and undo       |
 | [The sounds](docs/sounds.md)                   | All 44, with their waveforms, names and uses                  |
 | [Matching a site](docs/matching-a-site.md)     | What Tonette reads from a page and how it becomes sound       |
 | [The sound checker](docs/sound-checker.md)     | What it listens for, its limits and how it fixes things       |

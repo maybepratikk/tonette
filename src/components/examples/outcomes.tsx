@@ -10,9 +10,10 @@ import {
   IconTrophy,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
+import { down } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { FIELD, LOWER, Meter, useLater } from "./shared";
+import { FIELD, Meter, useLater } from "./shared";
 
 /** One line under what happened, that fades in when it changes. */
 function Line({ name, children }: { name: string; children: ReactNode }) {
@@ -140,7 +141,7 @@ export function Warning() {
         type="button"
         onClick={() => {
           setFull(!full);
-          trigger("warning", full ? LOWER : undefined);
+          trigger("warning", full ? down("warning") : undefined);
         }}
         className={buttonClass("quiet", "self-start")}
       >
@@ -223,7 +224,7 @@ export function Achievement() {
         type="button"
         onClick={() => {
           setDone(!done);
-          trigger("achievement", done ? LOWER : undefined);
+          trigger("achievement", done ? down("achievement") : undefined);
         }}
         className={buttonClass("quiet")}
       >

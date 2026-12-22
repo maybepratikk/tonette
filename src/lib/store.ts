@@ -6,9 +6,22 @@ import { play, type PlayOptions, type Sound } from "./engine";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
 import { designSound, startingDesign } from "./design";
+import {
+  applyLinks,
+  applyOwn,
+  asItCame,
+  attach,
+  change as changeLinked,
+  changeAlone,
+  detach,
+  putBack,
+  settle,
+  type Family,
+  type Links,
+} from "./family";
+import { partSound, plain, type Part, type Parts } from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
-  applyEdits,
   applyMix,
   flat,
   mixControls,
@@ -24,14 +37,18 @@ interface Step extends Work {
   label: string;
   /** What the panel shows for it. Left out, it stays where it is. */
   about?: SoundId | "all";
+  /** The same for a part of an app, by its name. */
+  part?: string;
   /** Whether the checker made it. */
   fix?: boolean;
 }
 
 interface State extends Work {
-  /** Every sound of the set, before the edits to single ones. */
+  /** The set as it came, with the sliders for all sounds. */
+  own: Sounds;
+  /** That, after the linked changes. */
   set: Sounds;
-  /** What plays: the set with those edits. */
+  /** What plays: the set, with what's different about single sounds. */
   sounds: Sounds;
   /** The changes undo goes back through, the latest one last. */
   past: Step[];
@@ -41,6 +58,8 @@ interface State extends Work {
   all: boolean;
   /** That one, and with all sounds the last one played. */
   active: SoundId;
+  /** Or the part of an app it's on. In `parts` once something is changed. */
+  picked?: { key: string; part: Part };
   /** The package manager the install command is written for. */
   manager: Manager;
 }
@@ -53,7 +72,10 @@ const STEPS = 100;
 let initial: State = {
   base: originals,
   mix: flat,
+  links: asItCame,
   edits: {},
+  detached: {},
+  own: originals,
   set: originals,
   sounds: originals,
   all: true,
@@ -63,26 +85,27 @@ let initial: State = {
   future: [],
 };
 
-let lastSet = {
-  base: originals as Sounds,
-  mix: flat,
-  set: originals as Sounds,
-};
-/** Works out the sounds, and the set only when that's what changed. */
-function derive(work: Work): Pick<State, "set" | "sounds"> {
-  const { base, mix, edits } = work;
-  if (lastSet.base !== base || lastSet.mix !== mix)
-    lastSet = { base, mix, set: applyMix(base, mix) };
+let lastOwn: { base: Sounds; mix: Mix; own: Sounds } | undefined;
+let lastSet: { own: Sounds; links: Links; set: Sounds } | undefined;
+/** Works out the sounds, and only the parts that changed. */
+function derive(work: Work): Pick<State, "own" | "set" | "sounds"> {
+  const { base, mix, links } = work;
+  if (lastOwn?.base !== base || lastOwn.mix !== mix)
+    lastOwn = { base, mix, own: applyMix(base, mix) };
+  const { own } = lastOwn;
+  if (lastSet?.own !== own || lastSet.links !== links)
+    lastSet = { own, links, set: applyLinks(own, links) };
   const { set } = lastSet;
-  return { set, sounds: applyEdits(set, edits) };
+  return { own, set, sounds: applyOwn(set, work) };
 }
 
 type SavedStep = Saved & Omit<Step, keyof Work>;
 
-const packStep = ({ label, about, fix, ...work }: Step): SavedStep => ({
+const packStep = ({ label, about, part, fix, ...work }: Step): SavedStep => ({
   ...pack(work),
   label,
   about,
+  part,
   fix,
 });
 
@@ -90,6 +113,7 @@ const unpackStep = (saved: SavedStep): Step => ({
   ...unpack(saved),
   label: saved.label,
   about: saved.about,
+  part: saved.part,
   fix: saved.fix,
 });
 
@@ -182,7 +206,7 @@ const DOUBLE = 400;
 let press = 0;
 let pressedAt = -DOUBLE;
 let pressed = false;
-let last: {
+let stream: {
   control: string;
   press: number;
   time: number;
@@ -204,15 +228,37 @@ if (typeof window !== "undefined") {
     window.addEventListener(end, () => (pressed = false), true);
 }
 
-const workOf = ({ base, mix, edits, match }: Work): Work => ({
+const workOf = ({
   base,
   mix,
+  links,
   edits,
+  detached,
   match,
+  parts,
+}: Work): Work => ({
+  base,
+  mix,
+  links,
+  edits,
+  detached,
+  match,
+  parts,
 });
 
 const sameSet = (a: Work, b: Work) =>
-  same([a.base, a.mix, a.match], [b.base, b.mix, b.match]);
+  same(
+    [a.base, a.mix, a.links, a.detached, a.match, a.parts],
+    [b.base, b.mix, b.links, b.detached, b.match, b.parts],
+  );
+
+/** Where a drag began, if this is still the same one. */
+const startOf = (control: string | undefined) =>
+  stream?.control === control &&
+  stream?.press === press &&
+  (pressed || performance.now() - stream.time < PAUSE)
+    ? stream.start
+    : null;
 
 /**
  * Every change to the sounds goes through here, so all of them can be undone.
@@ -225,23 +271,17 @@ function change(
   const now = get();
   const time = performance.now();
   const next: Work = { ...workOf(now), ...part };
-  const start =
-    last?.control === control &&
-    last?.press === press &&
-    (pressed || time - last.time < PAUSE)
-      ? last.start
-      : null;
-
+  const start = startOf(control);
   const made = derive(next);
 
   if (start && sameSet(start, next) && same(start.sounds, made.sounds)) {
     // Dragged back to where it started: nothing happened.
-    last = null;
-    const { set: before, sounds, past, future } = start;
-    return set({ ...workOf(start), set: before, sounds, past, future });
+    stream = null;
+    const { own, set: before, sounds, past, future } = start;
+    return set({ ...workOf(start), own, set: before, sounds, past, future });
   }
   if (!start && sameSet(now, next) && same(now.edits, next.edits)) return;
-  last = control ? { control, press, time, start: start ?? now } : null;
+  stream = control ? { control, press, time, start: start ?? now } : null;
   set({
     ...next,
     ...made,
@@ -256,17 +296,23 @@ function step(from: "past" | "future", to: "past" | "future") {
   const now = get();
   const taken = now[from].at(-1);
   if (!taken) return;
-  const { label, about, fix } = taken;
+  const { label, about, part, fix } = taken;
   const work = workOf(taken);
-  last = null;
+  const shown = part && (taken.parts?.[part] ?? now.parts?.[part]);
+  stream = null;
   set({
     ...work,
     ...derive(work),
     // The panel shows what changed.
-    all: about ? about === "all" : now.all,
+    all: about ? about === "all" : now.all && !shown,
     active: about && about !== "all" ? about : now.active,
+    picked: shown
+      ? { key: part, part: plain(shown) }
+      : about
+        ? undefined
+        : now.picked,
     [from]: now[from].slice(0, -1),
-    [to]: [...now[to], { ...workOf(now), label, about, fix }],
+    [to]: [...now[to], { ...workOf(now), label, about, part, fix }],
   });
   return label;
 }
@@ -280,13 +326,16 @@ export const redo = () => step("future", "past");
 // The sound playing from the panel. The next one cuts it short, so dragging a
 // slider on a long sound doesn't pile up copies of it.
 let stopPreview = () => {};
+let stopTogether = () => {};
 const previewListeners = new Set<(sound: Sound) => void>();
 
 export function preview() {
-  const { sounds, active } = get();
+  const { sound, silent } = current(get());
+  stopTogether();
   stopPreview();
-  stopPreview = play(sounds[active]);
-  previewListeners.forEach((listener) => listener(sounds[active]));
+  if (silent) return;
+  stopPreview = play(sound);
+  previewListeners.forEach((listener) => listener(sound));
 }
 
 /** Calls back each time the panel plays its sound. */
@@ -314,25 +363,145 @@ function previewSoon() {
   );
 }
 
-/** Changes the panel's sound, and no other, and plays the result. */
-export function edit(values: Partial<Sound>) {
-  const { set, edits, active } = get();
-  const [key] = Object.keys(values) as (keyof Sound)[];
+const wordFor = (key: keyof Sound) => {
   const { name, label } = controls.get(key)!;
+  return (name ?? label).toLowerCase();
+};
+
+/** What the panel has: a sound, or a part of an app with one of its own. */
+export function current(studio: State) {
+  const { own, set, sounds, edits, detached, active, picked, parts } = studio;
+  if (!picked)
+    return {
+      name: soundNames[active],
+      sound: sounds[active],
+      set: set[active],
+      own: own[active],
+      edits: edits[active],
+      detached: detached[active],
+      changed: !!(edits[active] ?? detached[active]),
+      silent: false,
+    };
+  const part = parts?.[picked.key] ?? picked.part;
+  const from = sounds[part.from ?? "tap"];
+  return {
+    name: part.label,
+    sound: partSound(sounds, part),
+    set: from,
+    own: from,
+    edits: part.edits,
+    detached: part.detached,
+    changed: !same(parts?.[picked.key], initial.parts?.[picked.key]),
+    silent: part.from === null,
+  };
+}
+
+/** Changes the part of an app that the panel is on. */
+export function changePart(to: Partial<Part>, label: string, control?: string) {
+  const { picked, parts } = get();
+  if (!picked) return;
+  const { key } = picked;
   change(
+    { parts: { ...parts, [key]: { ...picked.part, ...parts?.[key], ...to } } },
+    { label, part: key, control },
+  );
+}
+
+/** One setting of that part. Undefined puts it back. */
+function changePartSetting(key: keyof Sound, to?: Sound[keyof Sound]) {
+  const { set, edits, detached, name } = current(get());
+  const value = to ?? set[key];
+  changePart(
+    detached && key in detached
+      ? { detached: { ...detached, [key]: value } }
+      : { edits: withValues(set, edits, { [key]: value }) },
+    `${name} ${wordFor(key)}`,
+    `part ${get().picked!.key} ${key}`,
+  );
+  previewSoon();
+}
+
+/** Changes one setting of the panel's sound, as `make` does it. */
+function changeSetting(
+  key: keyof Sound,
+  make: (from: State, id: SoundId) => Family,
+) {
+  const now = get();
+  const { active } = now;
+  const control = `${active} ${key}`;
+  // From where the drag began, so nothing is lost on the way to an end.
+  const { links, edits, detached } = make(startOf(control) ?? now, active);
+  change(
+    { links, edits, detached },
     {
-      edits: {
-        ...edits,
-        [active]: withValues(set[active], edits[active], values),
-      },
-    },
-    {
-      label: `${soundNames[active]} ${(name ?? label).toLowerCase()}`,
+      label: `${soundNames[active]} ${wordFor(key)}`,
       about: active,
-      control: `${active} ${key}`,
+      control,
     },
   );
   previewSoon();
+}
+
+/**
+ * Changes a setting of the panel's sound, and with it every sound it's linked
+ * to, and plays the result.
+ */
+export const edit = (key: keyof Sound, value: Sound[keyof Sound]) =>
+  get().picked
+    ? changePartSetting(key, value)
+    : changeSetting(key, (from, id) =>
+        changeLinked(from.own, from, id, key, value),
+      );
+
+/** Puts a setting of the panel's sound back, see `putBack`. */
+export const resetSetting = (key: keyof Sound) =>
+  get().picked
+    ? changePartSetting(key)
+    : changeSetting(key, (from, id) => putBack(from.own, from, id, key));
+
+function togglePartLink(key: keyof Sound) {
+  const now = get();
+  const { name, sound, set, edits, detached } = current(now);
+  const linked = !(detached && key in detached);
+  const rest = { ...detached };
+  delete rest[key];
+  changePart(
+    linked
+      ? {
+          edits: withValues(set, edits, { [key]: set[key] }),
+          detached: { ...detached, [key]: sound[key] },
+        }
+      : {
+          edits: withValues(
+            set,
+            edits,
+            settle(now.set, sound, now.links, now.mix, key),
+          ),
+          detached: Object.keys(rest).length ? rest : undefined,
+        },
+    `${linked ? "detaching" : "linking"} ${name} ${wordFor(key)}`,
+  );
+  if (current(get()).sound[key] !== sound[key]) previewSoon();
+}
+
+/** Detaches a setting of the panel's sound from the rest, or links it again. */
+export function toggleLink(key: keyof Sound) {
+  const now = get();
+  if (now.picked) return togglePartLink(key);
+  const { set, sounds, mix, active, detached: own } = now;
+  const linked = !(own[active] && key in own[active]);
+  const { edits, detached } = linked
+    ? detach(now, active, key, sounds[active][key])
+    : attach(set, sounds[active], now, mix, active, key);
+  change(
+    { edits, detached },
+    {
+      label: `${linked ? "detaching" : "linking"} ${soundNames[active]} ${wordFor(key)}`,
+      about: active,
+    },
+  );
+  // It may have moved to the nearest note or beat.
+  if (get().sounds[active][key] !== sounds[active][key]) previewSoon();
 }
 
 /** Changes every sound, each in its own way, and plays the last one heard. */
@@ -349,10 +518,10 @@ export function editAll(key: keyof Mix, value: number) {
   previewSoon();
 }
 
-/** Starts the set again from a preset. Edits to single sounds stay. */
+/** Starts the set again from a preset. How single sounds differ stays. */
 export function applyPreset(base: Sounds, name: string) {
   change(
-    { base, mix: flat, match: undefined },
+    { base, mix: flat, links: asItCame, match: undefined },
     { label: `${name} preset`, about: "all" },
   );
   previewSoon();
@@ -360,12 +529,17 @@ export function applyPreset(base: Sounds, name: string) {
 
 /**
  * Starts the set again from a design that was read, and plays how it says
- * "done". Edits to single sounds stay.
+ * "done". How single sounds differ stays.
  */
 export function applyMatch(match: Match) {
   const design = { ...startingDesign, ...match.found };
   change(
-    { base: setFrom(designSound(design)), mix: flat, match },
+    {
+      base: setFrom(designSound(design)),
+      mix: flat,
+      links: asItCame,
+      match,
+    },
     { label: match.site ? `${match.site} match` : "match" },
   );
   playAfter("success");
@@ -375,14 +549,13 @@ export function applyMatch(match: Match) {
 export const undoesMatch = ({ match, past }: State) =>
   !!match && past.length > 0 && !same(past.at(-1)!.match, match);
 
-/** Makes the checker's changes, as edits to the sounds it names. */
+/** Makes the checker's changes, to the sounds it names and no others. */
 export function applyFix(changed: Partial<Sounds>, label: string) {
-  const { set, edits } = get();
+  const now = get();
   const ids = Object.keys(changed) as SoundId[];
-  const next = { ...edits };
-  for (const id of ids) next[id] = withValues(set[id], edits[id], changed[id]!);
+  const { edits, detached } = changeAlone(now.set, now.sounds, now, changed);
   change(
-    { edits: next },
+    { edits, detached },
     { label, about: ids.length === 1 ? ids[0] : undefined, fix: true },
   );
   return get().sounds;
@@ -390,8 +563,45 @@ export function applyFix(changed: Partial<Sounds>, label: string) {
 
 /** Opens a sound in the panel, or all of them. */
 export function select(what: SoundId | "all") {
-  if (what === "all") set({ all: true });
-  else set({ all: false, active: what });
+  if (what === "all") set({ all: true, picked: undefined });
+  else set({ all: false, active: what, picked: undefined });
+}
+
+/** Opens a part of an app in the panel. It has no sound of its own yet. */
+export function pick(key: string, part: Part) {
+  set({ all: false, picked: { key, part } });
+}
+
+/** What was found out about a part since it was picked. Not a change. */
+export function learn(key: string, where: Partial<Part["where"]>) {
+  const { picked, parts } = get();
+  const knowing = (part: Part): Part =>
+    part.where ? { ...part, where: { ...part.where, ...where } } : part;
+  set({
+    ...(picked?.key === key && {
+      picked: { key, part: knowing(picked.part) },
+    }),
+    ...(parts?.[key] && { parts: { ...parts, [key]: knowing(parts[key]) } }),
+  });
+}
+
+/** Drops a part that the code has by now. Not a change. */
+export function forget(key: string) {
+  const rest = { ...get().parts };
+  delete rest[key];
+  set({ parts: Object.keys(rest).length ? rest : undefined });
+}
+
+/** Has a part play this sound, just as it is. Null is none. */
+export function playInstead(from: SoundId | null) {
+  const { picked } = get();
+  if (!picked) return;
+  const { name } = current(get());
+  changePart(
+    { from, edits: undefined, detached: undefined },
+    `${name} playing ${from ? soundNames[from] : "nothing"}`,
+  );
+  preview();
 }
 
 export function setManager(manager: Manager) {
@@ -403,16 +613,31 @@ export function setManager(manager: Manager) {
  * this browser stays, unless the app's sounds have changed since: then they
  * win, and undo brings the rest back.
  */
-export function startFrom(sounds: Sounds, changed: boolean) {
-  initial = { ...initial, base: sounds, set: sounds, sounds };
+export function startFrom(sounds: Sounds, changed: boolean, parts?: Parts) {
+  initial = {
+    ...initial,
+    base: sounds,
+    own: sounds,
+    set: sounds,
+    sounds,
+    parts,
+  };
   let saved = false;
   try {
     saved = localStorage.getItem(STORAGE_KEY) !== null;
   } catch {}
   if (!saved) return set(initial);
-  if (changed && !same(get().sounds, sounds))
+  if (changed && !same([get().sounds, get().parts], [sounds, parts]))
     change(
-      { base: sounds, mix: flat, edits: {}, match: undefined },
+      {
+        base: sounds,
+        mix: flat,
+        links: asItCame,
+        edits: {},
+        detached: {},
+        match: undefined,
+        parts,
+      },
       { label: "sounds from your code", about: "all" },
     );
 }
@@ -420,31 +645,53 @@ export function startFrom(sounds: Sounds, changed: boolean) {
 /** What "Reset" goes back to. */
 export const startingSounds = () => initial.base;
 
+/** The parts the app's code already has. */
+export const startingParts = () => initial.parts ?? {};
+
 /** Makes this the sound that changes to all of them are heard on. */
 export const hear = (id: SoundId) => set({ active: id });
 
-/** Puts the panel's sound back in line with the set. */
+/** Puts the panel's sound back in line with the set, all of it linked. */
 export function resetSound() {
-  const { edits, active } = get();
+  const { edits, detached, active, picked, parts } = get();
+  if (picked) {
+    const { key } = picked;
+    const { name } = current(get());
+    const rest = { ...parts };
+    delete rest[key];
+    const before = initial.parts?.[key];
+    if (before) rest[key] = before;
+    change(
+      { parts: Object.keys(rest).length ? rest : undefined },
+      { label: `${name} reset`, part: key },
+    );
+    return previewSoon();
+  }
   change(
-    { edits: { ...edits, [active]: undefined } },
+    {
+      edits: { ...edits, [active]: undefined },
+      detached: { ...detached, [active]: undefined },
+    },
     { label: `${soundNames[active]} reset`, about: active },
   );
   previewSoon();
 }
 
-/** Puts the set back to how it started. Edits to single sounds stay. */
+/** Puts the set back to how it started. How single sounds differ stays. */
 export function resetSet() {
   change(
-    { base: initial.base, mix: flat, match: undefined },
+    { base: initial.base, mix: flat, links: asItCame, match: undefined },
     { label: "reset of all sounds", about: "all" },
   );
   previewSoon();
 }
 
-/** Puts every edited sound back in line with the set. */
+/** Puts every sound back in line with the set, all of them linked. */
 export function clearEdits() {
-  change({ edits: {} }, { label: "clearing edits", about: "all" });
+  change(
+    { edits: {}, detached: {} },
+    { label: "clearing edits", about: "all" },
+  );
   previewSoon();
 }
 
@@ -454,6 +701,27 @@ export function clearEdits() {
  */
 export function playAfter(id: SoundId, options?: PlayOptions) {
   play(get().sounds[id], options);
+}
+
+// A few that follow each other in a real interface: something opens, you pick
+// and switch, it saves, it's done.
+const TOGETHER: SoundId[] = ["open", "select", "toggle", "check", "success"];
+
+/** Plays those one after another, on the set's own beat. */
+export function playTogether() {
+  stopPreview();
+  stopTogether();
+  const { sounds, set } = get();
+  // Check's two notes are two beats apart, so this is every eight.
+  const every = set.check.gap * 4;
+  const playing: (() => void)[] = [];
+  const timers = TOGETHER.map((id, i) =>
+    setTimeout(() => playing.push(play(sounds[id])), i * every),
+  );
+  stopTogether = () => {
+    timers.forEach(clearTimeout);
+    playing.forEach((stop) => stop());
+  };
 }
 
 /** What the examples call: plays their sound and opens it in the panel. */

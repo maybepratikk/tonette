@@ -14,13 +14,14 @@ import {
   QUIET,
   SHARP_UNDER,
 } from "./limits";
-import { inCharacter, room, shift, type Sounds } from "./match";
+import { inCharacter, room, shift, slidesOn, type Sounds } from "./match";
 import { soundIds, type SoundId } from "./sounds";
+import { tune } from "./tune";
 
-// The sounds are a set and the edits made to single sounds. The set is a
-// preset, a design or the originals, moved by the sliders for all sounds. An
-// edit is kept as its difference from the set, so when the set changes the
-// edited sound changes with it and is still, say, a little lower.
+// The set is a preset, a design or the originals, moved by the sliders for all
+// sounds. A single sound can differ from it, which is kept as a difference: when
+// the set changes the sound changes with it and is still, say, a little lower.
+// How the sounds are linked to each other is in family.ts.
 
 /** Where the sliders for all sounds are. All 0 is the set as it came. */
 export interface Mix {
@@ -113,9 +114,16 @@ function transpose(
 
 /** The rest of what brightness does, up to `by` 1 or down to -1. */
 function brighten(sound: Sound, by: number) {
-  const { metal, depth } = sound;
+  const { metal, depth, strike } = sound;
+  // A harder strike is what makes something brighter, if it's struck.
+  const struck = sound.material !== "none";
+  if (struck)
+    sound.strike = fit(
+      slider("strike"),
+      by > 0 ? strike + (1 - strike) * by * 0.8 : strike * (1 + by * 0.8),
+    );
   if (by > 0) {
-    sound.metal = fit(slider("metal"), metal + by * 1.2);
+    if (!struck) sound.metal = fit(slider("metal"), metal + by * 1.2);
     sound.depth = fit(slider("depth"), depth * (1 - by * 0.7));
   } else if (by < 0) {
     sound.metal = fit(slider("metal"), metal * (1 + by * 0.8));
@@ -135,12 +143,22 @@ const TIMES = ["decay", "hold", "clickLength"] as const;
 // Attacks and the wait between notes are heard as rhythm, so they move less.
 const RHYTHM = ["attack", "gap"] as const;
 
+/** The wait between notes on the set's beat. All sounds keep the same one. */
+const onSetBeat = (gap: number, { length }: Mix) =>
+  fit(slider("gap"), gap * 3 ** (length / 2));
+
 /** A sound made longer or shorter, in more or less of a room. */
-function stretch(sound: Sound, length: number, space: number): Sound {
+function stretch(
+  sound: Sound,
+  length: number,
+  space: number,
+  slides: boolean,
+): Sound {
   const next = { ...sound };
   if (length) {
     const times = 3 ** length;
     for (const key of TIMES) next[key] = fit(slider(key), sound[key] * times);
+    if (slides) next.bendTime = fit(slider("bendTime"), sound.bendTime * times);
     for (const key of RHYTHM)
       next[key] = fit(slider(key), sound[key] * Math.sqrt(times));
   }
@@ -171,7 +189,13 @@ function highest(fine: (at: number) => boolean) {
  * As long and in as much room as asked, or as this one can comfortably be:
  * a little under the limit, as it's an estimate, or as long as it was before.
  */
-function lengthen(id: SoundId, before: Sound | null, sound: Sound, mix: Mix) {
+function lengthen(
+  id: SoundId,
+  before: Sound | null,
+  sound: Sound,
+  mix: Mix,
+  slides: boolean,
+) {
   const { long } = levelOf(id);
   // The room decides how long the quickest ones are heard, so they allow for
   // the most it does.
@@ -182,13 +206,16 @@ function lengthen(id: SoundId, before: Sound | null, sound: Sound, mix: Mix) {
     // Under 0 the sound is too long already, so it gives up some of its own.
     const less = Math.min(share, 0);
     const more = Math.max(share, 0);
-    return stretch(
+    const next = stretch(
       sound,
       mix.length > 0 ? mix.length * more + less : mix.length + less,
       mix.room > 0 && !less
         ? mix.room * more
         : Math.max(Math.min(mix.room, 0) + less, -1),
+      slides,
     );
+    // Without one from before, tuning puts it on the beat.
+    return before ? { ...next, gap: onSetBeat(sound.gap, mix) } : next;
   };
   return at(highest((share) => heardFor(at(share)) <= most));
 }
@@ -225,14 +252,19 @@ function settle(
 }
 
 /**
- * The set a preset or a design makes, with what would ring for too long cut
- * short.
+ * The set a preset or a design makes before it's tuned, with what would ring
+ * for too long cut short.
  */
-export function setFrom(character: Sound): Sounds {
+export function draftFrom(character: Sound): Sounds {
   const sounds = inCharacter(character);
-  for (const id of soundIds) sounds[id] = lengthen(id, null, sounds[id], flat);
+  const slides = slidesOn(sounds.tap);
+  for (const id of soundIds)
+    sounds[id] = lengthen(id, null, sounds[id], flat, slides);
   return sounds;
 }
+
+/** The set a preset or a design makes. */
+export const setFrom = (character: Sound): Sounds => tune(draftFrom(character));
 
 /** Every sound of a set with the sliders for all sounds where they are. */
 export function applyMix(base: Sounds, mix: Mix): Sounds {
@@ -246,7 +278,7 @@ export function applyMix(base: Sounds, mix: Mix): Sounds {
   transpose(sounds, "cutoff", colour);
   for (const id of soundIds) {
     brighten(sounds[id], mix.brightness);
-    const sound = lengthen(id, base[id], sounds[id], mix);
+    const sound = lengthen(id, base[id], sounds[id], mix, slidesOn(base.tap));
     sounds[id] = settle(id, base[id], sound, mix.loudness);
   }
   return sounds;
@@ -292,6 +324,25 @@ export function editBetween(
   return end > start ? (end - start) / (1 - start) : end / start - 1;
 }
 
+/** What the set would need for a sound with this edit to have this value. */
+export function familyValue(
+  key: keyof Sound,
+  value: number,
+  edit: Edit,
+): number {
+  const control = slider(key);
+  if (typeof edit === "object")
+    return fit(
+      control,
+      "times" in edit ? value / (edit.times || 1) : value - edit.plus,
+    );
+  const by = edit as number;
+  const at = toPosition(control, value);
+  if (control.follow === "shift") return toValue(control, at - by);
+  if (by > 0) return toValue(control, by < 1 ? (at - by) / (1 - by) : 0);
+  return toValue(control, by > -1 ? at / (1 + by) : 1);
+}
+
 function applyEdit(key: keyof Sound, from: Value, edit: Edit): Value {
   const control = controls.get(key)!;
   if (control.kind === "choice") return edit as string as Value;
@@ -308,23 +359,23 @@ function applyEdit(key: keyof Sound, from: Value, edit: Edit): Value {
   return toValue(control, by > 0 ? at + (1 - at) * by : at * (1 + by));
 }
 
+/** One sound with its edits. */
+export function applyEditsTo(from: Sound, edits: Edits | undefined): Sound {
+  const sound = { ...from };
+  for (const [key, edit] of Object.entries(edits ?? {}) as [
+    keyof Sound,
+    Edit,
+  ][])
+    if (controls.has(key))
+      Object.assign(sound, { [key]: applyEdit(key, from[key], edit) });
+  return sound;
+}
+
 /** The set with the edits made to single sounds. */
 export function applyEdits(set: Sounds, edits: SoundEdits): Sounds {
   const sounds = { ...set };
-  for (const id of soundIds) {
-    if (!edits[id]) continue;
-    const sound = { ...set[id] };
-    for (const [key, edit] of Object.entries(edits[id]))
-      if (controls.has(key as keyof Sound))
-        Object.assign(sound, {
-          [key]: applyEdit(
-            key as keyof Sound,
-            set[id][key as keyof Sound],
-            edit,
-          ),
-        });
-    sounds[id] = sound;
-  }
+  for (const id of soundIds)
+    if (edits[id]) sounds[id] = applyEditsTo(set[id], edits[id]);
   return sounds;
 }
 

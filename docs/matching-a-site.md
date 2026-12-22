@@ -36,7 +36,7 @@ Some pages are drawn by scripts once they're open, so there are no buttons in th
 
 ## Your edits are safe
 
-A match replaces the set, and keeps your edits to single sounds. If you only wanted to see what it does, press **Undo** beside it and everything is back as it was.
+A match replaces the set and takes off your linked changes. What you detached stays as it is, and a sound you linked again keeps its difference. If you only wanted to see what it does, press **Undo** beside it and everything is back as it was.
 
 ## Safety
 

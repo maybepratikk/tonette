@@ -15,9 +15,10 @@ import { SliderRow } from "@/components/slider-row";
 import { Swap } from "@/components/swap";
 import { SwitchTrack } from "@/components/switch";
 import type { Slider } from "@/lib/controls";
+import { down, up } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { LOWER, useLater } from "./shared";
+import { useLater } from "./shared";
 
 export function Buttons() {
   const [saved, setSaved] = useState(false);
@@ -73,7 +74,7 @@ export function Switches() {
           aria-checked={value}
           onClick={() => {
             setOn({ ...on, [label]: !value });
-            trigger("toggle", value ? LOWER : undefined);
+            trigger("toggle", value ? down("toggle") : undefined);
           }}
           className="group/switch flex items-center justify-between py-2 text-sm text-foreground"
         >
@@ -115,7 +116,7 @@ const SIZE: Slider = {
 export function Sliders() {
   const [value, setValue] = useState(5);
   const pressed = useRef(value);
-  const tick = (next: number) => trigger("tick", { transpose: next - 5 });
+  const tick = (next: number) => trigger("tick", up("tick", next - 8));
   return (
     <div
       // A press that changes nothing should still answer.
@@ -142,7 +143,7 @@ export function Quantity() {
   const [count, setCount] = useState(1);
   const change = (next: number) => {
     setCount(next);
-    trigger("step", { transpose: (next - 1) * 2 });
+    trigger("step", up("step", next - 3));
   };
   return (
     <div
@@ -184,7 +185,7 @@ export function Likes() {
       aria-label="Like"
       onClick={() => {
         setLiked(!liked);
-        trigger("like", liked ? LOWER : undefined);
+        trigger("like", liked ? down("like") : undefined);
       }}
       className={buttonClass("quiet")}
     >
@@ -200,16 +201,15 @@ export function Likes() {
   );
 }
 
-// Each star climbs a scale that sounds right wherever you stop.
-const SCALE = [0, 2, 4, 7, 9];
+const STARS = 5;
 
 export function Ratings() {
   const [rating, setRating] = useState(3);
   return (
     <div role="radiogroup" aria-label="Rating" className="flex">
-      {SCALE.map((transpose, i) => (
+      {Array.from({ length: STARS }, (_, i) => (
         <label
-          key={transpose}
+          key={i}
           className="rounded-full p-1.5 transition-[scale] duration-150 ease-out active:scale-90 has-focus-visible:halo"
         >
           <input
@@ -218,7 +218,7 @@ export function Ratings() {
             aria-label={`${i + 1} of 5`}
             checked={rating === i + 1}
             onChange={() => setRating(i + 1)}
-            onClick={() => trigger("rate", { transpose })}
+            onClick={() => trigger("rate", up("rate", i))}
             className="sr-only"
           />
           <IconStar

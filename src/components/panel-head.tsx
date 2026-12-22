@@ -9,14 +9,18 @@ import {
   IconCrossSmall,
   IconPlay,
 } from "@/components/icons";
-import { useMoves } from "@/components/moves";
 import { SoundPicker } from "@/components/sound-picker";
 import { Waveform } from "@/components/waveform";
 import { length } from "@/lib/engine";
 import { same } from "@/lib/saved";
+import { asItCame } from "@/lib/family";
+import { animate } from "@/lib/motion";
 import { flat } from "@/lib/set";
-import { soundNames } from "@/lib/sounds";
+import { plain } from "@/lib/parts";
+import { soundNames, type SoundId } from "@/lib/sounds";
 import {
+  current,
+  pick,
   preview,
   resetSet,
   resetSound,
@@ -47,29 +51,35 @@ export function PanelHead({
   lead: RefObject<HTMLSpanElement | null>;
   children: ReactNode;
 }) {
-  const { base, mix, edits, sounds, all, active } = useStudio();
-  const sound = sounds[active];
-  const title = all ? "All sounds" : soundNames[active];
+  const studio = useStudio();
+  const { base, mix, links, all, active, picked, parts } = studio;
+  const { sound, name: one, changed, silent } = current(studio);
+  const title = all ? "All sounds" : one;
   // Whether Reset has anything to put back.
   const edited = all
-    ? !same(mix, flat) || !same(base, startingSounds())
-    : edits[active] !== undefined;
+    ? !same(mix, flat) ||
+      !same(links, asItCame) ||
+      !same(base, startingSounds())
+    : changed;
   const played = useRef<HTMLSpanElement>(null);
-  useMoves(played);
 
   return (
     <div className="relative z-10 flex flex-col gap-1.5 p-3">
-      <div className="flex items-center gap-1 pr-9 pointer-coarse:pr-11">
+      <div className="flex items-center gap-1 pr-9 pointer-coarse:gap-0 pointer-coarse:pr-11">
         <SoundPicker
-          value={all ? "all" : active}
+          value={all ? "all" : picked ? `part:${picked.key}` : active}
           onChange={(what) => {
-            select(what);
+            if (what.startsWith("part:")) {
+              const key = what.slice(5);
+              const part = parts?.[key] ?? picked?.part;
+              if (part) pick(key, plain(part));
+            } else select(what as SoundId | "all");
             preview();
           }}
           fadeClass={styles.fade}
           inert={!open}
         >
-          <span ref={name} className={cn(styles.name, "relative")}>
+          <span ref={name} className={cn(styles.name, "relative min-w-0")}>
             <span
               ref={lead}
               aria-hidden
@@ -80,18 +90,20 @@ export function PanelHead({
             >
               {children}
             </span>
-            {title}
+            <span className="block truncate">{title}</span>
           </span>
         </SoundPicker>
-        <div className={styles.fade}>
-          <History />
-        </div>
-        <span className={styles.fade}>
+        {/* Before undo, as its place stays when it has nothing to do. */}
+        <span className={cn(styles.fade, "shrink-0")}>
           <button
             type="button"
             aria-label={`Reset ${all ? "all sounds" : title}`}
             title={
-              all ? "Reset, keeping your edits" : "Back in line with the set"
+              all
+                ? "Reset, keeping your edits"
+                : picked
+                  ? "Back to how it was"
+                  : "Back in line with the set"
             }
             onClick={all ? resetSet : resetSound}
             className={buttonClass(
@@ -105,6 +117,9 @@ export function PanelHead({
             <IconArrowRotateCounterClockwise size={16} />
           </button>
         </span>
+        <div className={cn(styles.fade, "shrink-0")}>
+          <History />
+        </div>
       </div>
 
       {/* One button that covers the closed shape and is a cross on the
@@ -126,8 +141,13 @@ export function PanelHead({
 
       <button
         type="button"
-        aria-label={`Play ${soundNames[active]}`}
-        onClick={preview}
+        aria-label={`Play ${all ? soundNames[active] : title}`}
+        onClick={() => {
+          preview();
+          // Only when it's pressed: a slider plays the sound again and again
+          // as it's dragged, and this would never sit still.
+          if (played.current && !silent) animate(played.current, sound);
+        }}
         className={cn(
           styles.fade,
           "group/play relative flex h-13 items-center rounded-full bg-control pr-4 pl-2 text-muted-foreground inner-ring hover:bg-control-hover",
@@ -145,7 +165,11 @@ export function PanelHead({
         <Waveform sound={sound} />
         {/* With all sounds, which of them this is. */}
         <span className="ml-3 min-w-11 shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
-          {all ? soundNames[active] : seconds(length(sound))}
+          {all
+            ? soundNames[active]
+            : silent
+              ? "Silent"
+              : seconds(length(sound))}
         </span>
       </button>
     </div>

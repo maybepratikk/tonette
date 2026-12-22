@@ -95,7 +95,7 @@ The name in code is what you give to `play`. "Plays" is how often people are lik
 
 - **Actions are one note, outcomes are a few.** Pressing Save is a Tap. Whether the save worked is a Success or a Failure.
 - **Up is yes, down is no.** Rising notes read as good news and falling ones as bad. Warning does neither.
-- **Lower means off.** Play the same sound with `transpose: -5` for off, closed or back.
+- **Lower means off.** Play the same sound with `transpose: -5` for off, closed or back. A few stay on the scale with `-7` instead.
 - **The more often it plays, the less of it there should be.** A sound you hear all day has to be short and quiet.
 
 ---

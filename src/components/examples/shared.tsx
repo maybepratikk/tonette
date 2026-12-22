@@ -6,9 +6,6 @@ import { cn } from "@/lib/utils";
 export const FIELD =
   "w-full bg-control px-4 inner-ring text-base text-foreground placeholder:text-muted-foreground sm:text-sm";
 
-/** How far "off", "close" and "delete" drop below the sound they undo. */
-export const LOWER = { transpose: -5 };
-
 /** Things to do in a while, dropped if the example goes away or `clear`s. */
 export function useLater() {
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());

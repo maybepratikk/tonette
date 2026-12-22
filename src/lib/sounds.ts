@@ -1,4 +1,5 @@
 import { defaults, type Sound } from "./engine";
+import { lower, notesUp, tune } from "./tune";
 
 const sound = (settings: Partial<Sound>): Sound => ({
   ...defaults,
@@ -11,7 +12,7 @@ const sound = (settings: Partial<Sound>): Sound => ({
  * have a click or cutoff they don't use yet, for when a change to another
  * sound turns theirs on (src/lib/match.ts).
  */
-export const originals = {
+export const drafts = {
   tap: sound({
     pitch: 430,
     bend: 9,
@@ -576,9 +577,22 @@ export const originals = {
   }),
 };
 
-export type SoundId = keyof typeof originals;
+export type SoundId = keyof typeof drafts;
 
-export const soundIds = Object.keys(originals) as SoundId[];
+export const soundIds = Object.keys(drafts) as SoundId[];
+
+/** The sounds as they're played: the drafts, tuned to go together. */
+export const originals: Record<SoundId, Sound> = tune(drafts);
+
+/** For something that counts: the same sound, this many notes higher. */
+export const up = (id: SoundId, notes: number) => ({
+  transpose: notesUp(originals[id], originals.tap.pitch, notes),
+});
+
+/** For off, back and closed: the same sound, lower. */
+export const down = (id: SoundId) => ({
+  transpose: lower(originals[id], originals.tap.pitch),
+});
 
 export const soundNames: Record<SoundId, string> = {
   tap: "Tap",
@@ -633,97 +647,111 @@ export const presets: {
   sound: Sound;
 }[] = [
   {
+    // A block and a hard stick: over at once, and as much knock as note.
     name: "Wood",
     sound: sound({
-      pitch: 330,
-      bend: 5,
-      bendTime: 10,
-      metal: 1.4,
-      ratio: 1.5,
-      decay: 85,
-      click: 0.5,
-      clickTone: 1500,
-      clickLength: 10,
+      material: "wood",
+      strike: 0.7,
+      pitch: 520,
+      decay: 80,
+      click: 0.6,
+      clickTone: 1200,
+      clickLength: 12,
     }),
   },
   {
+    // A fingernail on a wine glass: high, clean and slow to fade.
     name: "Glass",
     sound: sound({
-      pitch: 1500,
-      metal: 1.6,
-      ratio: 2.7,
-      decay: 420,
-      click: 0.12,
-      clickTone: 7000,
-      clickLength: 5,
-      room: 0.2,
-      volume: 0.35,
+      material: "glass",
+      strike: 0.8,
+      pitch: 1400,
+      decay: 480,
+      click: 0.08,
+      clickTone: 8000,
+      clickLength: 4,
+      volume: 0.28,
     }),
   },
   {
+    // It rises a little for as long as it rings, as the bubble nears the top.
     name: "Bubble",
-    sound: sound({ pitch: 760, bend: -16, bendTime: 60, attack: 4, decay: 90 }),
+    sound: sound({
+      pitch: 900,
+      bend: -9,
+      bendTime: 120,
+      attack: 3,
+      decay: 120,
+    }),
   },
   {
+    // A felt mallet: only the lowest of what it strikes rings.
     name: "Soft",
     sound: sound({
-      wave: "triangle",
+      material: "wood",
+      strike: 0,
       pitch: 300,
-      attack: 14,
-      decay: 190,
-      depth: 0.5,
-      filter: "lowpass",
-      cutoff: 900,
+      attack: 8,
+      decay: 240,
+      depth: 0.25,
     }),
   },
   {
+    // A handbell, with a hand on it sooner than most ringers would.
     name: "Bell",
     sound: sound({
+      material: "metal",
+      strike: 0.75,
       pitch: 620,
-      metal: 2.6,
-      ratio: 3.5,
-      decay: 1100,
-      room: 0.3,
-      roomSize: 1.6,
-      volume: 0.4,
-    }),
-  },
-  {
-    name: "Arcade",
-    sound: sound({
-      wave: "square",
-      pitch: 520,
-      notes: 2,
-      interval: 12,
-      gap: 60,
-      hold: 30,
-      decay: 70,
+      decay: 1280,
+      click: 0.12,
+      clickTone: 4200,
+      clickLength: 6,
+      room: 0.12,
+      roomSize: 1.2,
       volume: 0.3,
     }),
   },
   {
-    name: "Switch",
+    // A console's pulse wave, up an octave as fast as it could change notes.
+    name: "Arcade",
     sound: sound({
-      tone: 0.25,
-      pitch: 160,
-      decay: 30,
-      click: 1,
-      clickTone: 3400,
-      clickLength: 14,
+      wave: "pulse",
+      pitch: 520,
+      notes: 2,
+      interval: 12,
+      gap: 40,
+      hold: 20,
+      decay: 80,
+      volume: 0.25,
     }),
   },
   {
+    // A key that touches, then lands 10 ms later, on a plate that rings a bit.
+    name: "Switch",
+    sound: sound({
+      material: "plastic",
+      strike: 0.6,
+      tone: 0.7,
+      pitch: 420,
+      decay: 80,
+      click: 1,
+      clickTone: 3300,
+      clickLength: 8,
+      clicks: 2,
+      volume: 0.9,
+    }),
+  },
+  {
+    // Something passing by: louder and higher the faster it goes.
     name: "Air",
     sound: sound({
       tone: 0,
-      click: 1,
-      clickTone: 1400,
-      clickLength: 260,
-      filter: "bandpass",
-      cutoff: 2600,
-      sweep: -2.5,
-      resonance: 3,
-      volume: 0.8,
+      click: 0.5,
+      clickTone: 1000,
+      clickLength: 240,
+      swell: 0.25,
+      volume: 0.3,
     }),
   },
 ];

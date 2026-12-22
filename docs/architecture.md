@@ -35,8 +35,10 @@ That puts two rules on them. They can't import anything they don't bring along, 
 ## How a set is made
 
 1. **Start** from the original sounds, a preset or a matched site. `match.ts` and `design.ts` give each sound the new character while keeping what makes it different.
-2. **Move the set** with the five sliders. `applyMix` in `set.ts` moves each sound from where it is, within the limits in `limits.ts`.
-3. **Add the edits** to single sounds. `applyEdits` in `set.ts` applies each one's difference from the set, so it survives a change to the rest.
+2. **Tune it.** `tune` in `tune.ts` puts the notes on one scale, in the key of Tap, and the timing on one beat. The original sounds are the drafts in `sounds.ts` after this step.
+3. **Move the set** with the five sliders. `applyMix` in `set.ts` moves each sound from where it is, within the limits in `limits.ts`.
+4. **Apply the linked changes.** `applyLinks` in `family.ts` moves every sound by what was changed on one of them.
+5. **Add what's different** about single sounds. `applyOwn` in `family.ts` applies each one's difference from the set, and then the settings it has detached.
 
 Every change goes through `change()` in `store.ts`, with a label. That's what makes it possible to undo.
 
@@ -53,12 +55,12 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 Everything is kept in the browser's `localStorage`:
 
-| Key                 | What it holds                                                               |
-| ------------------- | --------------------------------------------------------------------------- |
-| `ui-sounds`         | The preset or match, the five sliders, your edits, and your package manager |
-| `ui-sounds-history` | The last 100 steps, for undo and redo                                       |
+| Key                 | What it holds                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached, and your package manager |
+| `ui-sounds-history` | The last 100 steps, for undo and redo                                                                             |
 
-The keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved.
+The keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved. From before the sounds were linked, the set gets its scale and beat, and every setting someone changed on a single sound keeps its value, detached.
 
 ## Project layout
 
@@ -78,11 +80,14 @@ src/
     engine.ts                the synthesizer
     motion.ts                the movement that goes with a sound
     controls.ts              every setting: its group, range and words
-    sounds.ts                the original sounds and the presets
+    sounds.ts                the drafts, the original sounds and the presets
     examples.ts              the examples' titles and words
     store.ts                 the sounds being edited, and their history
     saved.ts                 what the browser keeps, and older versions of it
-    set.ts                   the sliders for all sounds, and single edits
+    set.ts                   the sliders for all sounds, and differences from the set
+    family.ts                links the sounds, detaches settings and links them again
+    tune.ts                  puts a set on one scale and one beat
+    ranges.ts                the slider ranges that tuning needs
     match.ts                 gives every sound a preset's character
     limits.ts                how loud and long each sound can be
     check.ts                 finds problems in the set, and fixes them

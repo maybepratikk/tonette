@@ -1,0 +1,648 @@
+import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
+import { soundIds, type SoundId } from "@/lib/sounds";
+import { ANY, FIELD, givenTo, kindOf, KINDS, OURS, type Kind } from "./listen";
+import { NONE } from "./sounds";
+
+// Finds the part of an app someone points at, and everything like it. React
+// says during development which component made an element. How differs by
+// version, and any of it can be missing, so it falls back on attributes, and
+// last on how things are built.
+
+// ---- What React knows ----
+
+/** A fiber, or what's known of a component that ran on the server. */
+interface Node {
+  tag?: number;
+  key?: string | null;
+  type?: unknown;
+  name?: string;
+  return?: Node | null;
+  child?: Node | null;
+  sibling?: Node | null;
+  owner?: Node | null;
+  _debugOwner?: Node | null;
+  _debugInfo?: Node[] | null;
+  _debugStack?: { stack?: string } | string | null;
+  debugStack?: { stack?: string } | null;
+  _debugSource?: { fileName: string; lineNumber: number } | null;
+}
+
+const read = <T>(element: Element, start: string) => {
+  const key = Object.keys(element).find((key) => key.startsWith(start));
+  return key ? (element as unknown as Record<string, T>)[key] : undefined;
+};
+const fiberOf = (element: Element) =>
+  read<Node>(element, "__reactFiber$") ??
+  read<Node>(element, "__reactInternalInstance$");
+
+function nameOfType(type: unknown): string | undefined {
+  if (!type || typeof type === "string") return undefined;
+  const {
+    displayName,
+    name,
+    render,
+    type: inner,
+  } = type as Record<string, unknown>;
+  return (
+    (displayName as string) ||
+    (name as string) ||
+    nameOfType(render) ||
+    nameOfType(inner)
+  );
+}
+
+const nameOf = (node: Node) => node.name ?? nameOfType(node.type);
+const ownerOf = (node: Node) => node._debugOwner ?? node.owner;
+
+// Writing out a stack is slow, and a page has thousands of elements.
+const sites = new WeakMap<object, string | undefined>();
+
+/** Where its JSX is, as the browser sees that file: address:line:column. */
+function siteOf(node: Node) {
+  const source = node._debugSource;
+  if (source) return `${source.fileName}:${source.lineNumber}`;
+  const made = node._debugStack ?? node.debugStack;
+  if (!made || typeof made === "string") return siteIn(made);
+  if (!sites.has(made)) sites.set(made, siteIn(made.stack));
+  return sites.get(made);
+}
+
+function siteIn(stack: string | null | undefined) {
+  // The first line is React's own function that JSX turns into.
+  const line = stack
+    ?.split("\n")
+    .filter((line) => /:\d+:\d+\)?$/.test(line))[1];
+  return line?.replace(/^\s*at (?:.*? \()?|^[^@]*@|\)$/g, "");
+}
+
+/** The same without what changes each time the file is built. */
+const steady = (site: string | undefined) =>
+  site?.replace(/\?[\w.=&-]*(?=:\d+:\d+$)/, "");
+
+const isLibrary = (site: string | undefined) =>
+  !!site && /node_modules|_next_dist|\/\.vite\/deps\//.test(site);
+
+export interface Origin {
+  /** The app's component that is this element, like Tile. */
+  component?: string;
+  /** Where that one's own JSX is. */
+  inside?: string;
+  /** The component it's used in. */
+  owner?: string;
+  /** Where it's used. */
+  site?: string;
+}
+
+/** The components with nothing but this element in them, from the inside. */
+function wholes(fiber: Node) {
+  const around = new Set<Node | string>();
+  for (let at: Node | null | undefined = fiber; at; at = at.return) {
+    if (at !== fiber && (at.tag === 5 || at.tag === 3)) break;
+    around.add(at);
+    for (const info of at._debugInfo ?? [])
+      if (info.name) around.add(info).add(info.name);
+    // One of a few, or of a list that only has one now.
+    if (at.sibling || at.return?.child !== at || at.key != null) break;
+  }
+  const found: Node[] = [];
+  let owner = ownerOf(fiber);
+  while (owner && found.length < 30) {
+    // Of one that ran on the server there can be several copies.
+    const isWhole =
+      around.has(owner) || (owner.tag === undefined && around.has(owner.name!));
+    if (!isWhole) break;
+    found.push(owner);
+    owner = ownerOf(owner);
+  }
+  return { found, owner };
+}
+
+/** Which component an element is, and where it's written. */
+export function originOf(element: Element): Origin {
+  const fiber = fiberOf(element);
+  if (!fiber) return {};
+  const origin: Origin = {};
+  const { found, owner: rest } = wholes(fiber);
+  let site = siteOf(fiber);
+  for (const node of found) {
+    const name = nameOf(node);
+    if (name && /^[A-Z][\w$]*$/.test(name) && !isLibrary(site)) {
+      origin.component = name;
+      origin.inside = site;
+    }
+    site = siteOf(node);
+  }
+  // The nearest of the app's own, past any library's.
+  let owner = rest;
+  for (let i = 0; owner && isLibrary(site) && i < 30; i++) {
+    site = siteOf(owner);
+    owner = ownerOf(owner);
+  }
+  origin.site = site;
+  origin.owner = owner ? nameOf(owner) : undefined;
+  return origin;
+}
+
+/** Whether an element is this component. The name is quick to rule out. */
+function isComponent(element: Element, component: string) {
+  const fiber = fiberOf(element);
+  return (
+    !!fiber &&
+    wholes(fiber).found.some((node) => nameOf(node) === component) &&
+    originOf(element).component === component
+  );
+}
+
+/** Whether the app does something when it's pressed. */
+function isPressed(element: Element) {
+  const props = read<Record<string, unknown>>(element, "__reactProps$");
+  if (
+    ["onClick", "onPointerDown", "onMouseDown", "onPointerUp"].some(
+      (name) => typeof props?.[name] === "function",
+    ) ||
+    (element as HTMLElement).onclick
+  )
+    return true;
+  const { parentElement } = element;
+  return (
+    getComputedStyle(element).cursor === "pointer" &&
+    !!parentElement &&
+    getComputedStyle(parentElement).cursor !== "pointer"
+  );
+}
+
+// ---- What it is ----
+
+const WORDS: Record<Kind, string> = {
+  toggle: "switch",
+  check: "checkbox",
+  choice: "choice",
+  option: "option",
+  slider: "slider",
+  native: "select",
+  button: "button",
+  link: "link",
+};
+const ROLES: Record<string, string> = {
+  tab: "tab",
+  menuitem: "menu item",
+  menuitemcheckbox: "menu item",
+  menuitemradio: "menu item",
+  treeitem: "tree item",
+  combobox: "combobox",
+};
+
+/** In a word or two, as people would say it. */
+export function wordFor(element: Element) {
+  const kind = kindOf(element);
+  const role = element.getAttribute("role") ?? "";
+  if (ROLES[role]) return ROLES[role];
+  if (kind) return kind === "choice" ? "radio" : WORDS[kind];
+  if (element.matches(FIELD)) return "field";
+  return element.localName === "li" ? "list item" : "box";
+}
+
+/** The sound it plays by itself. Null is none. */
+export function usualOf(element: Element, links = false): SoundId | null {
+  const kind = kindOf(element);
+  if (kind === "toggle" || kind === "check") return kind;
+  if (kind === "choice" || kind === "option" || kind === "native")
+    return "select";
+  if (kind === "slider") return "tick";
+  if (kind === "link") return links ? "tap" : null;
+  if (kind !== "button") return null;
+  if (element.hasAttribute("aria-pressed")) return "toggle";
+  const popup = element.getAttribute("aria-haspopup") ?? "false";
+  if (popup !== "false") return popup === "dialog" ? "dialog" : "open";
+  if (element.matches("summary, [aria-expanded]")) return "expand";
+  return "tap";
+}
+
+const classesOf = (element: Element) => [...element.classList];
+const insideOf = (element: Element) =>
+  [...element.children].map(({ localName }) => localName).join(" ");
+
+/** How many of two lists of classes are the same, from 0 to 1. */
+function overlap(a: string[], b: string[]) {
+  if (!a.length && !b.length) return 1;
+  const both = a.filter((name) => b.includes(name)).length;
+  return both / (a.length + b.length - both);
+}
+
+const isBig = (element: Element) => {
+  const { width, height } = element.getBoundingClientRect();
+  return width * height > (innerWidth * innerHeight) / 2;
+};
+
+/** A name for its kind of thing that a library or the app put on it. */
+function attributeOf(element: Element): Where["attribute"] {
+  for (const name of ["data-slot", "data-component", "data-part"]) {
+    const value = element.getAttribute(name);
+    if (value) return [name, value];
+  }
+}
+
+function hasTwins(element: Element) {
+  const { parentElement } = element;
+  return (
+    !!parentElement &&
+    [...parentElement.children].some(
+      (other) =>
+        other !== element &&
+        other.localName === element.localName &&
+        overlap(classesOf(other), classesOf(element)) > 0.5,
+    )
+  );
+}
+
+/**
+ * What someone means who points at this: the button and not the icon in it,
+ * the switch by its label, or a whole tile.
+ */
+export function meant(target: Element): Element | null {
+  let still: Element | null = null;
+  for (
+    let el: Element | null = target;
+    el && el !== document.body && el !== document.documentElement;
+    el = el.parentElement
+  ) {
+    if (el.matches(OURS)) return null;
+    if (el.matches(ANY) || el.matches(FIELD) || el.hasAttribute("data-sound"))
+      return el;
+    if (el.matches("label")) {
+      const { control } = el as HTMLLabelElement;
+      if (control) return control;
+    }
+    if (isBig(el)) continue;
+    // A slider's track, around the part that has the role.
+    const controls = el.querySelectorAll(ANY);
+    if (controls.length === 1 && controls[0].matches(KINDS.slider))
+      return controls[0];
+    if (isPressed(el)) return el;
+    if (
+      !still &&
+      !/^inline/.test(getComputedStyle(el).display) &&
+      (originOf(el).component || hasTwins(el))
+    )
+      still = el;
+  }
+  return still;
+}
+
+/** Where to draw around it: a hidden input is seen through its label. */
+export function boxOf(element: Element) {
+  const box = element.getBoundingClientRect();
+  if (
+    box.width > 4 &&
+    box.height > 4 &&
+    getComputedStyle(element).opacity !== "0"
+  )
+    return box;
+  const around = element.closest("label") ?? element.parentElement;
+  return around?.getBoundingClientRect() ?? box;
+}
+
+const isShown = (element: Element) => {
+  const { width, height } = boxOf(element);
+  return width > 0 && height > 0 && element.checkVisibility();
+};
+
+// ---- What's said about it ----
+
+const short = (text: string, most: number) => {
+  const plain = text.replace(/\s+/g, " ").trim();
+  return plain.length > most ? `${plain.slice(0, most - 1).trimEnd()}…` : plain;
+};
+
+/** The words on it, and never what's typed in a field. */
+export function textOf(element: Element, most = 60) {
+  const label = element.getAttribute("aria-label");
+  if (label) return short(label, most);
+  const written = (from: Element) => {
+    let text = "";
+    const walker = document.createTreeWalker(from, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode() && text.length < 200) {
+      const { parentElement, data } = walker.currentNode as Text;
+      if (!parentElement?.closest(`${FIELD}, select, script, style`))
+        text += ` ${data}`;
+    }
+    return text;
+  };
+  const labels = (element as HTMLInputElement).labels;
+  const text = written(element).trim()
+    ? written(element)
+    : [...(labels ?? [])].map(written).join(" ");
+  return short(text, most);
+}
+
+function selectorOf(element: Element) {
+  const steps: string[] = [];
+  for (
+    let el: Element | null = element;
+    el && el !== document.body && steps.length < 4;
+    el = el.parentElement
+  ) {
+    const test = el.getAttribute("data-testid");
+    if (el.id || test) {
+      steps.unshift(
+        el.id
+          ? `#${CSS.escape(el.id)}`
+          : `[data-testid=${JSON.stringify(test)}]`,
+      );
+      break;
+    }
+    const alike = [...(el.parentElement?.children ?? [])].filter(
+      ({ localName }) => localName === el!.localName,
+    );
+    const nth =
+      alike.length > 1 ? `:nth-of-type(${alike.indexOf(el) + 1})` : "";
+    steps.unshift(`${el.localName}${nth}`);
+  }
+  return steps.join(" > ");
+}
+
+// ---- Everything like it ----
+
+/** Whether an element is one of these, leaving out "only this one". */
+function isAlike(element: Element, where: Where, siteIsHere: () => boolean) {
+  const { by, component, owner, site, attribute, classes, inside } = where;
+  if (by === "component") return isComponent(element, component!);
+  if (by === "attribute")
+    return element.getAttribute(attribute![0]) === attribute![1];
+  if (
+    element.localName !== where.tag ||
+    element.getAttribute("role") !== where.role
+  )
+    return false;
+  const near = overlap(classesOf(element), classes);
+  if (by === "source") {
+    const origin = originOf(element);
+    // The address of a place in the code changes when the code does.
+    if (siteIsHere())
+      return steady(origin.site) === site && origin.owner === owner;
+    return origin.owner === owner && !origin.component && near > 0.5;
+  }
+  return near > 0.7 && (classes.length > 0 || insideOf(element) === inside);
+}
+
+const everything = (tag?: string) =>
+  [...document.body.querySelectorAll(tag ?? "*")].filter(
+    (element) => !element.closest(OURS),
+  );
+
+/** Whether the place it was made at still has the same address. */
+function siteIsHere({ site, tag }: Where) {
+  let here: boolean | undefined;
+  return () =>
+    (here ??=
+      !!site &&
+      everything(tag).some(
+        (element) => steady(originOf(element).site) === site,
+      ));
+}
+
+const textAlone = (element: Element) => textOf(element, 40);
+
+function isOnly(element: Element, { only }: Where) {
+  if (!only) return true;
+  if (only.path !== location.pathname) return false;
+  if (only.id) return element.id === only.id;
+  return textAlone(element) === only.text;
+}
+
+/** Everything on this page that a part is. */
+export function allOf(where: Where): Element[] {
+  const here = siteIsHere(where);
+  const exact = where.by === "source" || where.by === "shape";
+  const found = everything(exact ? where.tag : undefined).filter(
+    (element) => isAlike(element, where, here) && isOnly(element, where),
+  );
+  const { only } = where;
+  // Several can say the same.
+  return only && !only.id && found.length > 1
+    ? found.slice(only.index, only.index + 1)
+    : found;
+}
+
+export const shown = (elements: Element[]) => elements.filter(isShown);
+
+/** Whether an element is one of a part, wherever the app is by now. */
+function isPart(element: Element, where: Where) {
+  if (!isAlike(element, where, siteIsHere(where)) || !isOnly(element, where))
+    return false;
+  return !where.only || allOf(where).includes(element);
+}
+
+/**
+ * The part an element is. One that's only this element goes before the ones
+ * like it, and either before what the code says.
+ */
+export function partOf(element: Element, parts: Parts) {
+  const found = Object.entries(parts).filter(
+    ([, { where }]) => where && isPart(element, where),
+  );
+  const one = found.find(([, { where }]) => where!.only) ?? found[0];
+  if (one) return one[0];
+  const given = givenTo(element);
+  return given && Object.hasOwn(parts, given) ? given : undefined;
+}
+
+function describe(
+  element: Element,
+  origin: Origin,
+  how: Pick<Where, "by" | "attribute">,
+  was: SoundId | null,
+): Where {
+  return {
+    ...how,
+    kind: wordFor(element),
+    tag: element.localName,
+    role: element.getAttribute("role"),
+    component: origin.component,
+    owner: origin.owner,
+    site: steady(how.by === "component" ? origin.inside : origin.site),
+    classes: classesOf(element),
+    inside: insideOf(element),
+    was,
+    text: textOf(element),
+    selector: selectorOf(element),
+    path: location.pathname,
+    count: 0,
+  };
+}
+
+/** The surest way to find the others like it. */
+function likeIt(element: Element, was: SoundId | null): Where {
+  const origin = originOf(element);
+  const by = (how: Pick<Where, "by" | "attribute">) =>
+    describe(element, origin, how, was);
+  if (origin.component) return by({ by: "component" });
+  if (origin.site) {
+    const same = by({ by: "source" });
+    if (allOf(same).length > 1) return same;
+  }
+  const attribute = attributeOf(element);
+  if (attribute) return by({ by: "attribute", attribute });
+  const shape = by({ by: "shape" });
+  // Without a class or anything in it, everything would be like it.
+  if (!shape.classes.length && !shape.inside && origin.site)
+    return by({ by: "source" });
+  return shape;
+}
+
+/** What the code gives a sound of this name. */
+export const withAttribute = (name: string) =>
+  everything(`[data-sound=${JSON.stringify(name)}]`);
+
+/** One way to take what was picked: every switch, every Tile, or this one. */
+export interface Scope {
+  id: "kind" | "alike" | "only";
+  /** Switch, or Tile. */
+  name: string;
+  label: string;
+  elements: () => Element[];
+  /** The sound it is to change. */
+  sound?: SoundId;
+  /** Or the part. */
+  key?: string;
+  part?: Part;
+}
+
+export interface Picked {
+  origin: Origin;
+  scopes: Scope[];
+  first: Scope["id"];
+}
+
+/** What every control with the same usual sound is, together. */
+const TOGETHER: Partial<Record<SoundId, string>> = {
+  tap: "button",
+  toggle: "switch",
+  check: "checkbox",
+  select: "choice",
+  tick: "slider",
+  dialog: "dialog",
+  open: "menu",
+  expand: "accordion",
+};
+
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What a picked element can be taken as, and which is most likely meant. */
+export function pickedFrom(
+  element: Element,
+  parts: Parts,
+  links: boolean,
+): Picked {
+  const given = givenTo(element);
+  const usual =
+    given === NONE
+      ? null
+      : soundIds.includes(given as SoundId)
+        ? (given as SoundId)
+        : usualOf(element, links);
+  const own = Object.entries(parts);
+  const mine = own.find(
+    ([, { where }]) => where?.only && isPart(element, where),
+  );
+  const theirs = own.find(([key, { where }]) =>
+    where ? !where.only && isPart(element, where) : key === given,
+  );
+
+  const origin = originOf(element);
+  const word = wordFor(element);
+  const where = theirs?.[1].where ?? likeIt(element, usual);
+  const attributed = theirs && !theirs[1].where;
+  const elements = attributed
+    ? () => withAttribute(theirs[0])
+    : () => allOf(where);
+  const component = where.component;
+  const name = theirs?.[1].label ?? component ?? cap(word);
+  const together = usual && TOGETHER[usual];
+
+  // What it plays now, which its own sound starts from.
+  const now: Part = theirs?.[1] ?? { label: short(name, 14), from: usual };
+  const scopes: Scope[] = [];
+  if (together && !attributed && !given)
+    scopes.push({
+      id: "kind",
+      name: cap(together),
+      label: `Every ${together}`,
+      sound: usual,
+      elements: () =>
+        everything(ANY).filter((el) => usualOf(el, links) === usual),
+    });
+
+  // "Every switch" and "every Switch" would be the same to anyone.
+  const same = !theirs && component?.toLowerCase() === together;
+  const count = elements().length;
+  if (!same && (theirs || component || count > 1)) {
+    const key = theirs?.[0] ?? nameFor(component ?? word, word, parts);
+    scopes.push({
+      id: "alike",
+      name,
+      label:
+        (component ?? attributed) && name.length < 12
+          ? `Every ${name}`
+          : "All like it",
+      key,
+      part: theirs?.[1] ?? {
+        ...now,
+        before: { from: usual },
+        where: { ...where, count },
+      },
+      elements,
+    });
+  }
+
+  const text = textAlone(element);
+  const alike = allOf(attributed ? likeIt(element, usual) : where);
+  const twins = alike.filter((other) => textAlone(other) === text);
+  const alone: Where = {
+    ...describe(element, origin, where, usual),
+    count: alike.length,
+    nth: alike.indexOf(element) + 1,
+    only: {
+      path: location.pathname,
+      text,
+      id: element.id,
+      index: Math.max(twins.indexOf(element), 0),
+    },
+  };
+  if (attributed) {
+    alone.by = "attribute";
+    alone.attribute = ["data-sound", theirs[0]];
+  }
+  alone.site = steady(origin.site);
+  const words = text.split(" ").slice(0, 2).join(" ");
+  scopes.push({
+    id: "only",
+    name,
+    label: "This one",
+    key: mine?.[0] ?? nameFor(words, component ?? word, parts),
+    part: mine?.[1] ?? {
+      label: short(words || name, 14),
+      from: now.from,
+      edits: now.edits,
+      detached: now.detached,
+      before: { from: now.from, edits: now.edits, detached: now.detached },
+      where: alone,
+    },
+    elements: () => {
+      const found = allOf(alone);
+      return element.isConnected ? [element] : found;
+    },
+  });
+
+  const has = (id: Scope["id"]) => scopes.some((scope) => scope.id === id);
+  const first = mine
+    ? "only"
+    : theirs
+      ? "alike"
+      : has("kind") && (usual !== "tap" || same || !has("alike"))
+        ? "kind"
+        : has("alike")
+          ? "alike"
+          : "only";
+  return { origin, scopes, first };
+}

@@ -28,7 +28,7 @@ A sound you hear all day has to be shorter and quieter than one you hear once.
 
 The limits come from measuring the original sounds, which have nothing to fix.
 
-The five sliders for all sounds stay inside these limits by themselves. Edits to a single sound can go past them, as that's your choice to make. The checker says when one does.
+The five sliders for all sounds stay inside these limits by themselves. Changing a setting in the panel of one sound can go past them, for that sound and the ones linked to it, as that's your choice to make. The checker says when it does. Its fixes change only the sound they name, and keep it on the set's scale.
 
 ## Opposites
 

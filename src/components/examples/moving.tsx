@@ -10,9 +10,9 @@ import {
   IconPlusSmall,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
+import { down } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { LOWER } from "./shared";
 
 const PARTS = ["Intro", "Verse", "Chorus"];
 // A row and the gap under it.
@@ -118,7 +118,7 @@ const TIPS = [
 export function Carousel() {
   const [at, setAt] = useState(0);
   const go = (next: number) => {
-    trigger("swipe", next < at ? LOWER : undefined);
+    trigger("swipe", next < at ? down("swipe") : undefined);
     setAt(next);
   };
   return (
@@ -193,7 +193,7 @@ export function Bag() {
               aria-label={`Add ${name}`}
               onClick={() => {
                 setBag(added ? bag.filter((n) => n !== name) : [...bag, name]);
-                trigger("add", added ? LOWER : undefined);
+                trigger("add", added ? down("add") : undefined);
               }}
               className={buttonClass("quiet")}
             >

@@ -12,13 +12,15 @@ export function Collapse({
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows,opacity,visibility] ease-out",
+        "grid grid-cols-1 transition-[grid-template-rows,opacity,visibility] ease-out",
         open
           ? "grid-rows-[1fr] duration-250"
           : "invisible grid-rows-[0fr] opacity-0 duration-200",
       )}
     >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+      {/* Only cuts above and below: a slider gives a little to the sides. The
+          room below is for the halo around the last row. */}
+      <div className="-mb-1 min-h-0 overflow-y-clip pb-1">{children}</div>
     </div>
   );
 }

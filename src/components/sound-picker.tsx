@@ -13,13 +13,12 @@ import { IconCheckmark1Small, IconChevronDownSmall } from "@/components/icons";
 import { soundGroups } from "@/lib/examples";
 import { soundNames, type SoundId } from "@/lib/sounds";
 import { useStudio } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, inertWhen } from "@/lib/utils";
 
-export type Choice = SoundId | "all";
+/** A sound, all of them, or a part of an app that has one of its own. */
+export type Choice = SoundId | "all" | `part:${string}`;
 
-const order: Choice[] = ["all", ...soundGroups.flatMap(({ sounds }) => sounds)];
-const nameOf = (choice: Choice) =>
-  choice === "all" ? "All sounds" : soundNames[choice];
+const known = soundGroups.flatMap(({ sounds }) => sounds);
 
 // How long typed letters add up to one word, in milliseconds.
 const TYPING = 600;
@@ -48,7 +47,18 @@ export function SoundPicker({
   /** The name. */
   children: ReactNode;
 }) {
-  const { edits } = useStudio();
+  const { detached, parts, picked } = useStudio();
+  const inApp = new Map<Choice, string>(
+    Object.entries({
+      ...(picked && { [picked.key]: picked.part }),
+      ...parts,
+    }).map(([key, { label }]) => [`part:${key}`, label]),
+  );
+  const order: Choice[] = ["all", ...inApp.keys(), ...known];
+  const nameOf = (choice: Choice) =>
+    choice === "all"
+      ? "All sounds"
+      : (inApp.get(choice) ?? soundNames[choice as SoundId]);
   const [open, setOpen] = useState(false);
   // Opened or closed from the keyboard, the list doesn't animate.
   const [instant, setInstant] = useState(false);
@@ -161,9 +171,9 @@ export function SoundPicker({
       )}
     >
       {nameOf(choice)}
-      {choice !== "all" && edits[choice] && (
+      {choice in detached && detached[choice as SoundId] && (
         <span className="size-1.5 rounded-full bg-muted-foreground">
-          <span className="sr-only">, edited</span>
+          <span className="sr-only">, partly detached</span>
         </span>
       )}
       {choice === value && (
@@ -176,7 +186,11 @@ export function SoundPicker({
   );
 
   return (
-    <div ref={root} inert={inert} className="relative z-10 mr-auto">
+    <div
+      ref={root}
+      {...inertWhen(inert)}
+      className="relative z-10 mr-auto min-w-0"
+    >
       <button
         ref={button}
         type="button"
@@ -196,7 +210,7 @@ export function SoundPicker({
           // Already closing if a press outside took the focus.
           if (open) show(false, true);
         }}
-        className="group/picker relative flex h-8 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-[475] whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out active:scale-[0.97] pointer-coarse:h-10"
+        className="group/picker relative flex h-8 max-w-full items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-[475] whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out active:scale-[0.97] pointer-coarse:h-10"
       >
         <span
           aria-hidden
@@ -207,7 +221,10 @@ export function SoundPicker({
           )}
         />
         {children}
-        <span aria-hidden className={cn(fadeClass, "text-muted-foreground")}>
+        <span
+          aria-hidden
+          className={cn(fadeClass, "shrink-0 text-muted-foreground")}
+        >
           <IconChevronDownSmall
             size={16}
             className={cn(
@@ -240,7 +257,12 @@ export function SoundPicker({
           className="relative max-h-[min(22rem,calc(100cqh-4.5rem))] quiet-scrollbar overflow-y-auto overscroll-contain p-1"
         >
           {option("all")}
-          {soundGroups.map(({ title, sounds }) => (
+          {[
+            ...(inApp.size
+              ? [{ title: "In your app", sounds: [...inApp.keys()] }]
+              : []),
+            ...soundGroups,
+          ].map(({ title, sounds }) => (
             <div key={title} role="group" aria-label={title} className="mt-2">
               <div
                 aria-hidden

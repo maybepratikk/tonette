@@ -1,9 +1,10 @@
 import type { Sound } from "./engine";
+import { ranges } from "./ranges";
 
 type NumberKey = {
   [K in keyof Sound]: Sound[K] extends number ? K : never;
 }[keyof Sound];
-type ChoiceKey = "wave" | "filter";
+type ChoiceKey = "wave" | "material" | "filter";
 
 interface Shared {
   /** Its name in the panel, under the group's. */
@@ -25,13 +26,14 @@ export interface SliderControl extends Shared {
   /** Even steps by ear rather than by number, for pitches and long times. */
   log?: boolean;
   /**
-   * How sounds move together in it (src/lib/match.ts), and how the edit of one
-   * carries to another set (src/lib/set.ts). Without
-   * one, each covers the same share of the way to the slider's end.
+   * How sounds move together in it (src/lib/match.ts), and how one that
+   * differs from the set follows it (src/lib/set.ts). Without one, each covers
+   * the same share of the way to the slider's end.
    *
    * - shift: all slide the same distance, so pitches keep their intervals
    * - scale: each multiplies its own, so quiet stays quieter and falling stays falling
-   * - alone: they don't, because it's what tells the sound apart
+   * - alone: only those that came with the same value, because it's what tells
+   *   a sound apart
    */
   follow?: "shift" | "scale" | "alone";
   unit: Unit;
@@ -86,6 +88,7 @@ const side = unit(
 );
 
 const hasTone = (s: Sound) => s.tone > 0;
+const hasWave = (s: Sound) => hasTone(s) && s.material === "none";
 
 export interface Group {
   id: string;
@@ -114,16 +117,45 @@ export const groups: Group[] = [
       },
       {
         kind: "choice",
+        key: "material",
+        label: "Material",
+        about:
+          "Something struck, which rings at several pitches that fade one by one.",
+        options: [
+          { value: "none", label: "Off" },
+          { value: "wood", label: "Wood" },
+          { value: "glass", label: "Glass" },
+          { value: "metal", label: "Metal" },
+          { value: "plastic", label: "Plastic" },
+        ],
+        when: hasTone,
+      },
+      {
+        kind: "slider",
+        key: "strike",
+        label: "Strike",
+        about:
+          "Soft like a fingertip, or hard like a stick, which is brighter.",
+        min: 0,
+        max: 1,
+        step: 0.01,
+        unit: percent,
+        when: (s) => hasTone(s) && s.material !== "none",
+      },
+      {
+        kind: "choice",
         key: "wave",
         label: "Wave",
-        about: "Sine is round, triangle brighter, square hollow, saw buzzy.",
+        about:
+          "Sine is round, triangle brighter, square hollow, saw buzzy. Pulse is an old game.",
         options: [
           { value: "sine", label: "Sine" },
           { value: "triangle", label: "Tri" },
           { value: "square", label: "Square" },
           { value: "sawtooth", label: "Saw" },
+          { value: "pulse", label: "Pulse" },
         ],
-        when: hasTone,
+        when: hasWave,
       },
       {
         kind: "slider",
@@ -131,9 +163,7 @@ export const groups: Group[] = [
         key: "pitch",
         label: "Pitch",
         about: "How high or low it sits. Small controls suit higher sounds.",
-        min: 60,
-        max: 4000,
-        step: 1,
+        ...ranges.pitch,
         log: true,
         unit: hz,
         when: hasTone,
@@ -158,24 +188,25 @@ export const groups: Group[] = [
         max: 60,
         step: 1,
         unit: unit((v) => `${v} ct`),
-        when: hasTone,
+        when: hasWave,
       },
       {
         kind: "slider",
         key: "metal",
         label: "Metal",
-        about: "Rings like something struck: wood, then bell, then clang.",
+        about:
+          "Bends the wave with a second one: an edge at first, then clang.",
         min: 0,
         max: 10,
         step: 0.1,
         unit: plain,
-        when: hasTone,
+        when: hasWave,
       },
       {
         kind: "slider",
         key: "ratio",
         label: "Metal ratio",
-        about: "Which material rings. Whole numbers are musical.",
+        about: "How far apart the two waves are. Whole numbers are musical.",
         min: 0.5,
         max: 8,
         step: 0.1,
@@ -183,7 +214,7 @@ export const groups: Group[] = [
           (v) => `× ${v.toFixed(1)}`,
           (text) => parseFloat(text.replace("×", "")),
         ),
-        when: (s) => hasTone(s) && s.metal > 0,
+        when: (s) => hasWave(s) && s.metal > 0,
       },
       {
         kind: "slider",
@@ -239,11 +270,32 @@ export const groups: Group[] = [
         label: "Length",
         name: "Click length",
         about: "Short is a tap, long is a breath of air.",
-        min: 1,
-        max: 400,
-        step: 1,
+        ...ranges.clickLength,
         log: true,
         unit: ms,
+        when: (s) => s.click > 0,
+      },
+      {
+        kind: "slider",
+        follow: "alone",
+        key: "clicks",
+        label: "Contacts",
+        about: "Two or three, a few milliseconds apart, sound like a switch.",
+        min: 1,
+        max: 4,
+        step: 1,
+        unit: unit((v) => `${v}`),
+        when: (s) => s.click > 0,
+      },
+      {
+        kind: "slider",
+        key: "swell",
+        label: "Swell",
+        about: "Rises and falls like something passing, with no sudden start.",
+        min: 0,
+        max: 1,
+        step: 0.01,
+        unit: percent,
         when: (s) => s.click > 0,
       },
     ],
@@ -281,9 +333,7 @@ export const groups: Group[] = [
         key: "hold",
         label: "Hold",
         about: "How long it stays at full level.",
-        min: 0,
-        max: 400,
-        step: 5,
+        ...ranges.hold,
         unit: ms,
         when: hasTone,
       },
@@ -293,9 +343,7 @@ export const groups: Group[] = [
         key: "decay",
         label: "Decay",
         about: "How long it takes to fade. Shorter feels smaller.",
-        min: 5,
-        max: 2000,
-        step: 1,
+        ...ranges.decay,
         log: true,
         unit: ms,
         when: hasTone,
@@ -357,12 +405,11 @@ export const groups: Group[] = [
       },
       {
         kind: "slider",
+        follow: "scale",
         key: "gap",
         label: "Gap",
         about: "The time between notes.",
-        min: 15,
-        max: 400,
-        step: 5,
+        ...ranges.gap,
         unit: ms,
         when: (s) => s.notes > 1,
       },
@@ -475,9 +522,7 @@ export const groups: Group[] = [
         key: "echoTime",
         label: "Echo time",
         about: "The wait between repeats.",
-        min: 20,
-        max: 600,
-        step: 5,
+        ...ranges.echoTime,
         unit: ms,
         when: (s) => s.echo > 0,
       },

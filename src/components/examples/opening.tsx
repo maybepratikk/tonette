@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
 import { IconChevronDownSmall } from "@/components/icons";
+import { down } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { LOWER } from "./shared";
 
 const ACTIONS = ["Rename", "Duplicate", "Archive"];
 
@@ -15,14 +15,14 @@ export function Menus() {
   const root = useRef<HTMLDivElement>(null);
   const toggle = (next: boolean) => {
     setOpen(next);
-    trigger("open", next ? undefined : LOWER);
+    trigger("open", next ? undefined : down("open"));
   };
 
   useEffect(() => {
     if (!open) return;
     const close = () => {
       setOpen(false);
-      trigger("open", LOWER);
+      trigger("open", down("open"));
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) close();
@@ -99,7 +99,7 @@ export function Accordion() {
               aria-expanded={shown}
               onClick={() => {
                 setOpen(shown ? null : i);
-                trigger("expand", shown ? LOWER : undefined);
+                trigger("expand", shown ? down("expand") : undefined);
               }}
               className="flex w-full items-center justify-between py-3 text-left text-sm text-foreground"
             >
@@ -141,7 +141,7 @@ export function Dialog() {
         ref={dialog}
         aria-labelledby="dialog-title-text"
         // However it closes: a button, Escape or a press outside.
-        onClose={() => trigger("dialog", LOWER)}
+        onClose={() => trigger("dialog", down("dialog"))}
         onClick={(e) => e.target === e.currentTarget && close()}
         className="m-auto w-72 rounded-3xl border border-panel-border bg-panel opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out not-open:scale-95 backdrop:bg-background/70 open:opacity-100 open:duration-200 motion-reduce:not-open:scale-100 open:starting:scale-95 open:starting:opacity-0"
       >

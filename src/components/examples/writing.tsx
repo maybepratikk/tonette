@@ -11,9 +11,10 @@ import {
   IconUnlocked,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
+import { down, up } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { FIELD, LOWER, useLater } from "./shared";
+import { FIELD, useLater } from "./shared";
 
 export function Typing() {
   return (
@@ -24,9 +25,9 @@ export function Typing() {
       onClick={() => trigger("type")}
       onInput={(e) => {
         const { inputType } = e.nativeEvent as InputEvent;
-        if (inputType?.startsWith("delete")) trigger("type", LOWER);
+        if (inputType?.startsWith("delete")) trigger("type", down("type"));
         else if (inputType === "insertLineBreak")
-          trigger("type", { transpose: -9, gain: 1.3 });
+          trigger("type", { ...up("type", -4), gain: 1.3 });
         else trigger("type");
       }}
       className={cn(FIELD, "resize-none rounded-[20px] py-3")}
@@ -54,7 +55,7 @@ export function Checklists() {
                 setDone(
                   checked ? done.filter((t) => t !== task) : [...done, task],
                 );
-                trigger("check", checked ? LOWER : undefined);
+                trigger("check", checked ? down("check") : undefined);
               }}
               className="sr-only"
             />
@@ -101,7 +102,7 @@ export function Passcode() {
   const press = (key: number) => {
     if (open) return;
     setEntered(entered + 1);
-    trigger("digit", { transpose: key });
+    trigger("digit", up("digit", key - 4));
     if (entered + 1 < CODE) return;
     later(140, () => trigger("unlock"));
     later(2000, () => setEntered(0));
@@ -139,7 +140,7 @@ export function Passcode() {
               disabled={entered === 0 || open}
               onClick={() => {
                 setEntered(0);
-                trigger("digit", LOWER);
+                trigger("digit", down("digit"));
               }}
               className={buttonClass("icon", "h-9 w-14 disabled:invisible")}
             >
@@ -204,7 +205,7 @@ export function Undo() {
   const [count, setCount] = useState(WORDS.length);
   const go = (next: number) => {
     // Redo is the same two notes, higher.
-    trigger("undo", next > count ? { transpose: 5 } : undefined);
+    trigger("undo", next > count ? up("undo", 2) : undefined);
     setCount(next);
   };
   return (

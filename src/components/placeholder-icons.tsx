@@ -80,3 +80,9 @@ export const IconWifiFull = icon(
 export const IconWifiNoSignal = icon(
   "M4 10a12 12 0 0 1 16 0M12 18v.01M5 20L19 4",
 );
+export const IconChainLink1 = icon(
+  "M10 14a4 4 0 0 0 5.700 0l3.300-3.300a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0L5 13.300a4 4 0 0 0 5.700 5.700L12 17.700",
+);
+export const IconBrokenChainLink1 = icon(
+  "M14.500 14.700l4.500-4a4 4 0 0 0-5.700-5.700l-1.800 1.800M9.500 9.300L5 13.300a4 4 0 0 0 5.700 5.700l1.800-1.800M8 4v2.500M4 8h2.500M16 20v-2.500M20 16h-2.500",
+);

@@ -3,13 +3,25 @@
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { ChoiceRow } from "@/components/choice-row";
+import { MenuRow } from "@/components/menu-row";
+import { LinkButton } from "@/components/link-button";
 import { SliderRow } from "@/components/slider-row";
 import { groups, type Control } from "@/lib/controls";
 import type { Sound } from "@/lib/engine";
 import { same } from "@/lib/saved";
 import { mixControls, setFrom } from "@/lib/set";
 import { presets, soundIds } from "@/lib/sounds";
-import { applyPreset, clearEdits, edit, editAll, useStudio } from "@/lib/store";
+import {
+  applyPreset,
+  clearEdits,
+  current,
+  edit,
+  editAll,
+  playTogether,
+  resetSetting,
+  toggleLink,
+  useStudio,
+} from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export function Group({
@@ -30,6 +42,28 @@ export function Group({
       </div>
       {children}
     </section>
+  );
+}
+
+/** A quiet button beside a group's name. */
+function GroupButton({
+  title,
+  onClick,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className="relative rounded-md text-xs/5 text-muted-foreground transition-colors duration-150 ease-out before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:text-foreground"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -54,21 +88,19 @@ const characters = presets.map(({ name, sound }) => ({
 
 /** Ready-made characters, and the sliders that change every sound. */
 export function AllSounds({ settled }: { settled: boolean }) {
-  const { base, mix, edits } = useStudio();
+  const { base, mix, edits, detached } = useStudio();
   return (
     <>
       <Group
         name="Presets"
         action={
-          soundIds.some((id) => edits[id]) && (
-            <button
-              type="button"
-              title="Puts every edited sound back in line with the set"
+          soundIds.some((id) => edits[id] || detached[id]) && (
+            <GroupButton
+              title="Links every sound again, in line with the set"
               onClick={clearEdits}
-              className="relative rounded-md text-xs/5 text-muted-foreground transition-colors duration-150 ease-out before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:text-foreground"
             >
               Clear edits
-            </button>
+            </GroupButton>
           )
         }
       >
@@ -92,7 +124,17 @@ export function AllSounds({ settled }: { settled: boolean }) {
           })}
         </div>
       </Group>
-      <Group name="Every sound">
+      <Group
+        name="Every sound"
+        action={
+          <GroupButton
+            title="Plays five of them on the set’s beat"
+            onClick={playTogether}
+          >
+            Hear together
+          </GroupButton>
+        }
+      >
         {mixControls.map((control) => (
           <Row key={control.key} settled={settled}>
             <SliderRow
@@ -116,25 +158,46 @@ export function Setting({
   control: Control;
   settled: boolean;
 }) {
-  const { set, sounds, active } = useStudio();
-  const sound = sounds[active];
+  const { own, set, edits, detached, sound } = current(useStudio());
   if (control.when && !control.when(sound)) return null;
+  const { key } = control;
+  const linked = !(detached && key in detached);
+  // What double-clicking goes back to: see `putBack`.
+  const differs = !linked || edits?.[key] !== undefined;
   return (
     <Row settled={settled}>
-      {control.kind === "choice" ? (
-        <ChoiceRow
-          control={control}
-          value={sound[control.key]}
-          onChange={(value) => edit({ [control.key]: value } as Partial<Sound>)}
+      <div className="group/setting flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          {control.kind === "choice" && control.options.length > 4 ? (
+            <MenuRow
+              control={control}
+              value={sound[control.key]}
+              original={(differs ? set : own)[control.key]}
+              onChange={(value) => edit(control.key, value as Sound["wave"])}
+            />
+          ) : control.kind === "choice" ? (
+            <ChoiceRow
+              control={control}
+              value={sound[control.key]}
+              onChange={(value) => edit(control.key, value as Sound["wave"])}
+            />
+          ) : (
+            <SliderRow
+              control={control}
+              value={sound[control.key]}
+              original={(differs ? set : own)[control.key]}
+              onChange={(value) => edit(control.key, value)}
+              onReset={() => resetSetting(control.key)}
+            />
+          )}
+        </div>
+        {/* Outside the slider, so neither gets in the other's way. */}
+        <LinkButton
+          name={control.name ?? control.label}
+          linked={linked}
+          onToggle={() => toggleLink(key)}
         />
-      ) : (
-        <SliderRow
-          control={control}
-          value={sound[control.key]}
-          original={set[active][control.key]}
-          onChange={(value) => edit({ [control.key]: value })}
-        />
-      )}
+      </div>
     </Row>
   );
 }

@@ -1,0 +1,134 @@
+import type { Sound } from "./engine";
+import type { Sounds } from "./match";
+import { applyEditsTo, withValues, type Edits } from "./set";
+import { originals, soundIds, type SoundId } from "./sounds";
+
+// Parts of someone's app with a sound of their own, like its tiles. The
+// toolbar picks them. Each starts from one of the sounds and follows it, so it
+// moves with the set, but what's changed on it stays on it.
+
+/** How to find a part in the app, and what to say about it. */
+export interface Where {
+  /** What it is, in a word or two: button, switch. */
+  kind: string;
+  tag: string;
+  role: string | null;
+  /** What tells the ones alike from the rest. */
+  by: "component" | "source" | "attribute" | "shape";
+  /** The name of the component it is. */
+  component?: string;
+  /** The component it's written in, when it isn't one itself. */
+  owner?: string;
+  /** Where React says it was made, as the browser sees that file. */
+  site?: string;
+  attribute?: [name: string, value: string];
+  classes: string[];
+  /** The tags right inside it. */
+  inside: string;
+  /** Only this one of them. */
+  only?: { path: string; text: string; id: string; index: number };
+  /** What it plays without this. Null is nothing. */
+  was: SoundId | null;
+
+  // The rest is only for the prompt.
+  text: string;
+  selector: string;
+  path: string;
+  count: number;
+  /** Which of the ones alike it is, when it's only one. */
+  nth?: number;
+  /** The file and line it's written at, once they're known. */
+  source?: string;
+  /** The same for where that component is used. */
+  used?: string;
+}
+
+export interface Part {
+  label: string;
+  /** The sound it plays, or starts from. Null is none. */
+  from: SoundId | null;
+  /** How it differs from that sound, while it's linked. */
+  edits?: Edits;
+  /** The settings it has to itself. */
+  detached?: Partial<Sound>;
+  /** What it played before it was changed. */
+  before?: Pick<Part, "from" | "edits" | "detached">;
+  /** Where it is, for one that isn't in the code yet. */
+  where?: Where;
+}
+
+/** By the name it has in the code. */
+export type Parts = Record<string, Part>;
+
+/** A part as it was before it was changed. */
+export const plain = ({ label, from, before, where }: Part): Part => ({
+  label,
+  before,
+  where,
+  ...(before ?? { from }),
+});
+
+/** Whether it has settings of its own, and not only another sound. */
+export const hasOwn = ({ edits, detached }: Part) =>
+  Object.keys({ ...edits, ...detached }).length > 0;
+
+/** What a part plays. */
+export const partSound = (sounds: Sounds, part: Part): Sound => ({
+  ...applyEditsTo(sounds[part.from ?? "tap"], part.edits),
+  ...part.detached,
+});
+
+/** A sound someone's code has under a name of its own, as a part. */
+export function partFrom(name: string, sound: Sound, sounds: Sounds): Part {
+  const keys = Object.keys(sound) as (keyof Sound)[];
+  // The one it was most likely made from.
+  const alike = (id: SoundId) =>
+    keys.filter((key) => sounds[id][key] === sound[key]).length;
+  const from = soundIds.reduce((best, id) =>
+    alike(id) > alike(best) ? id : best,
+  );
+  const part: Part = {
+    label: titled(name),
+    from,
+    edits: withValues(sounds[from], undefined, sound),
+  };
+  const made = partSound(sounds, part);
+  const off = keys.filter((key) => made[key] !== sound[key]);
+  if (off.length)
+    part.detached = Object.fromEntries(off.map((key) => [key, sound[key]]));
+  return part;
+}
+
+/** planCard as people read it: Plan card. */
+export function titled(name: string) {
+  const words = name
+    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+    .replace(/[-_\s]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A name for the code that no sound or other part has. */
+export function nameFor(words: string, kind: string, taken: Parts = {}) {
+  const camel = (text: string) =>
+    text
+      .normalize("NFKD")
+      .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+      .split(/[^A-Za-z\d]+/)
+      .filter(Boolean)
+      .map((word, i) =>
+        i
+          ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+          : word.toLowerCase(),
+      )
+      .join("")
+      .replace(/^\d+/, "");
+  const free = (name: string) =>
+    name && name !== "none" && !(name in originals) && !(name in taken);
+  const name = camel(words) || camel(kind) || "part";
+  if (free(name)) return name;
+  const longer = camel(`${name} ${kind}`);
+  if (longer !== name && free(longer)) return longer;
+  for (let i = 2; ; i++) if (free(`${name}${i}`)) return `${name}${i}`;
+}

@@ -98,7 +98,10 @@ ${ts
 
 export type SoundName =
   ${ids().join("\n  | ")};
-export type SoundSet = { [K in SoundName]?: Partial<Sound> };
+/** The sounds that differ, and any under a name of your own. */
+export type SoundSet = { [K in SoundName]?: Partial<Sound> } & {
+  [name: string]: Partial<Sound> | undefined;
+};
 
 export interface PlayOptions extends EngineOptions {
   /** An element to move with the sound. */
@@ -106,7 +109,11 @@ export interface PlayOptions extends EngineOptions {
 }
 
 export interface SoundsProps {
-  /** The sounds copied from the panel. */
+  /**
+   * The sounds that differ, and any under a name of your own. An element with
+   * data-sound="name" plays that one instead of its usual sound, and with
+   * data-sound="none" it's silent.
+   */
   sounds?: SoundSet;
   /** Plain links sound like buttons. Off unless asked for. */
   links?: boolean;
@@ -118,7 +125,7 @@ export interface SoundsProps {
 export declare function Sounds(props: SoundsProps): ReactNode;
 /** Plays a sound, for what can't be seen from outside, like a finished save. */
 export declare function play(
-  sound: SoundName | Partial<Sound>,
+  sound: SoundName | (string & {}) | Partial<Sound>,
   options?: PlayOptions,
 ): () => void;
 /** Mutes the app in this browser until it's turned back on. */

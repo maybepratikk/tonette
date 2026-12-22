@@ -5,7 +5,11 @@ export interface Sound {
   /** Overall loudness, 0 to 1. */
   volume: number;
   /** Shape of the tone's wave. */
-  wave: "sine" | "triangle" | "square" | "sawtooth";
+  wave: "sine" | "triangle" | "square" | "sawtooth" | "pulse";
+  /** Something struck, which rings in its own way instead of as a wave. */
+  material: "none" | "wood" | "glass" | "metal" | "plastic";
+  /** What strikes it, from a fingertip (0) to something hard (1). */
+  strike: number;
   /** Loudness of the tone, 0 to 1. */
   tone: number;
   /** Pitch in Hz. */
@@ -28,6 +32,10 @@ export interface Sound {
   clickTone: number;
   /** Length of the noise in milliseconds. */
   clickLength: number;
+  /** How many times it makes contact, each quieter and sooner than the last. */
+  clicks: number;
+  /** How far into the noise it peaks, 0 to 1. At 0 it starts at full level. */
+  swell: number;
   /** Milliseconds to fade in. */
   attack: number;
   /** Milliseconds to stay at full level. */
@@ -70,6 +78,8 @@ export interface Sound {
 export const defaults: Sound = {
   volume: 0.6,
   wave: "sine",
+  material: "none",
+  strike: 0.7,
   tone: 1,
   pitch: 440,
   bend: 0,
@@ -81,6 +91,8 @@ export const defaults: Sound = {
   click: 0,
   clickTone: 3000,
   clickLength: 10,
+  clicks: 1,
+  swell: 0,
   attack: 1,
   hold: 0,
   decay: 120,
@@ -111,11 +123,107 @@ export interface PlayOptions {
 const SILENT = 0.0001;
 const semitones = (n: number) => 2 ** (n / 12);
 
+// How struck things ring: the pitches they ring at, as multiples of the
+// lowest, and how loud each is when struck with something hard. A third number
+// is the pitch beside it, for what isn't perfectly round: the two beat.
+// Ratios for a wooden bar, a wine glass and a plate are the ones in Csound's
+// manual. The metal is a C4 handbell, measured by Cha, Buschert and King.
+const MATERIALS: Record<
+  Exclude<Sound["material"], "none">,
+  [times: number, level: number, beside?: number][]
+> = {
+  wood: [
+    [1, 1],
+    [2.572, 0.6],
+    [4.644, 0.4],
+    [6.984, 0.25],
+    [9.723, 0.12],
+  ],
+  glass: [
+    [1, 1],
+    [2.32, 0.6],
+    [4.25, 0.35],
+    [6.63, 0.2],
+    [9.38, 0.1],
+  ],
+  metal: [
+    [1, 1, 1.0031],
+    [2.03, 0.25],
+    [3, 0.6, 3.0076],
+    [4.74, 0.4],
+    [5.09, 0.35],
+    [6.05, 0.3, 6.0718],
+  ],
+  plastic: [
+    [1, 1],
+    [1.47, 0.8],
+    [2.09, 0.7],
+    [2.56, 0.6],
+  ],
+};
+
+/** One of the pitches something rings at. */
+export interface Ring {
+  /** Its pitch, as a multiple of the lowest. */
+  times: number;
+  /** The pitch beside it, for a pair that beats. */
+  beside?: number;
+  /** Its loudness. Together they carry as much as one sine at 1. */
+  level: number;
+  /** How long it rings, as a share of the lowest. */
+  lasts: number;
+}
+
+/** What a material rings with, struck this hard at this pitch. */
+export function ringing(
+  { material, strike }: Pick<Sound, "material" | "strike">,
+  pitch: number,
+): Ring[] {
+  if (material === "none") return [];
+  // Something soft stays in contact for longer, which keeps the high ones
+  // from ringing.
+  const reach = 400 * 2 ** (strike * 5.5);
+  const partials = MATERIALS[material].map(([times, level, beside]) => ({
+    times,
+    beside,
+    level: level / (1 + ((pitch * times) / reach) ** 2),
+    // Each fades in the same number of its own cycles, so high ones go first.
+    lasts: 1 / times,
+  }));
+  const all = Math.hypot(...partials.map(({ level }) => level));
+  return partials
+    .map((partial) => ({ ...partial, level: partial.level / all }))
+    .filter(({ level, times }) => level > 0.01 && pitch * times < 18000);
+}
+
+/** How much of a pair's level the first of the two has. */
+export const PAIR = 0.65;
+
+/** When each contact comes, in seconds: like something that bounces. */
+export function contacts(clicks: number): number[] {
+  return Array.from(
+    { length: clicks },
+    (_, i) => (0.01 * (1 - 0.7 ** i)) / 0.3,
+  );
+}
+
+/**
+ * How fast something passing by goes, from 0 to 1, this far through a noise
+ * that swells.
+ */
+export function passing(swell: number, at: number): number {
+  const peak = Math.max(swell * 0.9, 0.02);
+  return Math.sin(
+    (Math.PI / 2) * (at < peak ? at / peak : (1 - at) / (1 - peak)),
+  );
+}
+
 /** How long a sound lasts, tails included, in seconds. */
 export function length(settings: Partial<Sound>): number {
   const s = { ...defaults, ...settings };
   const voice = s.tone > 0 ? s.attack + s.hold + s.decay : 0;
-  const click = s.click > 0 ? s.clickLength : 0;
+  const click =
+    s.click > 0 ? s.clickLength + contacts(s.clicks)[s.clicks - 1] * 1000 : 0;
   const body = ((s.notes - 1) * s.gap + Math.max(voice, click, 1)) / 1000;
   // An echo is done once it has fallen to a thousandth.
   const echoes =
@@ -149,6 +257,20 @@ function noise(ctx: BaseAudioContext) {
     noises.set(ctx, buffer);
   }
   return buffer;
+}
+
+// A quarter of the time up and the rest down, as old game consoles had it.
+const pulses = new WeakMap<BaseAudioContext, PeriodicWave>();
+function pulse(ctx: BaseAudioContext) {
+  let wave = pulses.get(ctx);
+  if (!wave) {
+    const real = Float32Array.from({ length: 200 }, (_, i) =>
+      i ? Math.sin((i * Math.PI) / 4) / i : 0,
+    );
+    wave = ctx.createPeriodicWave(real, new Float32Array(200));
+    pulses.set(ctx, wave);
+  }
+  return wave;
 }
 
 const rooms = new WeakMap<
@@ -252,12 +374,21 @@ export function schedule(
       envelope.gain.setValueAtTime(0, start);
       envelope.gain.linearRampToValueAtTime(s.tone * 0.5, peak);
       envelope.gain.setValueAtTime(s.tone * 0.5, fall);
-      envelope.gain.exponentialRampToValueAtTime(SILENT, end);
+      if (s.wave === "pulse" && s.material === "none") {
+        // Those had sixteen levels, and went down them in even steps.
+        const steps = Math.min(15, Math.ceil((end - fall) * 240));
+        for (let step = 1; step <= steps; step++)
+          envelope.gain.setValueAtTime(
+            s.tone * 0.5 * (1 - step / steps),
+            fall + ((end - fall) * step) / steps,
+          );
+      } else envelope.gain.exponentialRampToValueAtTime(SILENT, end);
       envelope.connect(mix);
 
-      const voice = (type: OscillatorType, times: number) => {
+      const voice = (type: Sound["wave"], times: number) => {
         const osc = ctx.createOscillator();
-        osc.type = type;
+        if (type === "pulse") osc.setPeriodicWave(pulse(ctx));
+        else osc.type = type;
         osc.frequency.setValueAtTime(
           hz(pitch * times * semitones(s.bend)),
           start,
@@ -271,8 +402,31 @@ export function schedule(
         return osc;
       };
 
-      const tones = [voice(s.wave, 1)];
-      if (s.width > 0) tones.push(voice(s.wave, semitones(s.width / 100)));
+      for (const { times, beside, level, lasts } of ringing(s, pitch)) {
+        const ring = ctx.createGain();
+        const loud = s.tone * 0.5 * level;
+        ring.gain.setValueAtTime(0, start);
+        ring.gain.linearRampToValueAtTime(loud, peak);
+        ring.gain.setValueAtTime(loud, fall);
+        ring.gain.exponentialRampToValueAtTime(
+          loud * SILENT * 2,
+          fall + (end - fall) * lasts,
+        );
+        // Silent, not just quiet, for as long as the lowest still rings.
+        ring.gain.setValueAtTime(0, fall + (end - fall) * lasts);
+        ring.connect(mix);
+        if (beside)
+          [times, beside].forEach((at, second) => {
+            const share = ctx.createGain();
+            share.gain.value = second ? 1 - PAIR : PAIR;
+            voice("sine", at).connect(share).connect(ring);
+          });
+        else voice("sine", times).connect(ring);
+      }
+
+      const tones = s.material === "none" ? [voice(s.wave, 1)] : [];
+      if (s.width > 0 && tones.length)
+        tones.push(voice(s.wave, semitones(s.width / 100)));
       for (const osc of tones) {
         const level = ctx.createGain();
         level.gain.value = 1 / tones.length;
@@ -283,7 +437,7 @@ export function schedule(
         level.gain.value = s.depth;
         voice("sine", 0.5).connect(level).connect(envelope);
       }
-      if (s.metal > 0) {
+      if (s.metal > 0 && tones.length) {
         const amount = ctx.createGain();
         amount.gain.setValueAtTime(s.metal * pitch, start);
         amount.gain.exponentialRampToValueAtTime(1, end);
@@ -292,23 +446,48 @@ export function schedule(
       }
     }
 
-    if (s.click > 0) {
-      const stop = start + sec(Math.max(s.clickLength, 1));
-      const source = ctx.createBufferSource();
-      source.buffer = noise(ctx);
-      const colour = ctx.createBiquadFilter();
-      colour.type = "bandpass";
-      colour.frequency.value = hz(s.clickTone * shift);
-      colour.Q.value = 1;
-      const level = ctx.createGain();
-      // A lower band of noise holds less energy, so it's raised to match.
-      const even = Math.min(Math.sqrt(8000 / s.clickTone), 5);
-      level.gain.setValueAtTime(s.click * even, start);
-      level.gain.exponentialRampToValueAtTime(SILENT, stop);
-      source.connect(colour).connect(level).connect(mix);
-      source.start(start, Math.random() * 0.5);
-      source.stop(stop);
-    }
+    if (s.click > 0)
+      contacts(s.clicks).forEach((later, n) => {
+        const from = start + later;
+        const stop = from + sec(Math.max(s.clickLength, 1));
+        // What it lands on is duller than what touched first.
+        const tone = s.clickTone * shift * (n % 2 ? 0.8 : 1);
+        const source = ctx.createBufferSource();
+        source.buffer = noise(ctx);
+        const colour = ctx.createBiquadFilter();
+        colour.type = "bandpass";
+        colour.frequency.value = hz(tone);
+        // What moves through air whistles a little, in a narrower band.
+        colour.Q.value = s.swell > 0 ? 3 : 1;
+        const level = ctx.createGain();
+        // A lower band of noise holds less energy, so it's raised to match.
+        const even = Math.min(Math.sqrt(8000 / s.clickTone), 5);
+        // So does a narrower one.
+        const loud =
+          s.click * even * 0.6 ** n * (s.swell > 0 ? Math.sqrt(3) : 1);
+        if (s.swell > 0) {
+          // Air gets louder and higher the faster something moves through it.
+          const speeds = Array.from({ length: 65 }, (_, i) =>
+            passing(s.swell, i / 64),
+          );
+          level.gain.setValueCurveAtTime(
+            speeds.map((speed) => loud * speed ** 2),
+            from,
+            stop - from,
+          );
+          colour.frequency.setValueCurveAtTime(
+            speeds.map((speed) => hz(tone * (0.3 + 0.7 * speed))),
+            from,
+            stop - from,
+          );
+        } else {
+          level.gain.setValueAtTime(loud, from);
+          level.gain.exponentialRampToValueAtTime(SILENT, stop);
+        }
+        source.connect(colour).connect(level).connect(mix);
+        source.start(from, Math.random() * 0.5);
+        source.stop(stop);
+      });
   }
   return out;
 }

@@ -14,7 +14,7 @@ export function ChoiceRow({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex h-9 items-center justify-between rounded-full bg-control pr-1 pl-3.5 text-xs inner-ring pointer-coarse:h-11">
+    <div className="flex h-9 items-center justify-between gap-2 rounded-full bg-control pr-1 pl-3.5 text-xs inner-ring pointer-coarse:h-11">
       <span aria-hidden className="text-foreground">
         {control.label}
       </span>
@@ -24,7 +24,7 @@ export function ChoiceRow({
         value={value}
         onChange={onChange}
         bare
-        className={control.options.length > 4 ? "w-62" : "w-52"}
+        className="w-52"
       />
     </div>
   );
