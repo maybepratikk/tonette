@@ -16,43 +16,46 @@
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 20.9 or later and [pnpm](https://pnpm.io) 11.
+You need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a licence key for the [icons](#icons).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-The site is at [localhost:3000](http://localhost:3000). It needs no environment variables and no other services.
+The site is at [localhost:3000](http://localhost:3000). Once it's installed, it needs no environment variables and no other services.
 
 ## Scripts
 
-| Script               | What it does                                         |
-| -------------------- | ---------------------------------------------------- |
-| `pnpm dev`           | Starts the development server                        |
-| `pnpm build`         | Builds the site for production                       |
-| `pnpm start`         | Serves that build                                    |
-| `pnpm typecheck`     | Checks the types                                     |
-| `pnpm lint`          | Runs ESLint                                          |
-| `pnpm format`        | Formats every file with Prettier                     |
-| `pnpm format:check`  | Says what isn't formatted, and changes nothing       |
-| `pnpm build:package` | Builds the npm package in `dist`                     |
-| `pnpm icons:install` | Switches to Central Icons, which needs a licence key |
+| Script               | What it does                                   |
+| -------------------- | ---------------------------------------------- |
+| `pnpm dev`           | Starts the development server                  |
+| `pnpm build`         | Builds the site for production                 |
+| `pnpm start`         | Serves that build                              |
+| `pnpm typecheck`     | Checks the types                               |
+| `pnpm lint`          | Runs ESLint                                    |
+| `pnpm format`        | Formats every file with Prettier               |
+| `pnpm format:check`  | Says what isn't formatted, and changes nothing |
+| `pnpm build:package` | Builds the npm package in `dist`               |
 
 Before you push, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm build`.
 
 ## Icons
 
-Every icon comes through `src/components/icons.ts`. For now that file exports plain placeholders, so the project runs without a licence.
+Every icon on the site is from [Central Icons](https://centralicons.com), and comes through `src/components/icons.ts`. To use another one, add its name to that list.
 
-The real icons are [Central Icons](https://centralicons.com). Their package checks for a key as it installs:
+The package checks for a licence key as it installs, on every machine, including the one that builds the site:
 
 ```bash
-export CENTRAL_LICENSE_KEY=your_license_key
-pnpm icons:install
+read -rs CENTRAL_LICENSE_KEY; export CENTRAL_LICENSE_KEY
+pnpm install
 ```
 
-This adds the package, points `icons.ts` at it and deletes the placeholders. From then on, every machine that installs the project needs the key too, including the one that builds the site. Keep it out of the repository.
+Paste the key after the first line. It isn't shown, and doesn't end up in your shell's history. Keep it out of the repository.
+
+Central Icons are drawn through a mask, so a `fill` does nothing. For one that fills, like the heart and the stars, pass `mode="raw"`.
+
+The panel in the npm package has icons of its own, in `toolbar/icons.tsx`, as the people who install it have no licence.
 
 ## Leaving comments
 
@@ -119,8 +122,9 @@ The site is dark, quiet and flat.
 ## Before going public
 
 - [ ] **Limit how often `/design` can be called.** It fetches other sites for anyone who asks, and has no limit yet.
-- [ ] **Install the real icons**, with the key set where the site is built.
+- [ ] **Set `CENTRAL_LICENSE_KEY`** where the site is built, or it can't install the icons.
 - [ ] **[Publish the package](#publish-the-package)**, before the site is live.
+- [ ] **Check the site's address.** On Vercel it's the project's main domain. Anywhere else, set `SITE_URL`, such as `https://example.com`, where the site is built. Search engines and shared links use it.
 - [ ] **Set `homepage`** in `package/build.mjs` once the site has an address.
 - [ ] **Try it in Safari**, on a Mac and an iPhone.
 

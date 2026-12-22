@@ -3,6 +3,7 @@ import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { DevTools } from "@/components/dev-tools";
 import { site } from "@/lib/site";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 // The variable font at its default roundness, less than half the size of the
@@ -18,8 +19,21 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: site.name,
+  metadataBase: new URL(siteUrl),
+  title: site.title,
   description: site.description,
+  applicationName: site.name,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: site.name,
+    title: site.title,
+    description: site.description,
+    locale: "en_US",
+  },
+  // The picture is opengraph-image.png, here too.
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

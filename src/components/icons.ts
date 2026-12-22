@@ -1,5 +1,5 @@
 export {
-  IconArrowDownWall,
+  IconArrowInbox,
   IconArrowRotateClockwise,
   IconArrowRotateCounterClockwise,
   IconArrowUndoUp,
@@ -32,4 +32,4 @@ export {
   IconVolumeOff,
   IconWifiFull,
   IconWifiNoSignal,
-} from "./placeholder-icons";
+} from "central-icons";

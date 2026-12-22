@@ -1,6 +1,6 @@
 "use client";
 
-import { IconArrowDownWall } from "@/components/icons";
+import { IconArrowInbox } from "@/components/icons";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { CopyButton } from "@/components/copy-button";
@@ -151,7 +151,7 @@ export function Install() {
                 onClick={() => download("sounds.ts", text(soundsFile(sounds)))}
                 className={buttonClass("quiet")}
               >
-                <IconArrowDownWall size={14} />
+                <IconArrowInbox size={14} />
                 .ts
               </button>
             </div>
@@ -214,7 +214,7 @@ export function Install() {
               }
               className={buttonClass("quiet")}
             >
-              <IconArrowDownWall size={14} />
+              <IconArrowInbox size={14} />
               .ts
             </button>
           </Row>
@@ -227,7 +227,7 @@ export function Install() {
               onClick={() => downloadWav(active, sounds[active])}
               className={buttonClass("quiet")}
             >
-              <IconArrowDownWall size={14} />
+              <IconArrowInbox size={14} />
               .wav
             </button>
           </Row>

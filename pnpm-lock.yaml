@@ -11,6 +11,9 @@ importers:
       allo-font:
         specifier: ^1.2.5
         version: 1.2.5
+      central-icons:
+        specifier: npm:@central-icons-react/round-outlined-radius-2-stroke-1.5@^1.2.119
+        version: '@central-icons-react/round-outlined-radius-2-stroke-1.5@1.2.119(react@19.3.0)'
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -136,6 +139,11 @@ packages:
   '@babel/types@7.29.20':
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
+
+  '@central-icons-react/round-outlined-radius-2-stroke-1.5@1.2.119':
+    resolution: {integrity: sha512-Jj3bGXL/nkbKTnyx4O0uQEynxlwYDNBXVfD6l3Mu48JesJumy6OcrkMy9PUrFNVgaVeTYO0SE5mpZpT9R0BvsQ==}
+    peerDependencies:
+      react: '>=16.6.0 <20'
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -2359,6 +2367,10 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
+
+  '@central-icons-react/round-outlined-radius-2-stroke-1.5@1.2.119(react@19.3.0)':
+    dependencies:
+      react: 19.3.0
 
   '@emnapi/runtime@1.11.3':
     dependencies:

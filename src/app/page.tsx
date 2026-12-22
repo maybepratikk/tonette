@@ -6,6 +6,7 @@ import { PageSounds } from "@/components/page-sounds";
 import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
 import { SoundMotion } from "@/components/sound-motion";
+import { StructuredData } from "@/components/structured-data";
 import { groups } from "@/lib/controls";
 import { mixControls } from "@/lib/set";
 import { site } from "@/lib/site";
@@ -33,10 +34,10 @@ export default function Home() {
             <div className="flex flex-col gap-1">
               <h1 className="text-title">{site.name}</h1>
               <p className="text-body text-pretty">
-                Design the sounds your interface makes. Press anything below to
-                hear it and change it, and the others move with it, so they stay
-                one set. Then install the set in your project. There are no
-                audio files: every sound is made by code as it plays.
+                Design UI sound effects for your website or app. Press anything
+                below to hear it and change it, and the others move with it, so
+                they stay one set. Then install the set in your project. There
+                are no audio files: every sound is made by code as it plays.
               </p>
             </div>
             <MatchSite />
@@ -119,6 +120,7 @@ export default function Home() {
       </main>
       <Panel />
       <PageSounds />
+      <StructuredData />
     </>
   );
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.png" alt="Tonette. Design the sounds your interface makes." width="960">
+  <img src="docs/images/hero.png" alt="Tonette. Design UI sound effects for your website or app." width="960">
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20.9 or later and [pnpm](https://pnpm.io) 11.
+You need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
 
 ```bash
 git clone https://github.com/maybepratikk/tonette.git
@@ -92,7 +92,7 @@ Your sounds are plain settings in a file of your own. The package has the code t
 Tonette is an early version, and it isn't live yet.
 
 - **The package isn't on npm yet.** It's ready, and [Publishing](docs/development.md#publish-the-package) says how. Until then, the prompt and the install commands have nothing to install.
-- **The icons are placeholders.** The real ones are [Central Icons](https://centralicons.com), which need a licence. See [Icons](docs/development.md#icons).
+- **Running the site takes a licence for its icons.** They're [Central Icons](https://centralicons.com), which check for a key as they install. The npm package doesn't need one. See [Icons](docs/development.md#icons).
 - **It isn't ready for public traffic.** [Before going public](docs/development.md#before-going-public) lists what's left.
 
 ## Built with
@@ -101,4 +101,4 @@ Tonette is an early version, and it isn't live yet.
 
 ## Licence
 
-[MIT](LICENSE). The font and the icons have licences of their own.
+[MIT](LICENSE). The fonts and the icons have licences of their own.

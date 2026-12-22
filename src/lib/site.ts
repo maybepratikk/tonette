@@ -1,7 +1,10 @@
 export const site = {
   name: "Tonette",
+  /** The browser tab and search results. The words people search for are in it. */
+  title: "Tonette: UI sound effects for websites and apps",
+  /** Under 160 characters, or search results cut it off. */
   description:
-    "Design the sounds your interface makes, hear every change as you drag, then install them in your project.",
+    "Design UI sound effects in your browser. Shape 44 sounds for buttons, switches, alerts and typing, then add them to your app. No audio files needed.",
 };
 
 /** What people install, and import the sounds from. */

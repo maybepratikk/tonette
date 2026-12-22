@@ -76,12 +76,14 @@ The first two keys use the name the project had at first, so what people saved t
 ```text
 docs/                        these guides and their pictures
 loaders/engine-source.mjs    the engine as text, JavaScript and types
-scripts/                     switches the icons to Central Icons
 package/                     what's published on npm: its entries, README and build
 toolbar/                     what listens to an app, and the panel in it
 src/
   app/
     page.tsx                 the site
+    icon.svg, favicon.ico    the logo in the tab, with apple-icon.png for phones
+    opengraph-image.png      the picture when someone shares a link
+    robots.ts, sitemap.ts    what search engines may read, and where it is
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group
@@ -109,7 +111,8 @@ src/
     prompt.ts                the prompt, and the file with someone's sounds
     install.ts               the install commands
     export.ts                the TypeScript file and the console snippet
-    site.ts                  the project's name, and the package's name and version
+    site.ts                  the name, the tab's title, the description, and the package's name and version
+    site-url.ts              the site's address
 ```
 
 ---

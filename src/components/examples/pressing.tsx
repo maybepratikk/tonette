@@ -190,6 +190,8 @@ export function Likes() {
       className={buttonClass("quiet")}
     >
       <IconHeart
+        // Drawn as plain shapes, which can be filled.
+        mode="raw"
         size={16}
         className={cn(
           "transition-[fill,scale] duration-200 ease-out",
@@ -222,6 +224,7 @@ export function Ratings() {
             className="sr-only"
           />
           <IconStar
+            mode="raw"
             size={22}
             className={cn(
               "transition-[fill,color] duration-150 ease-out",

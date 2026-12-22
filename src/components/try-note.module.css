@@ -1,7 +1,8 @@
 /* A handwritten note under the closed panel.
 
-   Every stroke is one dash: 0 long to begin with, and as long as the stroke
-   once it's written. It leaves the way it reads: the words fade from the first
+   The strokes are the pen's way over the ink, in a mask that shows it. Every
+   stroke is one dash: 0 long to begin with, and as long as the stroke once
+   it's written. It leaves the way it reads: the words fade from the first
    on, and then the arrow's dash shrinks towards its head, so it runs on into
    the button. As these are transitions, that also works from halfway.
    Reduced motion, in globals.css, has them all done at once. */
@@ -42,6 +43,6 @@
     transition:
       stroke-dasharray 150ms var(--ease-drawer) var(--leave),
       stroke-dashoffset 150ms var(--ease-drawer) var(--leave),
-      opacity 40ms linear calc(var(--leave) + 110ms);
+      opacity 40ms linear calc(var(--leave) + 60ms);
   }
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/button";
 import { CopyButton } from "@/components/copy-button";
 import { HistoryKeys } from "@/components/history";
-import { IconArrowDownWall, IconSettingsSliderHor } from "@/components/icons";
+import { IconArrowInbox, IconSettingsSliderHor } from "@/components/icons";
 import { useMorph } from "@/components/morph";
 import { MuteButton } from "@/components/mute-button";
 import { PanelHead } from "@/components/panel-head";
@@ -124,7 +124,7 @@ export function Panel() {
               onClick={() => downloadWav(active, sounds[active])}
               className={buttonClass("quiet", "h-9")}
             >
-              <IconArrowDownWall size={14} />
+              <IconArrowInbox size={14} />
               WAV
             </button>
           </div>
