@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import {
-  IconChevronDownSmall,
-  IconChevronLeftSmall,
+  IconChevronDownMedium,
+  IconChevronLeftMedium,
   IconSquareCursor,
 } from "@/components/icons";
 import { Segmented } from "@/components/segmented";
@@ -257,7 +257,7 @@ export function useSelection({
           cn("h-9", picking && "bg-fill hover:bg-fill"),
         )}
       >
-        <IconSquareCursor size={16} />
+        <IconSquareCursor size={18} />
         Select
       </button>
     ),
@@ -280,7 +280,7 @@ export function useSelection({
             "-mt-1 h-7 w-auto self-start pr-3 pl-1.5 text-xs pointer-coarse:h-9 pointer-coarse:w-auto",
           )}
         >
-          <IconChevronLeftSmall size={16} />
+          <IconChevronLeftMedium size={18} />
           All sounds
         </button>
         {scope && count > 1 && taken!.scopes.length > 1 && (
@@ -349,8 +349,8 @@ function Row({
       )}
     >
       {label}
-      <IconChevronDownSmall
-        size={16}
+      <IconChevronDownMedium
+        size={18}
         className={cn(
           "transition-[rotate] duration-200 ease-out",
           !disabled && "text-muted-foreground",
@@ -445,8 +445,8 @@ function SoundRow({
           Sound
           <span className="flex items-center gap-1.5 text-muted-foreground">
             {adjusted ? `${name}, adjusted` : name}
-            <IconChevronDownSmall
-              size={16}
+            <IconChevronDownMedium
+              size={18}
               className={cn(
                 "transition-[rotate] ease-out",
                 instant ? "duration-0" : "duration-180",

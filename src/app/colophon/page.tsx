@@ -61,12 +61,12 @@ export default function Colophon() {
         <div className="flex flex-col gap-1">
           <h2 className="text-title">The sounds</h2>
           <p className="text-body text-pretty">
-            Wood, glass, metal and plastic ring the way real things were
+            Wood, glass, metal, steel and plastic ring the way real things were
             measured to, thanks to this work.
           </p>
         </div>
         <dl className="flex flex-col gap-2 text-body">
-          <Entry label="Bars and glass">
+          <Entry label="Bars, glass and steel">
             <To href="https://csound.com/manual/misc/modalfreq/">
               Modal frequency ratios
             </To>{" "}

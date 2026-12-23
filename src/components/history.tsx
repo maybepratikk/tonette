@@ -39,7 +39,7 @@ export function History() {
             )}
           >
             <IconArrowUndoUp
-              size={16}
+              size={18}
               className={name === "Redo" ? "-scale-x-100" : undefined}
             />
           </button>

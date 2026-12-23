@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import {
-  IconCheckmark1Small,
+  IconCheckmark2Medium,
   IconCircleInfo,
   IconCircleX,
   IconExclamationTriangle,
@@ -60,7 +60,7 @@ export function Success() {
               swapped={state !== "paying"}
               to={
                 <>
-                  <IconCheckmark1Small size={14} />
+                  <IconCheckmark2Medium size={18} />
                   Paid
                 </>
               }
@@ -88,7 +88,7 @@ export function Failure() {
           {state === "trying" && "Backing up…"}
           {state === "failed" && (
             <>
-              <IconCircleX size={14} className="text-foreground" />
+              <IconCircleX size={18} className="text-foreground" />
               Couldn’t reach the server
             </>
           )}
@@ -129,7 +129,7 @@ export function Warning() {
         <Line name={String(full)}>
           {full ? (
             <>
-              <IconExclamationTriangle size={14} className="text-foreground" />
+              <IconExclamationTriangle size={18} className="text-foreground" />
               Almost full. New files may not fit.
             </>
           ) : (
@@ -165,7 +165,7 @@ export function Information() {
           !shown && "invisible -translate-y-1 opacity-0",
         )}
       >
-        <IconCircleInfo size={16} className="text-muted-foreground" />
+        <IconCircleInfo size={18} className="text-muted-foreground" />
         You’re on the latest version
       </p>
       <button
@@ -213,7 +213,7 @@ export function Achievement() {
       <Line name={String(done)}>
         {done ? (
           <>
-            <IconTrophy size={14} className="text-foreground" />
+            <IconTrophy size={18} className="text-foreground" />
             Your first full week
           </>
         ) : (

@@ -416,7 +416,7 @@ export function Marble() {
         onClick={toggle}
         className={buttonClass("quiet", "absolute top-4 right-4")}
       >
-        {running ? <IconPause size={14} /> : <IconPlay size={14} />}
+        {running ? <IconPause size={18} /> : <IconPlay size={18} />}
         {running ? "Stop" : "Start"}
       </button>
     </div>

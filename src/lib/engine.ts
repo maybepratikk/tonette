@@ -7,7 +7,7 @@ export interface Sound {
   /** Shape of the tone's wave. */
   wave: "sine" | "triangle" | "square" | "sawtooth" | "pulse";
   /** Something struck, which rings in its own way instead of as a wave. */
-  material: "none" | "wood" | "glass" | "metal" | "plastic";
+  material: "none" | "wood" | "glass" | "metal" | "steel" | "plastic";
   /** What strikes it, from a fingertip (0) to something hard (1). */
   strike: number;
   /** Loudness of the tone, 0 to 1. */
@@ -126,8 +126,9 @@ const semitones = (n: number) => 2 ** (n / 12);
 // How struck things ring: the pitches they ring at, as multiples of the
 // lowest, and how loud each is when struck with something hard. A third number
 // is the pitch beside it, for what isn't perfectly round: the two beat.
-// Ratios for a wooden bar, a wine glass and a plate are the ones in Csound's
-// manual. The metal is a C4 handbell, measured by Cha, Buschert and King.
+// Ratios for a wooden bar, a wine glass, a solid sphere and a plate are the
+// ones in Csound's manual. The metal is a C4 handbell, measured by Cha,
+// Buschert and King.
 const MATERIALS: Record<
   Exclude<Sound["material"], "none">,
   [times: number, level: number, beside?: number][]
@@ -153,6 +154,19 @@ const MATERIALS: Record<
     [4.74, 0.4],
     [5.09, 0.35],
     [6.05, 0.3, 6.0718],
+  ],
+  // Solid all through: many pitches close together and none in charge, so it
+  // clacks where a bell sings.
+  steel: [
+    [1, 0.7, 1.0265],
+    [1.4225, 0.8, 1.4479],
+    [1.4662, 0.5, 1.4995],
+    [1.7892, 1, 1.8769],
+    [1.9646, 0.7, 1.9787],
+    [2.1453, 0.9, 2.1562],
+    [2.2534, 0.5, 2.3332],
+    [2.4926, 0.8, 2.5662],
+    [2.7141, 0.6, 2.771],
   ],
   plastic: [
     [1, 1],

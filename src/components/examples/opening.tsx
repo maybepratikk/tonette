@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
-import { IconChevronDownSmall } from "@/components/icons";
+import { IconChevronDownMedium } from "@/components/icons";
 import { down } from "@/lib/sounds";
 import { trigger } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -53,8 +53,8 @@ export function Menus() {
         className={buttonClass("quiet")}
       >
         Options
-        <IconChevronDownSmall
-          size={16}
+        <IconChevronDownMedium
+          size={18}
           className={cn(
             "-mr-1 transition-transform duration-150 ease-out",
             open && "rotate-180",
@@ -109,8 +109,8 @@ export function Accordion() {
               className="flex w-full items-center justify-between py-3 text-left text-sm text-foreground"
             >
               {question}
-              <IconChevronDownSmall
-                size={16}
+              <IconChevronDownMedium
+                size={18}
                 className={cn(
                   "text-muted-foreground transition-[rotate] duration-250 ease-out",
                   shown && "rotate-180",

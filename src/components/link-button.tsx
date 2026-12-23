@@ -28,7 +28,7 @@ export function LinkButton({
           : "text-foreground",
       )}
     >
-      <Icon size={14} />
+      <Icon size={16} />
     </button>
   );
 }

@@ -126,6 +126,7 @@ export const groups: Group[] = [
           { value: "wood", label: "Wood" },
           { value: "glass", label: "Glass" },
           { value: "metal", label: "Metal" },
+          { value: "steel", label: "Steel" },
           { value: "plastic", label: "Plastic" },
         ],
         when: hasTone,

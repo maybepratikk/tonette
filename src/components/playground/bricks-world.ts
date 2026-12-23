@@ -6,7 +6,6 @@ import {
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
-  PCFSoftShadowMap,
   Plane,
   Vector2,
   Vector3,
@@ -99,7 +98,6 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
   });
   stage.scene.environmentIntensity = 0.8;
   stage.renderer.shadowMap.enabled = true;
-  stage.renderer.shadowMap.type = PCFSoftShadowMap;
   const sun = new DirectionalLight(0xfff4e6, 1.7);
   sun.position.set(-7, 14, 6);
   sun.castShadow = true;

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { buttonClass } from "@/components/button";
 import {
   IconArrowUndoUp,
-  IconCheckmark1Small,
-  IconCrossSmall,
+  IconCheckmark2Medium,
+  IconCrossMedium,
   IconLock,
   IconSquareBehindSquare1,
   IconUnlocked,
@@ -70,7 +70,7 @@ export function Checklists() {
                   : "bg-fill inner-ring",
               )}
             >
-              <IconCheckmark1Small
+              <IconCheckmark2Medium
                 size={16}
                 className={cn(
                   "transition-[opacity,scale] duration-150 ease-out",
@@ -113,8 +113,8 @@ export function Passcode() {
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="flex items-center gap-3">
-        <Swap swapped={open} to={<IconUnlocked size={16} />}>
-          <IconLock size={16} />
+        <Swap swapped={open} to={<IconUnlocked size={18} />}>
+          <IconLock size={18} />
         </Swap>
         <span
           role="status"
@@ -146,7 +146,7 @@ export function Passcode() {
               }}
               className={buttonClass("icon", "h-9 w-14 disabled:invisible")}
             >
-              <IconCrossSmall size={18} />
+              <IconCrossMedium size={18} />
             </button>
           ) : (
             <button
@@ -194,12 +194,12 @@ export function Copying() {
           swapped={copied}
           to={
             <>
-              <IconCheckmark1Small size={14} />
+              <IconCheckmark2Medium size={18} />
               Copied
             </>
           }
         >
-          <IconSquareBehindSquare1 size={14} />
+          <IconSquareBehindSquare1 size={18} />
           Copy link
         </Swap>
       </button>
@@ -239,7 +239,7 @@ export function Undo() {
           onClick={() => go(count - 1)}
           className={buttonClass("quiet", "disabled:text-label")}
         >
-          <IconArrowUndoUp size={14} />
+          <IconArrowUndoUp size={18} />
           Undo
         </button>
         <button
@@ -248,7 +248,7 @@ export function Undo() {
           onClick={() => go(count + 1)}
           className={buttonClass("quiet", "disabled:text-label")}
         >
-          <IconArrowUndoUp size={14} className="-scale-x-100" />
+          <IconArrowUndoUp size={18} className="-scale-x-100" />
           Redo
         </button>
       </div>

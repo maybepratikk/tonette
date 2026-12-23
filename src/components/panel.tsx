@@ -138,7 +138,7 @@ export function Panel() {
               selected={selection.name}
               parts={selection.listed}
             >
-              <IconSettingsSliderHor size={14} className="shrink-0" />
+              <IconSettingsSliderHor size={18} className="shrink-0" />
               Edit
             </PanelHead>
 
@@ -173,8 +173,9 @@ export function Panel() {
                 "flex items-center gap-1.5 border-t p-3 pl-6.5 max-panel:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
               )}
             >
-              <p className="min-w-0 flex-1 text-xs/[1.5] text-pretty text-muted-foreground">
-                Just an example.{" "}
+              <p className="min-w-0 flex-1 text-xs/[1.5] whitespace-nowrap text-muted-foreground">
+                Just an example.
+                <br />
                 <a
                   href="#install"
                   // The sheet would cover what it goes to.
@@ -183,9 +184,8 @@ export function Panel() {
                   }}
                   className="rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out hover:decoration-foreground"
                 >
-                  Install it
-                </a>{" "}
-                for yours.
+                  Install it for yours
+                </a>
               </p>
               {selection.button}
               <button
@@ -195,7 +195,7 @@ export function Panel() {
                 onClick={() => downloadWav(called, sound)}
                 className={buttonClass("quiet", "size-9 px-0")}
               >
-                <IconArrowInbox size={16} />
+                <IconArrowInbox size={18} />
               </button>
             </div>
           </div>

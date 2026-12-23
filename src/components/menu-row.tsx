@@ -8,7 +8,10 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { IconCheckmark1Small, IconChevronDownSmall } from "@/components/icons";
+import {
+  IconCheckmark2Medium,
+  IconChevronDownMedium,
+} from "@/components/icons";
 import type { ChoiceControl } from "@/lib/controls";
 import { cn } from "@/lib/utils";
 
@@ -138,8 +141,8 @@ export function MenuRow({
           )}
         >
           {options[chosen]?.label}
-          <IconChevronDownSmall
-            size={16}
+          <IconChevronDownMedium
+            size={18}
             className={cn(
               "text-muted-foreground transition-[rotate] ease-out",
               instant ? "duration-0" : open ? "duration-180" : "duration-120",
@@ -184,8 +187,8 @@ export function MenuRow({
           >
             {option.label}
             {i === chosen && (
-              <IconCheckmark1Small
-                size={16}
+              <IconCheckmark2Medium
+                size={18}
                 className="text-muted-foreground"
               />
             )}

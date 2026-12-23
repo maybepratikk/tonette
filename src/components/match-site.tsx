@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { buttonClass } from "@/components/button";
 import { FIELD } from "@/components/examples/shared";
-import { IconArrowUndoUp, IconCheckmark1Small } from "@/components/icons";
+import { IconArrowUndoUp, IconCheckmark2Medium } from "@/components/icons";
 import type { Design } from "@/lib/design";
 import { readDesign } from "@/lib/read-design";
 import { applyMatch, preview, undo, undoesMatch, useStudio } from "@/lib/store";
@@ -122,7 +122,7 @@ export function MatchSite() {
       {done ? (
         <div className="flex h-10 items-center gap-2.5 rounded-full bg-control pr-1 pl-2.5 inner-ring transition-opacity duration-200 ease-out starting:opacity-0">
           <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[scale] duration-250 ease-out starting:scale-75">
-            <IconCheckmark1Small size={14} />
+            <IconCheckmark2Medium size={16} />
           </span>
           <p className="min-w-0 flex-1 truncate text-sm" title={match.site}>
             {/* On the smallest phones the name needs the room. */}
@@ -141,7 +141,7 @@ export function MatchSite() {
                 }}
                 className={buttonClass("icon", TOUCH)}
               >
-                <IconArrowUndoUp size={16} />
+                <IconArrowUndoUp size={18} />
               </button>
             )}
             <button

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { IconChevronDownSmall } from "@/components/icons";
+import { IconChevronDownMedium } from "@/components/icons";
 import { SoundMenu } from "@/components/sound-menu";
 import { soundGroups } from "@/lib/examples";
 import { soundNames, type SoundId } from "@/lib/sounds";
@@ -81,8 +81,8 @@ export function SoundPicker({
             aria-hidden
             className={cn(fadeClass, "shrink-0 text-muted-foreground")}
           >
-            <IconChevronDownSmall
-              size={16}
+            <IconChevronDownMedium
+              size={18}
               className={cn(
                 "transition-[rotate] ease-out",
                 instant ? "duration-0" : open ? "duration-180" : "duration-120",

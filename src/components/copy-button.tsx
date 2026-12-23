@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  IconCheckmark1Small,
+  IconCheckmark2Medium,
   IconSquareBehindSquare1,
 } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
@@ -51,13 +51,13 @@ export function CopyButton({
             "Couldn’t copy"
           ) : (
             <>
-              <IconCheckmark1Small size={14} />
+              <IconCheckmark2Medium size={18} />
               Copied
             </>
           )
         }
       >
-        <IconSquareBehindSquare1 size={14} />
+        <IconSquareBehindSquare1 size={18} />
         {label}
       </Swap>
       <span aria-live="polite" className="sr-only">

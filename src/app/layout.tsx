@@ -44,7 +44,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${allo.variable} ${geistMono.variable}`}>
+    <html
+      data-scroll-behavior="smooth"
+      lang="en"
+      className={`${allo.variable} ${geistMono.variable}`}
+    >
       <body>
         {children}
         <DevTools />

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { buttonClass } from "@/components/button";
 import {
-  IconCrossSmall,
+  IconCrossMedium,
   IconPause,
   IconPlay,
   IconVolumeFull,
@@ -266,7 +266,7 @@ function Scene({ playing }: { playing: boolean }) {
             open && "opacity-0",
           )}
         >
-          <IconVolumeFull size={14} className="text-muted-foreground" />
+          <IconVolumeFull size={18} className="text-muted-foreground" />
           {heard ? soundNames.tap : "All sounds"}
         </span>
         <div
@@ -278,11 +278,11 @@ function Scene({ playing }: { playing: boolean }) {
         >
           <div className="flex h-6 items-center justify-between pr-1 pl-2.5 text-xs">
             {soundNames.tap}
-            <IconCrossSmall size={16} className="text-muted-foreground" />
+            <IconCrossMedium size={18} className="text-muted-foreground" />
           </div>
           <div className="flex h-10 items-center gap-2.5 rounded-full bg-control px-1.5 text-muted-foreground inner-ring">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring">
-              <IconPlay size={14} />
+              <IconPlay size={18} />
             </span>
             <div className="relative h-6 min-w-0 flex-1">
               <Bars levels={levels} />
@@ -373,7 +373,7 @@ export function HowItWorks() {
             "absolute top-1.5 right-2 transition-[background-color,color,scale,opacity] group-hover/scene:opacity-100 focus-visible:opacity-100 motion-reduce:hidden pointer-coarse:top-0.5 pointer-fine:opacity-0",
           )}
         >
-          {playing ? <IconPause size={14} /> : <IconPlay size={14} />}
+          {playing ? <IconPause size={18} /> : <IconPlay size={18} />}
         </button>
       </div>
     </section>

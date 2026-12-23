@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/button";
 import { History } from "@/components/history";
 import {
   IconArrowRotateCounterClockwise,
-  IconCrossSmall,
+  IconCrossMedium,
   IconPlay,
 } from "@/components/icons";
 import { SoundPicker } from "@/components/sound-picker";
@@ -120,7 +120,7 @@ export function PanelHead({
               ),
             )}
           >
-            <IconArrowRotateCounterClockwise size={16} />
+            <IconArrowRotateCounterClockwise size={18} />
           </button>
         </span>
         <div className={cn(styles.fade, "shrink-0")}>
@@ -143,7 +143,7 @@ export function PanelHead({
           "absolute top-3 right-3 z-10 flex items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-control hover:text-foreground focus-visible:halo-inside",
         )}
       >
-        <IconCrossSmall size={18} className={styles.cross} />
+        <IconCrossMedium size={18} className={styles.cross} />
       </button>
 
       <button
@@ -165,7 +165,7 @@ export function PanelHead({
           className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring"
         >
           <IconPlay
-            size={16}
+            size={18}
             className="transition-[scale] duration-150 ease-out group-active/play:scale-85"
           />
         </span>

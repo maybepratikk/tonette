@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { IconCheckmark1Small } from "@/components/icons";
+import { IconCheckmark2Medium } from "@/components/icons";
 import { cn, inertWhen } from "@/lib/utils";
 
 // How long typed letters add up to one word, in milliseconds.
@@ -229,8 +229,8 @@ export function SoundMenu<T extends string>({
       {nameOf(choice)}
       {afterName?.(choice)}
       {choice === value && (
-        <IconCheckmark1Small
-          size={16}
+        <IconCheckmark2Medium
+          size={18}
           className="ml-auto text-muted-foreground"
         />
       )}

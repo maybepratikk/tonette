@@ -9,7 +9,14 @@ export const site = {
 
 export const author = { name: "Pratik", href: "https://maybepratik.com" };
 
-/** Under the contents, or at the end of the page where those don't show. */
+/** This site's other pages, in a group of their own under the contents. */
+export const pages = [
+  { label: "Playground", href: "/playground" },
+  { label: "Changelog", href: "/changelog" },
+  { label: "Colophon", href: "/colophon" },
+];
+
+/** Under those, or at the end of the page where there's no room. */
 export const links = [
   { label: "GitHub", href: "https://github.com/maybepratikk" },
   { label: "Twitter", href: "https://x.com/maybepratik" },

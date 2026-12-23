@@ -13,8 +13,8 @@ import { ChoiceRow } from "@/components/choice-row";
 import { Collapse } from "@/components/collapse";
 import {
   IconArrowRotateCounterClockwise,
-  IconChevronDownSmall,
-  IconCrossSmall,
+  IconChevronDownMedium,
+  IconCrossMedium,
   IconPlay,
   IconSettingsSliderHor,
 } from "@/components/icons";
@@ -67,6 +67,17 @@ const seconds = (value: number) =>
 function main(key: keyof Sound): Control {
   const control = controls.get(key)!;
   return { ...control, label: control.name ?? control.label };
+}
+
+/** Until it has a place of its own, a sound is heard where its object is. */
+function placed(control: Control): Control {
+  if (control.kind !== "slider" || control.key !== "pan") return control;
+  const { format, parse } = control.unit;
+  const unit = {
+    parse,
+    format: (v: number) => (v ? format(v) : "As it moves"),
+  };
+  return { ...control, unit };
 }
 
 function Setting({
@@ -190,7 +201,7 @@ export function PlaygroundPanel({
                       "absolute inset-y-0 right-full flex items-center gap-2 pr-[5px] font-normal text-muted-foreground",
                     )}
                   >
-                    <IconSettingsSliderHor size={14} className="shrink-0" />
+                    <IconSettingsSliderHor size={18} className="shrink-0" />
                     Edit
                   </span>
                   <span className="block truncate">{title}</span>
@@ -210,7 +221,7 @@ export function PlaygroundPanel({
                     ),
                   )}
                 >
-                  <IconArrowRotateCounterClockwise size={16} />
+                  <IconArrowRotateCounterClockwise size={18} />
                 </button>
               </span>
             </div>
@@ -225,7 +236,7 @@ export function PlaygroundPanel({
                 "absolute top-3 right-3 z-10 flex items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-control hover:text-foreground focus-visible:halo-inside",
               )}
             >
-              <IconCrossSmall size={18} className={styles.cross} />
+              <IconCrossMedium size={18} className={styles.cross} />
             </button>
             <button
               type="button"
@@ -239,7 +250,7 @@ export function PlaygroundPanel({
             >
               <span className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring">
                 <IconPlay
-                  size={16}
+                  size={18}
                   className="transition-[scale] duration-150 ease-out group-active/play:scale-85"
                 />
               </span>
@@ -289,8 +300,8 @@ export function PlaygroundPanel({
                 )}
               >
                 More
-                <IconChevronDownSmall
-                  size={16}
+                <IconChevronDownMedium
+                  size={18}
                   className={cn(
                     "-mr-1 transition-[rotate] duration-200 ease-out",
                     more && "rotate-180",
@@ -306,7 +317,7 @@ export function PlaygroundPanel({
                         .map((control) => (
                           <Setting
                             key={control.key}
-                            control={control}
+                            control={placed(control)}
                             sound={sound}
                             start={start}
                           />

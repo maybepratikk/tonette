@@ -131,7 +131,7 @@ export function Refresh() {
         className={buttonClass("icon")}
       >
         <IconArrowRotateClockwise
-          size={16}
+          size={18}
           className="transition-[rotate] duration-700 ease-out motion-reduce:transition-none"
           style={{ rotate: `${turns * 360}deg` }}
         />

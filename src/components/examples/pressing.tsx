@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import {
-  IconCheckmark1Small,
+  IconCheckmark2Medium,
   IconHeart,
-  IconMinusSmall,
-  IconPlusSmall,
+  IconMinusMedium,
+  IconPlusMedium,
   IconStar,
   IconTrashCan,
 } from "@/components/icons";
@@ -43,7 +43,7 @@ export function Buttons() {
           swapped={saved}
           to={
             <>
-              <IconCheckmark1Small size={14} />
+              <IconCheckmark2Medium size={18} />
               Saved
             </>
           }
@@ -158,7 +158,7 @@ export function Quantity() {
         onClick={() => change(count - 1)}
         className={buttonClass("icon", "disabled:text-label")}
       >
-        <IconMinusSmall size={18} />
+        <IconMinusMedium size={18} />
       </button>
       <output className="w-10 text-center text-sm text-foreground tabular-nums">
         {count}
@@ -170,7 +170,7 @@ export function Quantity() {
         onClick={() => change(count + 1)}
         className={buttonClass("icon", "disabled:text-label")}
       >
-        <IconPlusSmall size={18} />
+        <IconPlusMedium size={18} />
       </button>
     </div>
   );
@@ -192,7 +192,7 @@ export function Likes() {
       <IconHeart
         // Drawn as plain shapes, which can be filled.
         mode="raw"
-        size={16}
+        size={18}
         className={cn(
           "transition-[fill,scale] duration-200 ease-out",
           liked ? "scale-110 fill-current" : "fill-transparent",
@@ -291,7 +291,7 @@ export function Hold() {
       />
       <span className="relative">
         <Swap swapped={state === "done"} to="Deleted">
-          <IconTrashCan size={14} />
+          <IconTrashCan size={18} />
           Hold to delete
         </Swap>
       </span>

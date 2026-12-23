@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
 import { Swap } from "@/components/swap";
 import { cn } from "@/lib/utils";
-import { IconCheckmark1Small, IconSquareBehindSquare1 } from "./icons";
+import { IconCheckmark2Medium, IconSquareBehindSquare1 } from "./icons";
 
 async function copy(text: string, root: ShadowRoot) {
   try {
@@ -94,12 +94,12 @@ export function CopyPrompt({
             swapped={copied}
             to={
               <>
-                <IconCheckmark1Small size={14} />
+                <IconCheckmark2Medium size={18} />
                 Copied
               </>
             }
           >
-            <IconSquareBehindSquare1 size={14} />
+            <IconSquareBehindSquare1 size={18} />
             Copy prompt
           </Swap>
           <span aria-live="polite" className="sr-only">

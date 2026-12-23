@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Collapse } from "@/components/collapse";
-import { Links } from "@/components/links";
+import { Links, Pages } from "@/components/links";
 import { exampleGroups } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +11,7 @@ interface Item {
   title: string;
 }
 
-const sections: (Item & { items: readonly Item[]; href?: string })[] = [
+const sections: (Item & { items: readonly Item[] })[] = [
   { id: "introduction", title: "Introduction", items: [] },
   ...exampleGroups.map(({ id, title, examples }) => ({
     id,
@@ -21,19 +20,15 @@ const sections: (Item & { items: readonly Item[]; href?: string })[] = [
   })),
   { id: "motion", title: "Sound and motion", items: [] },
   { id: "check", title: "Sound checker", items: [] },
-  { id: "playground", title: "Playground", items: [], href: "/playground" },
   { id: "how", title: "How it works", items: [] },
   { id: "install", title: "Install", items: [] },
   { id: "reference", title: "Reference", items: [] },
 ];
 
-// Where you can be: an example, or a section without any. The playground is a
-// page of its own.
-const places = sections
-  .filter(({ href }) => !href)
-  .flatMap(({ id, items }) =>
-    items.length ? items.map((item) => item.id) : id,
-  );
+// Where you can be: an example, or a section without any.
+const places = sections.flatMap(({ id, items }) =>
+  items.length ? items.map((item) => item.id) : id,
+);
 
 // A link's height inside a section, in pixels: the marker moves by it.
 const ROW = 24;
@@ -41,7 +36,8 @@ const ROW = 24;
 /**
  * The contents, left of the column on wide screens. Every section is always
  * there, and the one you're in opens to its examples, so it never outgrows
- * the window. The links come under them where there's room.
+ * the window. The other pages come under them where there's room, and where
+ * there's more, the links too.
  */
 export function SectionNav() {
   const [current, setCurrent] = useState(places[0]);
@@ -97,24 +93,13 @@ export function SectionNav() {
   };
 
   return (
-    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-632px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-724px),96px)]">
+    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-686px),96px)] taller:[--top:clamp(16px,calc(100dvh-766px),96px)]">
       <nav
         aria-label="Contents"
         className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
       >
         <ul>
-          {sections.map(({ id, title, items, href }) => {
-            if (href)
-              return (
-                <li key={id}>
-                  <Link
-                    href={href}
-                    className="flex h-6.5 items-center text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground"
-                  >
-                    {title}
-                  </Link>
-                </li>
-              );
+          {sections.map(({ id, title, items }) => {
             const at = items.findIndex((item) => item.id === current);
             const here = at >= 0 || id === current;
             return (
@@ -169,7 +154,8 @@ export function SectionNav() {
           })}
         </ul>
       </nav>
-      <Links className="hidden shrink-0 flex-col px-2 pt-10 pb-4 tall:flex" />
+      <Pages className="hidden shrink-0 flex-col px-2 pt-7 tall:flex" />
+      <Links className="hidden shrink-0 flex-col px-2 pt-7 taller:flex" />
     </div>
   );
 }

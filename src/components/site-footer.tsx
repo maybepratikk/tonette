@@ -1,12 +1,12 @@
-import Link from "next/link";
-import { linkClass, Links } from "@/components/links";
+import { linkClass, Links, Pages } from "@/components/links";
 import { author, supportUrl } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 /** The end of every page: who made this, and the pages about it. */
 export function SiteFooter({
   linksAbove = false,
 }: {
-  /** The links are under the contents already, where those have the room. */
+  /** They're under the contents already, where there's room for them. */
   linksAbove?: boolean;
 }) {
   return (
@@ -23,36 +23,18 @@ export function SiteFooter({
         </a>
       </p>
       <div className="flex flex-wrap gap-x-5">
-        <Links className={linksAbove ? "gap-x-5 tall:hidden" : "gap-x-5"} />
-        <ul className="flex gap-x-5">
-          <li>
-            <Link href="/playground" className={linkClass}>
-              Playground
-            </Link>
-          </li>
-          <li>
-            <Link href="/changelog" className={linkClass}>
-              Changelog
-            </Link>
-          </li>
-          <li>
-            <Link href="/colophon" className={linkClass}>
-              Colophon
-            </Link>
-          </li>
-          {supportUrl && (
-            <li>
-              <a
-                href={supportUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={linkClass}
-              >
-                Support
-              </a>
-            </li>
-          )}
-        </ul>
+        <Pages className={cn("gap-x-5", linksAbove && "tall:hidden")} />
+        <Links className={cn("gap-x-5", linksAbove && "taller:hidden")} />
+        {supportUrl && (
+          <a
+            href={supportUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={linkClass}
+          >
+            Support
+          </a>
+        )}
       </div>
     </footer>
   );

@@ -168,7 +168,7 @@ export function Checker() {
                       "w-8 px-0 pointer-coarse:w-10",
                     )}
                   >
-                    <IconPlay size={14} />
+                    <IconPlay size={18} />
                   </button>
                   <div className="min-w-0 flex-1 text-[13px]/[1.5]">
                     <h3>{title}</h3>

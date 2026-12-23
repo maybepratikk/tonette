@@ -171,7 +171,7 @@ export function Playground() {
                         chosen ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
-                      <IconSettingsSliderHor size={14} />
+                      <IconSettingsSliderHor size={18} />
                       {voice.name}
                     </button>
                   );

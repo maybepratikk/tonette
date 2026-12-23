@@ -122,31 +122,32 @@ Short units: `st` is semitones, 12 to an octave. `ct` is cents, 100 to a semiton
 
 What the sound is made of.
 
-| Setting     | Key        | Range                                             | Default | What it does                                                                      |
-| ----------- | ---------- | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| Tone level  | `tone`     | 0% to 100%                                        | 100%    | How loud the pitched part is. At zero only the click is left.                     |
-| Material    | `material` | `none`, `wood`, `glass`, `metal`, `plastic`       | `none`  | Something struck, which rings at several pitches that fade one by one.            |
-| Strike      | `strike`   | 0% to 100%                                        | 70%     | Soft like a fingertip, or hard like a stick, which is brighter.                   |
-| Wave        | `wave`     | `sine`, `triangle`, `square`, `sawtooth`, `pulse` | `sine`  | Sine is round, triangle brighter, square hollow, saw buzzy. Pulse is an old game. |
-| Pitch       | `pitch`    | 60 Hz to 4.00 kHz                                 | 440 Hz  | How high or low it sits. Small controls suit higher sounds.                       |
-| Depth       | `depth`    | 0% to 100%                                        | 0%      | Weight from an octave below, so it feels heavier.                                 |
-| Width       | `width`    | 0 ct to 60 ct                                     | 0 ct    | A second voice slightly out of tune, for a thicker sound.                         |
-| Metal       | `metal`    | 0.0 to 10.0                                       | 0.0     | Bends the wave with a second one: an edge at first, then clang.                   |
-| Metal ratio | `ratio`    | × 0.5 to × 8.0                                    | × 2.0   | How far apart the two waves are. Whole numbers are musical.                       |
-| Vary        | `vary`     | ± 0 ct to ± 400 ct                                | ± 0 ct  | A small random pitch change, so repeats don't sound mechanical.                   |
+| Setting     | Key        | Range                                                | Default | What it does                                                                      |
+| ----------- | ---------- | ---------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| Tone level  | `tone`     | 0% to 100%                                           | 100%    | How loud the pitched part is. At zero only the click is left.                     |
+| Material    | `material` | `none`, `wood`, `glass`, `metal`, `steel`, `plastic` | `none`  | Something struck, which rings at several pitches that fade one by one.            |
+| Strike      | `strike`   | 0% to 100%                                           | 70%     | Soft like a fingertip, or hard like a stick, which is brighter.                   |
+| Wave        | `wave`     | `sine`, `triangle`, `square`, `sawtooth`, `pulse`    | `sine`  | Sine is round, triangle brighter, square hollow, saw buzzy. Pulse is an old game. |
+| Pitch       | `pitch`    | 60 Hz to 4.00 kHz                                    | 440 Hz  | How high or low it sits. Small controls suit higher sounds.                       |
+| Depth       | `depth`    | 0% to 100%                                           | 0%      | Weight from an octave below, so it feels heavier.                                 |
+| Width       | `width`    | 0 ct to 60 ct                                        | 0 ct    | A second voice slightly out of tune, for a thicker sound.                         |
+| Metal       | `metal`    | 0.0 to 10.0                                          | 0.0     | Bends the wave with a second one: an edge at first, then clang.                   |
+| Metal ratio | `ratio`    | × 0.5 to × 8.0                                       | × 2.0   | How far apart the two waves are. Whole numbers are musical.                       |
+| Vary        | `vary`     | ± 0 ct to ± 400 ct                                   | ± 0 ct  | A small random pitch change, so repeats don't sound mechanical.                   |
 
 #### Materials
 
 A real thing that's struck doesn't ring at one pitch. It rings at several, which don't fit together like the notes of a chord, and the high ones fade first. That's most of how you can tell what it's made of:
 
-| Material  | Rings at                                                         | Where that comes from                                                                |
-| --------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `wood`    | × 1, 2.57, 4.64, 6.98, 9.72                                      | An even wooden bar, from [Csound's table](https://csound.com/manual/misc/modalfreq/) |
-| `glass`   | × 1, 2.32, 4.25, 6.63, 9.38                                      | A wine glass, from the same table                                                    |
-| `metal`   | × 1, 2.03, 3, 4.74, 5.09, 6.05, three of them in pairs that beat | A handbell, [measured](https://arxiv.org/pdf/1004.0491) by Cha, Buschert and King    |
-| `plastic` | × 1, 1.47, 2.09, 2.56                                            | A small plate, from Csound's table                                                   |
+| Material  | Rings at                                                                        | Where that comes from                                                                |
+| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `wood`    | × 1, 2.57, 4.64, 6.98, 9.72                                                     | An even wooden bar, from [Csound's table](https://csound.com/manual/misc/modalfreq/) |
+| `glass`   | × 1, 2.32, 4.25, 6.63, 9.38                                                     | A wine glass, from the same table                                                    |
+| `metal`   | × 1, 2.03, 3, 4.74, 5.09, 6.05, three of them in pairs that beat                | A handbell, [measured](https://arxiv.org/pdf/1004.0491) by Cha, Buschert and King    |
+| `steel`   | × 1, 1.42, 1.47, 1.79, 1.96, 2.15, 2.25, 2.49, 2.71, each with another close by | A solid ball, from the same table                                                    |
+| `plastic` | × 1, 1.47, 2.09, 2.56                                                           | A small plate, from Csound's table                                                   |
 
-How long it rings matters even more than the pitches: short is wood or plastic, long is glass or metal. That's still the Decay slider, so a short glass sounds like plastic. With a material on, Wave, Width and Metal do nothing and are hidden.
+How long it rings matters even more than the pitches: short is wood or plastic, long is glass or metal. Metal is hollow and sings like a bell. Steel is solid and clacks like a ball bearing. That's still the Decay slider, so a short glass sounds like plastic. With a material on, Wave, Width and Metal do nothing and are hidden.
 
 ### Click
 

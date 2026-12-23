@@ -21,7 +21,7 @@ export function MuteButton({ className }: { className?: string }) {
         className,
       )}
     >
-      <Icon size={16} />
+      <Icon size={18} />
     </button>
   );
 }

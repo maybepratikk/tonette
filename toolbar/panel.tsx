@@ -35,7 +35,7 @@ import { CopyPrompt } from "./copy-prompt";
 import { useDrag } from "./drag";
 import { inPanel } from "./changes";
 import { partOf } from "./find";
-import { IconChevronDownSmall, IconVolumeFull, IconVolumeOff } from "./icons";
+import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
 import { inCode, isDone, promptFor } from "./prompt";
 import type { Options } from "./listen";
 import { usePlaying, useSelection } from "./selection";
@@ -78,8 +78,8 @@ function OneSound({ settled }: { settled: boolean }) {
         )}
       >
         More
-        <IconChevronDownSmall
-          size={16}
+        <IconChevronDownMedium
+          size={18}
           className={cn(
             "-mr-1 transition-[rotate] duration-200 ease-out",
             more && "rotate-180",
@@ -276,9 +276,9 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 parts={selection.listed}
               >
                 {muted ? (
-                  <IconVolumeOff size={16} />
+                  <IconVolumeOff size={18} />
                 ) : (
-                  <IconVolumeFull size={16} />
+                  <IconVolumeFull size={18} />
                 )}
               </PanelHead>
             </div>
@@ -329,9 +329,9 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                   className={buttonClass("quiet", "size-9 px-0")}
                 >
                   {muted ? (
-                    <IconVolumeOff size={16} />
+                    <IconVolumeOff size={18} />
                   ) : (
-                    <IconVolumeFull size={16} />
+                    <IconVolumeFull size={18} />
                   )}
                 </button>
               </CopyPrompt>

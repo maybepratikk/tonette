@@ -128,7 +128,7 @@ export function Examples() {
                       open(sound) ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
-                    <IconSettingsSliderHor size={14} />
+                    <IconSettingsSliderHor size={18} />
                     {soundNames[sound]}
                   </button>
                 ))}

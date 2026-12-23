@@ -26,7 +26,8 @@ export function useStage(fit = 480) {
     const observer = new ResizeObserver(([{ contentRect }]) => {
       const { width, height } = contentRect;
       scale.current = Math.min(height / HEIGHT, width / fit);
-      inner.current!.style.scale = `${scale.current}`;
+      // Can come in after the scene has gone.
+      if (inner.current) inner.current.style.scale = `${scale.current}`;
     });
     observer.observe(box.current!);
     return () => observer.disconnect();

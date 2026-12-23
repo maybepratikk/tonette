@@ -11,6 +11,7 @@ Choosing a sound for something in your app takes two clicks, and the prompt that
 ### Added
 
 - `changes` on `<Sounds />` says what's different about the sounds in a few words, like `{ all: { preset: "Glass", pitch: 2 }, tap: { decay: 90 } }`. The `sounds` you have keep working as they are.
+- Steel, a new `material`: solid all through, so it clacks where metal rings like a bell.
 
 ### Improved
 
@@ -19,6 +20,7 @@ Choosing a sound for something in your app takes two clicks, and the prompt that
 - The panel goes back to all sounds when what you selected is no longer on the page. Your changes stay.
 - **Copy prompt** gives a short list that reads like a request. How to save it is in the README, which your agent has already.
 - Select works with the keyboard: Tab to something and press Enter.
+- The panel's icons are bigger and all drawn to one size.
 
 ## 0.1.0 - 2026-12-23
 

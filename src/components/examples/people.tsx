@@ -6,7 +6,7 @@ import {
   IconArrowUp,
   IconBell,
   IconCall,
-  IconCrossSmall,
+  IconCrossMedium,
   IconWifiFull,
   IconWifiNoSignal,
 } from "@/components/icons";
@@ -87,7 +87,7 @@ export function Notifications() {
                 )}
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fill inner-ring">
-                  <IconBell size={16} className="text-foreground" />
+                  <IconBell size={18} className="text-foreground" />
                 </span>
                 <p className="flex-1 text-[13px]/[1.4] text-muted-foreground">
                   <span className="block text-foreground">{title}</span>
@@ -103,7 +103,7 @@ export function Notifications() {
                   }}
                   className={buttonClass("icon", "h-7 w-7")}
                 >
-                  <IconCrossSmall size={16} />
+                  <IconCrossMedium size={18} />
                 </button>
               </div>
             </li>
@@ -198,7 +198,7 @@ export function Messages() {
           aria-label="Send"
           className={buttonClass("primary", "h-9 w-9 px-0 pointer-coarse:w-10")}
         >
-          <IconArrowUp size={16} />
+          <IconArrowUp size={18} />
         </button>
       </form>
     </div>
@@ -258,7 +258,7 @@ export function Calls() {
               }}
               className={buttonClass("primary")}
             >
-              <IconCall size={14} />
+              <IconCall size={18} />
               Answer
             </button>
           </>

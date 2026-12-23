@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/button";
 import {
-  IconCheckmark1Small,
-  IconChevronLeftSmall,
-  IconChevronRightSmall,
+  IconCheckmark2Medium,
+  IconChevronLeftMedium,
+  IconChevronRightMedium,
   IconDotGrid2x3,
-  IconPlusSmall,
+  IconPlusMedium,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
 import { down } from "@/lib/sounds";
@@ -99,7 +99,7 @@ export function Reorder() {
               }}
               className="flex size-8 cursor-grab touch-none items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground active:cursor-grabbing"
             >
-              <IconDotGrid2x3 size={16} />
+              <IconDotGrid2x3 size={18} />
             </button>
           </li>
         );
@@ -150,7 +150,7 @@ export function Carousel() {
             "w-8 px-0 disabled:text-label pointer-coarse:w-10",
           )}
         >
-          <IconChevronLeftSmall size={18} />
+          <IconChevronLeftMedium size={18} />
         </button>
         <span className="text-xs text-muted-foreground tabular-nums">
           {at + 1} of {TIPS.length}
@@ -165,7 +165,7 @@ export function Carousel() {
             "w-8 px-0 disabled:text-label pointer-coarse:w-10",
           )}
         >
-          <IconChevronRightSmall size={18} />
+          <IconChevronRightMedium size={18} />
         </button>
       </div>
     </div>
@@ -207,12 +207,12 @@ export function Bag() {
                 swapped={added}
                 to={
                   <>
-                    <IconCheckmark1Small size={14} />
+                    <IconCheckmark2Medium size={18} />
                     Added
                   </>
                 }
               >
-                <IconPlusSmall size={14} />
+                <IconPlusMedium size={18} />
                 Add
               </Swap>
             </button>
