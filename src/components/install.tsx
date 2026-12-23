@@ -15,7 +15,7 @@ const METHODS = [
 type Method = (typeof METHODS)[number]["value"];
 
 const command = `npm install ${packageName}`;
-const prompt = `Install ${packageName} and set it up in my app: ${command}`;
+const prompt = `Install ${packageName}, set it up in my app and give each moment its own sound, as its README says: ${command}`;
 /** What goes in the app's file, and the lines there that show where. */
 const LINES = [
   { code: `import { Sounds } from "${packageName}";`, isNew: true },

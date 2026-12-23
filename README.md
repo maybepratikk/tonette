@@ -52,7 +52,7 @@ Add `<Sounds />` once, to the file that wraps every page. Start your app and pre
 Give your coding agent this line, in your project, if you'd rather it do the install:
 
 ```text
-Install tonette and set it up in my app: npm install tonette
+Install tonette, set it up in my app and give each moment its own sound, as its README says: npm install tonette
 ```
 
 On localhost, open the button at the bottom right to change a sound: pick a preset, or move a slider while you listen. Press **Copy prompt** in the panel and paste the result to your agent. Your sounds are now in your code.
@@ -76,6 +76,17 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 - **It's early.** See [what has been tested](#project-status).
 
 ## What's new
+
+**0.1.3 · 24 December 2026**
+
+- **Your agent knows which sound goes where.** The package now says it for all 44: copied, saved, failed, deleted and the rest. Already installed? Give your agent this line:
+
+  ```text
+  Update tonette to the latest version, then go through my whole app and give each moment its own sound, as its README says under Where each sound goes.
+  ```
+
+- **Select shows what your code plays.** Pick a button that ends in Success or Failure and [change either one](docs/toolbar.md#sounds-your-code-plays), everywhere or just there.
+- **The panel lists only what your app uses.** Select something new, [say what it does](docs/toolbar.md#something-new-in-your-app), and it gets that sound in the set you're using.
 
 **0.1.2 · 23 December 2026**
 

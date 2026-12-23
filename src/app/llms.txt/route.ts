@@ -39,6 +39,8 @@ import { play } from "${packageName}";
 play("success");
 \`\`\`
 
+The package's guide says which of the 44 sounds goes with which moment, under "Where each sound goes": copied, saved, failed, deleted and the rest. Give each its own, and leave ordinary buttons as they are.
+
 An element can have another sound, or none:
 
 \`\`\`tsx

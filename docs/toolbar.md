@@ -53,6 +53,8 @@ export default function RootLayout({
 
 Press something in your app and the panel shows the sound it made, ready to change.
 
+The list at the top of the panel has the sounds your app uses, with how many things on the page have each. It fills up as you visit other pages, and remembers them. **More sounds** has all 44.
+
 ## Move it
 
 It starts at the bottom right. Drag the closed button anywhere, or the open panel by its header. It stays where you leave it, also after a reload, and opens towards the middle of the window. If the window gets smaller, it moves over to stay on screen.
@@ -105,6 +107,12 @@ What you change here is only for what you selected, so nothing else moves with i
 "All" is every one of that component, like Tile, also those that appear later. For switches, checkboxes and other things that sound alike everywhere, it's all of those. Where it can't tell, it goes by how things look.
 
 It works on things that make no sound yet, too, like a `div` with a click handler.
+
+### Something new in your app
+
+A new button plays Tap, like any other. Select it and the panel asks **What does it do?** Say that it copies, saves, deletes, likes or opens something, and it gets the sound for that, in the set you're using: with Wood, it's a wooden one. **Adjust** has its sliders.
+
+You hear it on the press right away. For something that can fail, like copying or saving, **Copy prompt** asks your agent to play it once it has worked, and Failure if it hasn't. This needs version 0.1.3 or later.
 
 ### Sounds your code plays
 
@@ -228,6 +236,7 @@ The sounds stay, and the panel goes. It's loaded behind a check of `process.env.
 - **Select** knows your components from what React says during development. Where it can't tell, it goes by attributes, then by how things look alike, so check the outlines before you change anything.
 - The panel links a sound to the press that led to it. When two presses could have, it doesn't guess, so press the button again by itself. `data-plays` settles it.
 - An element you picked with **Just this one** is found again by its page and its text. If either changes, pick it again.
+- The list of sounds can't know what's on a page you haven't opened, or a failure that hasn't happened, unless `data-plays` says so. A sound that hasn't been seen for ten days of work goes from it.
 - A dialog that takes a while to open may play Tap first.
 - The first sound after a page loads can be a little late.
 - While a native `<dialog>` is open as a modal, the browser blocks the panel, so nothing in it can be picked. Pressing the panel closes a native popover, as any press outside it does.
