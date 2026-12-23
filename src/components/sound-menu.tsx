@@ -23,6 +23,8 @@ const EDGE = 8;
 
 export interface MenuGroup<T extends string> {
   title?: string;
+  /** Set apart, for what only leads to more. */
+  quiet?: boolean;
   items: readonly T[];
 }
 
@@ -81,7 +83,8 @@ export function SoundMenu<T extends string>({
 
   const show = (next: boolean, keyboard: boolean) => {
     setInstant(keyboard);
-    if (next) setAt(value);
+    // Nothing may be chosen yet.
+    if (next) setAt(order.includes(value) ? value : order[0]);
     else {
       onPoint?.(null);
       onClose?.();
@@ -210,7 +213,7 @@ export function SoundMenu<T extends string>({
     e.preventDefault();
   };
 
-  const option = (choice: T) => (
+  const option = (choice: T, quiet = false) => (
     <div
       key={choice}
       id={optionId(choice)}
@@ -223,6 +226,7 @@ export function SoundMenu<T extends string>({
       onClick={() => choose(choice, false)}
       className={cn(
         "flex h-8 cursor-pointer items-center gap-2 rounded-full pr-2 pl-3 text-[13px] text-foreground select-none pointer-coarse:h-10",
+        quiet && "text-muted-foreground",
         choice === at && "bg-fill",
       )}
     >
@@ -263,7 +267,7 @@ export function SoundMenu<T extends string>({
           !over && "max-h-[min(22rem,calc(100cqh-4.5rem))]",
         )}
       >
-        {groups.map(({ title, items }, i) =>
+        {groups.map(({ title, items, quiet }, i) =>
           title ? (
             <div key={title} role="group" aria-label={title} className="mt-2">
               <div
@@ -272,11 +276,11 @@ export function SoundMenu<T extends string>({
               >
                 {title}
               </div>
-              {items.map(option)}
+              {items.map((choice) => option(choice))}
             </div>
           ) : (
-            <div key={i} role="presentation">
-              {items.map(option)}
+            <div key={i} role="presentation" className={cn(quiet && "mt-1")}>
+              {items.map((choice) => option(choice, quiet))}
             </div>
           ),
         )}

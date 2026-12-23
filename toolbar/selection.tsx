@@ -8,7 +8,14 @@ import {
 import { Segmented } from "@/components/segmented";
 import { SoundMenu } from "@/components/sound-menu";
 import { soundGroups } from "@/lib/examples";
-import { hasOwn, partSound, plain, type Part, type Parts } from "@/lib/parts";
+import {
+  hasOwn,
+  isOutcome,
+  partSound,
+  plain,
+  type Part,
+  type Parts,
+} from "@/lib/parts";
 import { soundNames, type SoundId } from "@/lib/sounds";
 import {
   hearFirst,
@@ -23,11 +30,14 @@ import {
 import { cn } from "@/lib/utils";
 import {
   allOf,
+  DOES,
+  mayDo,
   partOf,
   pickedFrom,
   playsItself,
   shown,
   suiting,
+  textAlone,
   withAttribute,
   type Picked,
   type Plays,
@@ -63,7 +73,12 @@ export function usePlaying(known: Parts, given?: unknown) {
     setNames((element) => {
       const key = partOf(element, known);
       if (!key || playsItself(element)) return givenTo(element);
-      return known[key].from === null ? NONE : key;
+      const part = known[key];
+      // Its code has it by now, for when it's known to have worked.
+      const said = element.getAttribute("data-plays")?.split(/\s+/);
+      if (isOutcome(part) && said?.includes(hasOwn(part) ? key : part.from!))
+        return givenTo(element);
+      return part.from === null ? NONE : key;
     });
   }, [sounds, known, given]);
   useEffect(
@@ -270,6 +285,20 @@ export function useSelection({
   const plays = playsNow(studio);
   const unsure = !!scope && plays === null && !!taken?.heard?.unsure;
   const adjusted = part ? hasOwn(part) : plays === undefined;
+  const asks = taken && scope ? taken.asks : !!part?.where?.asks;
+  /** What someone says it does. */
+  const answer = (sound: SoundId) => {
+    const only = playing?.scopes.find(({ id }) => id === "only");
+    // Buttons that say other things do other things. The rows of a list, made
+    // in one place, all do the same.
+    const differ =
+      !!scope?.sound ||
+      (scope?.part?.where?.by !== "source" &&
+        new Set(elements.map(textAlone)).size > 1);
+    if (only && scope !== only && plays === "tap" && sound !== "tap" && differ)
+      take(only, playing!);
+    playInstead(sound);
+  };
   return {
     known,
     follow,
@@ -364,16 +393,22 @@ export function useSelection({
             />
           )}
         <SoundRow
+          does={asks}
+          onAnswer={answer}
           unsure={unsure && !taken!.heard!.tried}
           plays={plays}
           from={part ? part.from : (plays ?? active)}
           adjusted={adjusted}
-          suits={suiting(
-            taken?.word ?? part?.where?.kind,
-            active,
-            on,
-            playing ? playing.call : part?.where?.call,
-          )}
+          suits={
+            asks
+              ? mayDo(taken ? textOn(taken.element) : part!.where!.text)
+              : suiting(
+                  taken?.word ?? part?.where?.kind,
+                  active,
+                  on,
+                  playing ? playing.call : part?.where?.call,
+                )
+          }
         />
         <Row
           label="Adjust"
@@ -503,14 +538,29 @@ function Which({
 
 type Option = SoundId | "none" | "more";
 
-/** The sound it plays, and the ones to choose from. */
+/** What's on it, also when that's only an icon with a name. A box has more. */
+const textOn = (element: Element) =>
+  element.querySelector("button, a, input")
+    ? ""
+    : `${textAlone(element)} ${element.getAttribute("aria-label") ?? ""} ${element.getAttribute("title") ?? ""}`;
+
+/**
+ * The sound it plays, and the ones to choose from. For something new that's
+ * what it does, as that says which sound it is.
+ */
 function SoundRow({
+  does,
+  onAnswer,
   unsure,
   plays,
   from,
   adjusted,
   suits,
 }: {
+  /** Whether to ask what it does. */
+  does: boolean;
+  /** For an answer to that. Any other sound is simply played instead. */
+  onAnswer: (sound: SoundId) => void;
   /** Whether its code may play one that nobody has heard yet. */
   unsure: boolean;
   plays: SoundId | null | undefined;
@@ -526,10 +576,21 @@ function SoundRow({
   useEffect(() => () => clearTimeout(soon.current), []);
   const value: Option = (plays === undefined ? from : plays) ?? "none";
   const few = suits.includes(value as SoundId) || value === "none";
-  const name = value === "none" ? "Silent" : soundNames[value as SoundId];
+  const nameOf = (choice: Option) => {
+    if (choice === "none") return "Silent";
+    if (choice === "more") return "More sounds";
+    return (does && !all && DOES[choice]) || soundNames[choice];
+  };
+  // It's silent because nobody has said yet what it does.
+  const isNew = does && value === "none" && !adjusted;
+  const name = isNew
+    ? "Choose"
+    : value !== "none" && does && DOES[value as SoundId]
+      ? DOES[value as SoundId]!
+      : nameOf(value);
   return (
     <SoundMenu<Option>
-      label="Sound"
+      label={does ? "What does it do?" : "Sound"}
       value={value}
       over
       groups={
@@ -543,22 +604,22 @@ function SoundRow({
             ]
           : [
               {
-                items: [
-                  "none",
-                  ...(few ? [] : [value]),
-                  ...suits.slice(0, few ? 6 : 5),
-                  "more",
-                ],
+                items: does
+                  ? [
+                      ...(few ? [] : [value]),
+                      ...suits,
+                      ...(isNew ? [] : ["none" as const]),
+                    ]
+                  : [
+                      "none",
+                      ...(few ? [] : [value]),
+                      ...suits.slice(0, few ? 6 : 5),
+                    ],
               },
+              { items: ["more"], quiet: true },
             ]
       }
-      nameOf={(choice) =>
-        choice === "none"
-          ? "Silent"
-          : choice === "more"
-            ? "More sounds"
-            : soundNames[choice]
-      }
+      nameOf={nameOf}
       onPoint={(choice) => {
         clearTimeout(soon.current);
         // Not each one on the way to another.
@@ -579,13 +640,14 @@ function SoundRow({
           setAll(true);
           return true;
         }
-        playInstead(choice === "none" ? null : choice);
+        if (does && !all && choice in DOES) onAnswer(choice as SoundId);
+        else playInstead(choice === "none" ? null : choice);
       }}
       buttonClassName={cn(ROW, "hover:bg-control-hover")}
     >
       {({ open, instant }) => (
         <>
-          Sound
+          {does ? "What does it do?" : "Sound"}
           <span className="flex items-center gap-1.5 text-muted-foreground">
             {unsure ? "Not heard yet" : adjusted ? `${name}, adjusted` : name}
             <IconChevronDownMedium

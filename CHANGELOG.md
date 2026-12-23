@@ -4,7 +4,7 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
-## 0.1.3
+## 0.1.3 - 2026-12-24
 
 Your coding agent knows which sound goes where, and **Select** knows the sounds your code plays.
 
@@ -12,10 +12,16 @@ Your coding agent knows which sound goes where, and **Select** knows the sounds 
 
 - A guide in the README to where each sound goes: copied, saved, failed, deleted and the rest, for all 44. Your agent follows it when it sets Tonette up. Have it already? Give your agent this line: `Update tonette to the latest version, then go through my whole app and give each moment its own sound, as its README says under Where each sound goes.`
 - Select a button and the panel shows what its code plays with `play()`, like Success and Failure. Change each one everywhere, or just for that button.
+- Select something new and the panel asks **What does it do?** Say that it copies, saves or deletes, and it gets that sound in the set you're using. If it can fail, the prompt asks your agent to play it once it has worked, and Failure if it hasn't.
 - `data-plays` on an element names what its code plays, so the panel knows before you've pressed it. It makes no sound, and you don't need it: without it, the panel learns as you use your app.
+
+### Improved
+
+- The list at the top of the panel has only the sounds your app uses, with how many there are on the page. The rest are behind **More sounds**.
 
 ### Fixed
 
+- The panel's play button stays where it is while a sound plays.
 - A button with `data-sound="none"` no longer looks silent when its code plays a sound.
 
 ## 0.1.2 - 2026-12-23

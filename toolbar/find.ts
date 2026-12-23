@@ -425,7 +425,7 @@ function isAlike(element: Element, where: Where, siteIsHere: () => boolean) {
   return near > 0.7 && (classes.length > 0 || insideOf(element) === inside);
 }
 
-const everything = (tag?: string) =>
+export const everything = (tag?: string) =>
   [...document.body.querySelectorAll(tag ?? "*")].filter(
     (element) => !element.closest(OURS),
   );
@@ -614,6 +614,8 @@ export interface Picked {
   plays: Plays[];
   first: number;
   heard?: Heard;
+  /** Nothing says what it does yet, only that it's pressed. */
+  asks: boolean;
 }
 
 /** What every control with the same usual sound is, together. */
@@ -665,6 +667,45 @@ export function suiting(
   );
 }
 
+/** What something does when it's pressed, and the sound that goes with it. */
+export const DOES: Partial<Record<SoundId, string>> = {
+  tap: "Just a press",
+  copy: "Copies",
+  success: "Saves",
+  send: "Sends",
+  add: "Adds",
+  delete: "Deletes",
+  undo: "Undoes",
+  like: "Likes",
+  open: "Opens",
+};
+/** What the words on it often mean. */
+const MEANS: [SoundId, RegExp][] = [
+  ["copy", /\bcop(y|ied)\b/i],
+  ["success", /\b(save|submit|update|confirm)\b/i],
+  ["send", /\b(send|share|post|publish|invite)\b/i],
+  ["add", /\b(add|create|new)\b/i],
+  ["delete", /\b(delete|remove|trash|clear)\b/i],
+  ["undo", /\b(undo|restore|revert)\b/i],
+  ["like", /\b(like|love|fav|star)/i],
+];
+
+/** What to ask first about this one. The likely ones are at the top. */
+export function mayDo(text: string): SoundId[] {
+  const likely = MEANS.filter(([, words]) => words.test(text));
+  return [
+    ...new Set<SoundId>([
+      "tap",
+      ...likely.map(([id]) => id),
+      "copy",
+      "success",
+      "delete",
+      "like",
+      "open",
+    ]),
+  ].slice(0, 7);
+}
+
 export const cap = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -695,7 +736,15 @@ export function pickedFrom(
 
   const origin = originOf(element);
   const word = wordFor(element);
-  const where = theirs?.[1].where ?? likeIt(element, usual);
+  // Only where someone listens for what the code plays.
+  const asks =
+    !!heard &&
+    !heard.names.length &&
+    !given &&
+    !toldOf(element) &&
+    (usual === null || usual === "tap") &&
+    word !== "field";
+  const where = theirs?.[1].where ?? { ...likeIt(element, usual), asks };
   const attributed = theirs && !theirs[1].where;
   const elements = attributed
     ? () => withAttribute(theirs[0])
@@ -748,7 +797,10 @@ export function pickedFrom(
   const everyOne = scopes[0];
   const text = textAlone(element);
   const family = attributed ? allOf(likeIt(element, usual)) : alike;
-  const alone = aloneOf(element, usual, { origin, where }, family);
+  const alone = {
+    ...aloneOf(element, usual, { origin, where }, family),
+    asks,
+  };
   if (attributed) {
     alone.by = "attribute";
     alone.attribute = ["data-sound", theirs[0]];
@@ -844,10 +896,15 @@ export function pickedFrom(
   const press: Plays = {
     name: usual ? soundNames[usual] : "Press",
     scopes,
-    first: mine ? "only" : scopes[0].id,
+    // With nothing beside it to choose from, every button in the app would
+    // change with this one, and nobody could tell.
+    first:
+      mine || (asks && everyOne?.sound && shown(everyOne.elements()).length < 2)
+        ? "only"
+        : scopes[0].id,
   };
   // What's silent, or claimed by the code, isn't one of its sounds.
   const isSilent = !(mine ?? theirs)?.[1].from && (!usual || heard?.instead);
   const plays = played.length && isSilent ? played : [press, ...played];
-  return { element, origin, word, plays, first: 0, heard };
+  return { element, origin, word, plays, first: 0, heard, asks };
 }

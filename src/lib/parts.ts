@@ -39,6 +39,11 @@ export interface Where {
    * Left out, it's the one it makes by itself.
    */
   call?: string;
+  /**
+   * Whether it only made the usual sound for a press, or none, so nothing in
+   * the code said what it does.
+   */
+  asks?: boolean;
   /** What it plays without this. Null is nothing. */
   was: SoundId | null;
   /** What a page that plays its own sounds says it plays. */
@@ -85,6 +90,22 @@ export const plain = ({ label, from, before, where }: Part): Part => ({
 /** Whether it has settings of its own, and not only another sound. */
 export const hasOwn = ({ edits, detached }: Part) =>
   Object.keys({ ...edits, ...detached }).length > 0;
+
+/** The sounds for something that can also fail. */
+const CAN_FAIL: SoundId[] = [
+  "copy",
+  "success",
+  "send",
+  "delete",
+  "add",
+  "undo",
+  "accept",
+  "complete",
+];
+
+/** Whether its sound is for what comes of a press, and not for the press. */
+export const isOutcome = ({ from, where }: Part) =>
+  !!where?.asks && !!from && CAN_FAIL.includes(from);
 
 /** What a part plays. */
 export const partSound = (sounds: Sounds, part: Part): Sound => ({

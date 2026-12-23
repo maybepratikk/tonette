@@ -23,6 +23,7 @@ What it keeps, in the browser's `localStorage`:
 | `tonette-code`      | The sounds your code had last time, to tell when it changed       | On localhost           |
 | `tonette-place`     | Where you dragged the panel                                       | On localhost           |
 | `tonette-heard`     | Which buttons played which sounds, with their labels              | On localhost           |
+| `tonette-used`      | Which sounds your app uses, and when each was last seen           | On localhost           |
 | `tonette-update`    | When npm was last asked, the version it gave, and one you skipped | On localhost           |
 
 So for the people who use your app there's one entry, and only if they mute it.

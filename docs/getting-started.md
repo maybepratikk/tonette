@@ -28,10 +28,10 @@ You don't need an account, a key or this repository.
 Give it this, in your own project:
 
 ```text
-Install tonette and set it up in my app: npm install tonette
+Install tonette, set it up in my app and give each moment its own sound, as its README says: npm install tonette
 ```
 
-The package's README has what an agent needs to know. It may also connect sounds to a few places in your app, like a finished save, so look through what it changed.
+The package's README has what an agent needs to know. It also gives [moments in your app](../package/README.md#where-each-sound-goes) their own sound, like a finished save or a failed one, so look through what it changed.
 
 ### By hand
 
