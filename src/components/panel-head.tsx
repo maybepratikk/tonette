@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import type { ComponentProps, ReactNode, RefObject } from "react";
 import { buttonClass } from "@/components/button";
 import { History } from "@/components/history";
 import {
@@ -41,6 +41,7 @@ export function PanelHead({
   lead,
   selected,
   parts: listed,
+  used,
   unsure = false,
   children,
 }: {
@@ -52,6 +53,8 @@ export function PanelHead({
   selected?: string;
   /** The parts to pick from the list, by name, and what they're called. */
   parts?: Record<string, string>;
+  /** The sounds an app uses, where the list has only those. */
+  used?: ComponentProps<typeof SoundPicker>["used"];
   /** Whether its silence isn't the whole story, as its code may play one. */
   unsure?: boolean;
   children: ReactNode;
@@ -83,6 +86,7 @@ export function PanelHead({
           }}
           fadeClass={styles.fade}
           parts={listed}
+          used={used}
           inert={!open}
         >
           <span ref={name} className={cn(styles.name, "relative min-w-0")}>

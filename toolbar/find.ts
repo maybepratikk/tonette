@@ -425,7 +425,7 @@ function isAlike(element: Element, where: Where, siteIsHere: () => boolean) {
   return near > 0.7 && (classes.length > 0 || insideOf(element) === inside);
 }
 
-const everything = (tag?: string) =>
+export const everything = (tag?: string) =>
   [...document.body.querySelectorAll(tag ?? "*")].filter(
     (element) => !element.closest(OURS),
   );

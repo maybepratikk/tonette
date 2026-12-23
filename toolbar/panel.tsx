@@ -37,6 +37,7 @@ import { inPanel } from "./changes";
 import { callOf, partOf } from "./find";
 import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
+import { useInUse } from "./in-use";
 import { useNewest } from "./newest";
 import { inCode, isDone, nameInCode, promptFor } from "./prompt";
 import type { Options } from "./listen";
@@ -183,6 +184,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   );
   const selection = useSelection({ open, options, show, covers, heard });
   const { known, follow } = selection;
+  const used = useInUse(given, options, open);
   usePlaying(known, given);
 
   // The app's own `play` has what's changed for the one that was pressed.
@@ -320,6 +322,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 selected={selection.name}
                 unsure={selection.unsure}
                 parts={selection.listed}
+                used={used}
               >
                 <span className="relative">
                   {muted ? (
