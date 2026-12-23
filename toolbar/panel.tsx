@@ -36,11 +36,13 @@ import { useDrag } from "./drag";
 import { inPanel } from "./changes";
 import { partOf } from "./find";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
+import { useNewest } from "./newest";
 import { inCode, isDone, promptFor } from "./prompt";
 import type { Options } from "./listen";
 import { usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
 import { isMuted, onMuted, onPlay, setMuted } from "./sounds";
+import { Update } from "./update";
 
 /** All of the panel's CSS. The build puts it here. */
 declare const PANEL_CSS: string;
@@ -159,6 +161,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   const { shell, name, lead, moving, move } = useMorph();
   const { dragging, placed, onPointerDown, onClickCapture, onDoubleClick } =
     useDrag(shell, open);
+  const newest = useNewest();
   // How many sounds the app has played, for checking it from outside.
   const [played, setPlayed] = useState(0);
 
@@ -217,6 +220,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   // As tall as what's in it, up to the window.
   const content = useRef<HTMLDivElement>(null);
   const settings = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const view = all ? "all" : selection.rows ? "selection" : "one";
   useLayoutEffect(() => {
     const measure = () => {
@@ -228,6 +232,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     };
     const observer = new ResizeObserver(measure);
     observer.observe(settings.current!);
+    observer.observe(foot.current!);
     return () => observer.disconnect();
   }, [shell, view]);
 
@@ -275,11 +280,17 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 selected={selection.name}
                 parts={selection.listed}
               >
-                {muted ? (
-                  <IconVolumeOff size={18} />
-                ) : (
-                  <IconVolumeFull size={18} />
-                )}
+                <span className="relative">
+                  {muted ? (
+                    <IconVolumeOff size={18} />
+                  ) : (
+                    <IconVolumeFull size={18} />
+                  )}
+                  {/* The closed button's word that there's an update. */}
+                  {newest.version && (
+                    <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-2 ring-toast" />
+                  )}
+                </span>
               </PanelHead>
             </div>
 
@@ -312,7 +323,8 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
               </div>
             </div>
 
-            <div className={cn(shellStyles.fade, "border-t p-3")}>
+            <div ref={foot} className={cn(shellStyles.fade, "border-t p-3")}>
+              <Update version={newest.version} onSkip={newest.skip} />
               <CopyPrompt
                 empty={done}
                 text={() => promptFor({ given, was: starting(), now: studio })}

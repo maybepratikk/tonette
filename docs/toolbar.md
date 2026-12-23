@@ -10,6 +10,7 @@
 - [Play your own](#play-your-own)
 - [Keep your changes](#keep-your-changes)
 - [Let people mute it](#let-people-mute-it)
+- [Update it](#update-it)
 - [In production](#in-production)
 - [Known limits](#known-limits)
 
@@ -185,6 +186,18 @@ export function MuteButton() {
   );
 }
 ```
+
+## Update it
+
+When a newer version is out, the panel's button gets a small dot. Open the panel, and there's a line above **Copy prompt**:
+
+- **The version** shows what's new in it.
+- **Update** copies the command. Paste it in your project's terminal, then restart your dev server.
+- **The cross** skips that version. You hear about the next one.
+
+The command is for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`. A page isn't allowed to run commands on your computer, so it can't install it for you.
+
+It asks npm once a day, on localhost only. The people who use your app never see it. This comes with version 0.1.2.
 
 ## In production
 

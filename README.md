@@ -70,6 +70,10 @@ You need a React app, version 18 or newer. [Without React](docs/using-the-sounds
 
 ## What's new
 
+**0.1.2 · Next, not on npm yet**
+
+- **It says when it's out of date.** A small dot on the panel's button means there's a newer version. One press copies the command that installs it.
+
 **0.1.1 · 23 December 2026**
 
 - **Choosing a sound takes two clicks.** Press **Select**, click something in your app, and pick from a short list that suits it.
@@ -182,7 +186,7 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 
 ## Privacy
 
-The package sends nothing anywhere, live or on localhost. The website counts visits and what's pressed with Google Analytics, and never sends what you type or paste. [Privacy](docs/privacy.md) lists what's stored, where, and how to clear it.
+A live app sends nothing anywhere. On localhost, the panel asks npm once a day whether there's a newer version, and that's all. The website counts visits and what's pressed with Google Analytics, and never sends what you type or paste. [Privacy](docs/privacy.md) lists what's stored, where, and how to clear it.
 
 ## Get help
 

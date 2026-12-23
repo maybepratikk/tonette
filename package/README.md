@@ -240,13 +240,21 @@ It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`
 
 In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
 
+## Update
+
+```bash
+npm install tonette@latest
+```
+
+Nothing updates by itself. The panel shows a small dot when a newer version is out, and copies this command for you. It asks npm once a day, on localhost only. Restart the dev server afterwards.
+
 ## In production
 
 The sounds stay and the panel goes. It loads behind a check of `process.env.NODE_ENV`, which Next.js, Vite and other bundlers fill in, so your production build drops it.
 
 ## Browsers
 
-Recent versions of Chrome, Edge, Firefox and Safari. It has been tested in Chrome so far.
+Recent versions of Chrome, Edge, Firefox and Safari. It has been tested in Chrome, Firefox and Safari.
 
 Browsers block audio until someone presses something on the page. Until then, `play` does nothing.
 

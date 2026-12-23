@@ -100,7 +100,7 @@ async function styles() {
   css = css
     .replace(/@supports \(\(-webkit-hyphens[^{]*\{/, "@media all {")
     .replace(/@property [^{]+\{[^}]*\}/g, "");
-  css = `${css}\n${modules.text}\n:host { --font-allo: ui-sans-serif; }`;
+  css = `${css}\n${modules.text}\n:host { --font-allo: ui-sans-serif; --font-geist-mono: ui-monospace; }`;
   const sheet = postcss.parse(optimize(css).code);
   sheet.walkRules((rule) => {
     rule.selector = rule.selector.replaceAll(":root", ":host");

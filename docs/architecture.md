@@ -84,6 +84,8 @@ To add one:
 
 ## What's saved
 
+`toolbar/newest.ts` asks npm for the newest version, for the panel's notice. It's the only request the package makes to anywhere but the app's own server, and `index.js` must never have it.
+
 Everything is kept in the browser, in `localStorage`:
 
 | Key                  | What it holds                                                                           |

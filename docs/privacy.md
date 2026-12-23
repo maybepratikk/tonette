@@ -2,7 +2,7 @@
 
 [Tonette](../README.md) / Privacy
 
-What's stored, what's sent, and how to clear it. In short: the package sends nothing, and the website counts what's used but never what you type.
+What's stored, what's sent, and how to clear it. In short: a live app sends nothing, and the website counts what's used but never what you type.
 
 - [The package](#the-package)
 - [The website](#the-website)
@@ -11,21 +11,24 @@ What's stored, what's sent, and how to clear it. In short: the package sends not
 
 ## The package
 
-**It sends nothing anywhere.** There are no accounts, no analytics and no audio files to fetch, for you or for the people who use your app.
+**A live app sends nothing anywhere.** There are no accounts, no analytics and no audio files to fetch. The people who use your app only hear it.
 
 What it keeps, in the browser's `localStorage`:
 
-| Entry               | What it holds                                               | Where                  |
-| ------------------- | ----------------------------------------------------------- | ---------------------- |
-| `tonette-muted`     | That someone muted the app. It's only there while muted     | Live, and on localhost |
-| `ui-sounds`         | What you changed in the panel                               | On localhost           |
-| `ui-sounds-history` | Your last 100 steps, for undo                               | On localhost           |
-| `tonette-code`      | The sounds your code had last time, to tell when it changed | On localhost           |
-| `tonette-place`     | Where you dragged the panel                                 | On localhost           |
+| Entry               | What it holds                                                     | Where                  |
+| ------------------- | ----------------------------------------------------------------- | ---------------------- |
+| `tonette-muted`     | That someone muted the app. It's only there while muted           | Live, and on localhost |
+| `ui-sounds`         | What you changed in the panel                                     | On localhost           |
+| `ui-sounds-history` | Your last 100 steps, for undo                                     | On localhost           |
+| `tonette-code`      | The sounds your code had last time, to tell when it changed       | On localhost           |
+| `tonette-place`     | Where you dragged the panel                                       | On localhost           |
+| `tonette-update`    | When npm was last asked, the version it gave, and one you skipped | On localhost           |
 
 So for the people who use your app there's one entry, and only if they mute it.
 
-**While you build,** the panel looks up which file a component is in, so that **Copy prompt** can name it. It asks your own development server for that, and nothing else.
+**While you build,** the panel looks up which file a component is in, so that **Copy prompt** can name it. It asks your own development server for that.
+
+**Once a day,** from version 0.1.2, the panel asks npm which version of Tonette is the newest, on localhost only. npm sees your IP address and browser, as it does with any request. It isn't told which app or page you're on, and we don't see it at all. If you'd rather not, block `registry.npmjs.org` for localhost. Everything else still works.
 
 **What you copy** is a list of sound changes. It can quote a short label from your page, like the word on a button, to say which one you mean. It never has what's typed in a field. Read it before you paste it, as your agent sends what it reads to its own provider.
 

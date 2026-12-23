@@ -25,6 +25,7 @@ The latest `main`, and the latest [`tonette`](https://www.npmjs.com/package/tone
 
 ## How it's protected
 
-- The package sends nothing, has no dependencies, and shows nothing it didn't make itself. [Privacy](docs/privacy.md) lists what's stored.
+- In a live app the package sends nothing. On localhost, the panel asks npm once a day for the newest version, takes only a version number from the answer, and never installs anything itself.
+- It has no dependencies, and shows nothing it didn't make itself. [Privacy](docs/privacy.md) lists what's stored.
 - The panel isn't in a production build.
 - `/design` only connects to public addresses, only on ports 80 and 443, and reads at most 8 MB. [Matching a site](docs/matching-a-site.md#safety) has the rest.

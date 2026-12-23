@@ -5,7 +5,8 @@ import { Swap } from "@/components/swap";
 import { cn } from "@/lib/utils";
 import { IconCheckmark2Medium, IconSquareBehindSquare1 } from "./icons";
 
-async function copy(text: string, root: ShadowRoot) {
+/** Puts text on the clipboard, and says whether it could. */
+export async function copy(text: string, root: ShadowRoot) {
   try {
     await navigator.clipboard.writeText(text);
     return true;

@@ -169,6 +169,8 @@ Before you ship:
 
 ## Updating
 
+Nothing updates by itself: your app keeps the version you installed until you change it. From version 0.1.2, the panel [says when there's a newer one](toolbar.md#update-it).
+
 ```bash
 npm install tonette@latest
 ```
