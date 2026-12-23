@@ -11,7 +11,7 @@
 
 [Tonette](https://tonette.maybepratik.com) gives a React app its interface sounds. Install one package, and buttons, switches and menus have theirs. Then tune them in your own app, with a panel on localhost. The site lets you hear them all, and try the panel first.
 
-There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them add about 9 KB zipped to your app.
+There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them add about 11 KB zipped to your app.
 
 <p align="center">
   <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the line that installs it." width="960">
@@ -53,7 +53,7 @@ It needs React 18 or later. [Using the sounds](docs/using-the-sounds.md) covers 
 
 ## Make them yours
 
-Start your app and press something. The toolbar at the bottom right shows the sound it made. Open it to pick a preset, move a slider or change that one sound. **Copy prompt** then has what your coding agent needs to put your changes in your code. [The toolbar](docs/toolbar.md) has the details.
+Start your app and press something. The toolbar at the bottom right shows the sound it made. Open it to pick a preset or move a slider. With **Select** you click something in your app and choose its sound. **Copy prompt** then gives you a few lines for your coding agent, to put your changes in your code. [The toolbar](docs/toolbar.md) has the details.
 
 ## How it works
 
@@ -61,7 +61,7 @@ Start your app and press something. The toolbar at the bottom right shows the so
   <img src="docs/images/install.png" alt="Install it, with your agent or in two lines. Use your app, where what you press has a sound. Tune it there, with the toolbar on localhost." width="960">
 </p>
 
-The package has 44 sounds, the code that plays them and the toolbar. The site uses the same code, so it sounds the same there. Sounds you change are plain settings in a file of your own. There are no accounts, and your app needs nothing from this site.
+The package has 44 sounds, the code that plays them and the toolbar. The site uses the same code, so it sounds the same there. Sounds you change are a few plain words in your own code. There are no accounts, and your app needs nothing from this site.
 
 ## Run the site
 

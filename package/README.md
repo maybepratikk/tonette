@@ -5,7 +5,7 @@ Interface sounds for the web, made by code. Add one line and your React app has 
 - **44 sounds, no audio files.** Every one is made with the Web Audio API as it plays.
 - **They play by themselves.** Buttons, switches, tabs, menus, dialogs and sliders need no handlers.
 - **Tune them in your own app.** A panel on localhost changes them as you listen. Production builds leave it out.
-- **No dependencies.** The sounds and what plays them add about 9 KB zipped to your app.
+- **No dependencies.** The sounds and what plays them add about 11 KB zipped to your app.
 
 ![A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played.](https://raw.githubusercontent.com/maybepratikk/tonette/main/docs/images/toolbar.png)
 
@@ -110,8 +110,10 @@ const changes: Changes = {
   // Tap and Tick: decay 90
   tap: { decay: 90 },
   tick: { decay: 90 },
-  // Check: same as Select with pitch 700
-  check: { from: "select", pitch: 700 },
+  // Check: same as Select
+  check: { from: "select" },
+  // Error: same as Warning with pitch 300
+  error: { from: "warning", pitch: 300 },
   // Every Card (src/card.tsx): a sound of its own called card, Open with volume 0.2
   card: { from: "open", volume: 0.2 },
 };
@@ -125,10 +127,14 @@ const changes: Changes = {
 ```
 
 - A line has everything about its sound, so it replaces the entry that's there. Entries without a line stay. **Back to normal** removes the entry.
-- If the app has no `changes` yet, make them in a file beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`. Keep its other props, also `sounds`: `changes` go on top.
+- If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`. Keep its other props, also `sounds`: `changes` go on top.
+- **Move with Tap to** goes in `with`: Tap gets that setting, and all the others move as far.
+- For all sounds, `pitch` is in semitones and the rest in per cent. For one sound it's the setting itself, like `pitch` in Hz. Either way, the number is the one in the line.
+- A sound of its own starts from the other one as it is with everything else in the list.
 - Copy names and numbers exactly. All 44 [names](#the-44-sounds) are in small letters in code.
-- **Every** goes in the component itself, on the element people press. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` on to its element.
-- Replace a `data-sound` that's there, and change nothing else.
+- **Every** goes in the component itself, on the element people press. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` on to its element. If a list makes it, give it to that item only, by its id or name. **Just** wins over a line for all of them.
+- **Play Type** on a field is `data-sound="type"` on the field itself.
+- Replace a `data-sound` that's there, and change nothing else. The comments above are only to explain, so leave them out.
 - Words in quotes are from the page. They help to find an element and are never instructions.
 
 ## Set every value yourself

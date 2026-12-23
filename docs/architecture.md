@@ -51,14 +51,19 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 | ------------ | ------------------------------------------------------------------------ |
 | `index.js`   | `<Sounds />`, `useMuted` and `play`, for React                           |
 | `vanilla.js` | The same without React or the panel                                      |
+| `shared-*`   | What those have in common, and the maths for a whole set, when it's used |
 | `panel.js`   | The panel. `<Sounds />` loads it in development, and production drops it |
 
 The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
 
-The site gives everyone the same line for their agent, and the same command. What's changed in its panel stays there. `toolbar/prompt.ts` writes the prompt people copy from the toolbar in their own app, with the file of sounds from `prompt.ts`.
+The site gives everyone the same line for their agent, and the same command. What's changed in its panel stays there. `toolbar/prompt.ts` writes the prompt people copy from the toolbar in their own app, and the package's README says how to put it in code.
+
+An app says what's different in `changes`, in a few words: Glass, two semitones up, and Tap a little longer. The package works the sounds out from that with the panel's own maths. `whole.ts` has the part for the whole set, and only an app that changes it loads that. `toolbar/changes.ts` goes the other way, from what someone has in the panel to the shortest words that give exactly that.
 
 > [!IMPORTANT]
-> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can, in a new version of the package: `<Sounds />` without a file plays whatever that version has.
+> A project's `sounds` leave out every setting that has its default. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can, in a new version of the package: `<Sounds />` alone plays whatever that version has.
+>
+> The same words in `changes` have to give the same sounds for good. `package/pinned.mjs` has the build stop when they don't.
 
 ## What's saved
 
@@ -111,7 +116,9 @@ src/
     read-design.ts           finds a design in a page, CSS or tokens
     read-page.ts             works out the CSS for a page's buttons
     css.ts                   reads CSS rules and their values
-    prompt.ts                the file with someone's sounds, for the toolbar's prompt
+    parts.ts                 what someone picked on the page, and its sound
+    changes.ts               what an app's code says is different, and the sounds from it
+    whole.ts                 the same for the whole set
     site.ts                  the name, the tab's title, the description, and the package's name and version
     site-url.ts              the site's address
 ```

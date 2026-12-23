@@ -130,7 +130,7 @@ Anything you leave out uses its default. [Designing a sound](designing-a-sound.m
 
 ## Keep the sounds as they are
 
-`<Sounds />` without `sounds` plays the package's own, and a later version may improve those. What you change in [the toolbar](toolbar.md#keep-your-changes) goes in a file in your project, and stays as you made it.
+`<Sounds />` plays the package's own, and a later version with a new middle number may improve those. What you [saved from the toolbar](toolbar.md#keep-your-changes) keeps its values. To keep a sound exactly as it is, put all of its settings in `sounds`.
 
 ## Without React
 
@@ -158,7 +158,7 @@ For video, prototypes and native apps, open a sound in the panel on the site and
 
 - **The first sound needs an action.** Browsers block audio until someone clicks, taps or presses a key. Until then, `play` does nothing.
 - **It runs in the browser.** Importing the package on a server is fine, but call `play` and `animate` from events or effects.
-- **It's small.** The sounds and what plays them add about 9 KB zipped to your app, and the package has no dependencies.
+- **It's small.** The sounds and what plays them add about 11 KB zipped to your app, and the package has no dependencies.
 
 ---
 

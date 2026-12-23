@@ -209,7 +209,7 @@ export function wordFor(element: Element) {
   const kind = kindOf(element);
   const role = element.getAttribute("role") ?? "";
   if (ROLES[role]) return ROLES[role];
-  if (kind) return kind === "choice" ? "radio" : WORDS[kind];
+  if (kind) return kind === "choice" ? "option" : WORDS[kind];
   if (element.matches(FIELD)) return "field";
   return element.localName === "li" ? "list item" : "box";
 }
