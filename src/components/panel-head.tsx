@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { useRef } from "react";
 import { buttonClass } from "@/components/button";
 import { History } from "@/components/history";
 import {
@@ -13,7 +12,6 @@ import { SoundPicker } from "@/components/sound-picker";
 import { Waveform } from "@/components/waveform";
 import { length } from "@/lib/engine";
 import { same } from "@/lib/saved";
-import { animate } from "@/lib/motion";
 import { plain } from "@/lib/parts";
 import { soundNames, type SoundId } from "@/lib/sounds";
 import {
@@ -69,7 +67,6 @@ export function PanelHead({
       !same(links, start.links) ||
       !same(base, start.base)
     : changed;
-  const played = useRef<HTMLSpanElement>(null);
 
   return (
     <div className="relative z-10 flex flex-col gap-1.5 p-3">
@@ -152,21 +149,13 @@ export function PanelHead({
       <button
         type="button"
         aria-label={`Play ${all ? soundNames[active] : title}`}
-        onClick={() => {
-          preview();
-          // Only when it's pressed: a slider plays the sound again and again
-          // as it's dragged, and this would never sit still.
-          if (played.current && !silent) animate(played.current, sound);
-        }}
+        onClick={() => preview()}
         className={cn(
           styles.fade,
           "group/play relative flex h-13 items-center rounded-full bg-control pr-4 pl-2 text-muted-foreground inner-ring hover:bg-control-hover",
         )}
       >
-        <span
-          ref={played}
-          className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring"
-        >
+        <span className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring">
           <IconPlay
             size={18}
             className="transition-[scale] duration-150 ease-out group-active/play:scale-85"
