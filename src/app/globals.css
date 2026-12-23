@@ -70,6 +70,7 @@
   --color-knob: var(--knob);
   --color-border: var(--border);
   --color-panel-border: var(--panel-border);
+  --color-panel-edge: var(--panel-edge);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);

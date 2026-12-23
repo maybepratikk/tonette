@@ -26,7 +26,7 @@ export function TextPage({
             {site.name}
           </Link>
           <h1 className="text-title">{title}</h1>
-          <p className="text-body text-pretty">{about}</p>
+          <p className="text-body text-balance">{about}</p>
         </header>
         {children}
         <SiteFooter />

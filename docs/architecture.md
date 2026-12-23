@@ -116,6 +116,7 @@ src/
     examples/                the live examples, a file per group
     playground/              the playground: its scenes, panel and 3D
     not-found/               the 404 page's blocks, and how they fall
+    previews/                the colophon's pictures of sites, and how they sway
   lib/
     engine.ts                the synthesizer
     motion.ts                the movement that goes with a sound
