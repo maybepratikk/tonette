@@ -2,11 +2,12 @@ import { buttonClass } from "@/components/button";
 import { IconCupHot } from "@/components/icons";
 import { linkClass, Links, Pages } from "@/components/links";
 import { latest } from "@/lib/changelog";
+import { stars } from "@/lib/counts";
 import { author, supportUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** The end of a page: who made this, how to thank them, and the other pages. */
-export function SiteFooter({
+export async function SiteFooter({
   underContents = false,
 }: {
   /** For the home page: only the links the contents menu had no room for. */
@@ -41,7 +42,10 @@ export function SiteFooter({
             underContents && "tall:hidden",
           )}
         />
-        <Links className={cn("gap-x-5", underContents && "taller:hidden")} />
+        <Links
+          stars={await stars()}
+          className={cn("gap-x-5", underContents && "taller:hidden")}
+        />
         <a href="/llms.txt" className={linkClass}>
           llms.txt
         </a>

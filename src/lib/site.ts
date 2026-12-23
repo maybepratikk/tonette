@@ -9,6 +9,9 @@ export const site = {
 
 export const author = { name: "Pratik", href: "https://maybepratik.com" };
 
+/** Where the code is, on GitHub. */
+export const repo = "maybepratikk/tonette";
+
 /** This site's other pages, in a group of their own under the contents. */
 export const pages = [
   { label: "Playground", href: "/playground" },
@@ -20,7 +23,7 @@ export const pages = [
 export const links = [
   {
     label: "GitHub",
-    href: "https://github.com/maybepratikk/tonette",
+    href: `https://github.com/${repo}`,
     about: "the code, the guides, and where to report a problem",
   },
   {

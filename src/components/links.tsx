@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IconStar } from "@/components/icons";
 import { links, pages } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -31,14 +32,37 @@ export function Pages({
   );
 }
 
-/** Where else to find this, and who made it. */
-export function Links({ className }: { className?: string }) {
+/** Where else to find this, and who made it. GitHub has its stars beside it. */
+export function Links({
+  stars,
+  className,
+}: {
+  stars?: string;
+  className?: string;
+}) {
   return (
     <ul className={cn("flex", className)}>
       {links.map(({ label, href }) => (
         <li key={label}>
-          <a href={href} target="_blank" rel="noreferrer" className={linkClass}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(linkClass, "gap-1")}
+          >
             {label}
+            {label === "GitHub" && stars && (
+              <span className="flex items-center tabular-nums">
+                (
+                <IconStar
+                  mode="raw"
+                  size={13}
+                  className="mr-0.5 fill-current"
+                />
+                {stars}
+                <span className="sr-only"> stars</span>)
+              </span>
+            )}
           </a>
         </li>
       ))}

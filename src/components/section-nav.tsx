@@ -39,7 +39,13 @@ const ROW = 24;
  * the window. The other pages come under them where there's room, and where
  * there's more, the links too.
  */
-export function SectionNav({ version }: { version: string }) {
+export function SectionNav({
+  version,
+  stars,
+}: {
+  version: string;
+  stars?: string;
+}) {
   const [current, setCurrent] = useState(places[0]);
   // On the way to a pressed link, the sections passed don't open and close.
   const travelling = useRef(false);
@@ -163,7 +169,10 @@ export function SectionNav({ version }: { version: string }) {
         version={version}
         className="hidden shrink-0 flex-col px-2 pt-7 tall:flex"
       />
-      <Links className="hidden shrink-0 flex-col px-2 pt-7 taller:flex" />
+      <Links
+        stars={stars}
+        className="hidden shrink-0 flex-col px-2 pt-7 taller:flex"
+      />
     </div>
   );
 }

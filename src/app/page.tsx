@@ -14,6 +14,7 @@ import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
 import { latest } from "@/lib/changelog";
 import { groups } from "@/lib/controls";
+import { downloads, stars } from "@/lib/counts";
 import { mixControls } from "@/lib/set";
 import { site } from "@/lib/site";
 
@@ -30,15 +31,23 @@ function Entry({ label, about }: { label: string; about: string }) {
 // on its right. From the nav breakpoint the column sits in the middle of the
 // screen, clear of both the contents and the panel; narrower, it's centred in
 // the space the panel leaves. On phones the panel is a sheet at the bottom.
-export default function Home() {
+export default async function Home() {
+  const downloaded = await downloads();
   return (
     <>
-      <SectionNav version={latest()} />
+      <SectionNav version={latest()} stars={await stars()} />
       <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-[max(1rem,env(safe-area-inset-right))] pb-40 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[calc(368px+max(1rem,env(safe-area-inset-right)))]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
           <header id="introduction" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
-              <h1 className="text-title">{site.name}</h1>
+              <div className="flex items-baseline justify-between gap-4">
+                <h1 className="text-title">{site.name}</h1>
+                {downloaded && (
+                  <p className="text-[13px]/[1.5] text-muted-foreground tabular-nums">
+                    {downloaded} downloads
+                  </p>
+                )}
+              </div>
               <p className="text-body text-pretty">
                 Design UI sound effects for your website or app. Press anything
                 below to hear it and change it, and the others move with it, so

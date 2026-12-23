@@ -122,6 +122,15 @@ The site is dark, quiet and flat.
 
 `AGENTS.md` has the full list, with the reasons behind the parts that are easy to break.
 
+## Stars and downloads
+
+The stars beside the GitHub link and the downloads beside the headline are made with the page (`src/lib/counts.ts`), and made again on the server when someone visits after five minutes. Visitors' browsers never ask for them.
+
+- **Stars** come from GitHub, or from shields.io if GitHub says no.
+- **Downloads** are npm's, since the first version. npm adds a day once it's over, so the number moves once a day.
+
+Without an answer, the page leaves that number out.
+
 ## What's counted
 
 The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a copy on your computer and the npm package don't. Google counts visits, moves between pages, scrolling and links to other sites by itself. These are ours, sent with `track()` from `src/lib/track.ts`:
