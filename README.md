@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.png" alt="Tonette. Design UI sound effects for your website or app." width="960">
+  <img src="docs/images/hero.png" alt="Tonette in big white melted letters, with bright stickers of things you press around it: a switch, a like button, a tick box, a play button, a cursor, a Pitch slider and a badge." width="960">
 </p>
 
 <p align="center">

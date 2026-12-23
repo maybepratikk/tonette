@@ -6,7 +6,7 @@ const picture = {
   url: "/opengraph-image.png",
   width: 2400,
   height: 1260,
-  alt: "Tonette. UI sound effects for websites and apps. A row of ten sounds drawn as bars.",
+  alt: "Tonette in big white melted letters, with bright stickers of things you press around it: a switch, a like button, a tick box, a play button, a cursor, a Pitch slider and a badge.",
 };
 
 /**
