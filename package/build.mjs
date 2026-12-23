@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import ts from "typescript";
-import { pinned } from "./pinned.mjs";
+import { changed } from "./pinned.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist");
@@ -50,11 +50,11 @@ if (!read("CHANGELOG.md").includes(`## ${packageVersion}`))
   throw new Error(`CHANGELOG.md has nothing about ${packageVersion}.`);
 
 // The same few words in an app's code have to give the same sounds for good, or
-// an update would change them. `package/pinned.mjs` says how to look closer.
-const now = await pinned(root);
-if (now !== read("package/pinned.txt").trim())
+// an update would change them.
+const differences = await changed(root);
+if (differences.length)
   throw new Error(
-    `The sounds that come from an app's \`changes\` aren't what they were (${now}). See package/pinned.mjs.`,
+    `The sounds that come from an app's \`changes\` aren't what they were. See package/pinned.mjs.\n${differences.slice(0, 5).join("\n")}${differences.length > 5 ? `\nand ${differences.length - 5} more` : ""}`,
   );
 
 const result = await build({
