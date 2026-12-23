@@ -42,25 +42,43 @@ export async function stars() {
 /** The year the package came out. */
 const FIRST = 2026;
 
+export interface Downloaded {
+  /** Where the number on the page starts counting up from. */
+  from: number;
+  total: number;
+}
+
+/** How much of the total is left to count up at most: 3%. */
+const LEFT = 0.03;
+
 /**
- * How often the package was downloaded from npm in all, as in 1,204. npm adds
- * a day's downloads once that day is over, and counts 18 months at most in one
- * answer, so this asks for every year.
+ * How often the package was downloaded from npm in all, and before the last
+ * day it has counted. npm adds a day's downloads once that day is over, and
+ * counts 18 months at most in one answer, so this asks for every year.
  */
-export async function downloads() {
+export async function downloads(): Promise<Downloaded | undefined> {
   const years = new Date().getUTCFullYear() - FIRST + 1;
   const counts = await Promise.all(
     Array.from({ length: years }, (_, i) =>
-      ask<{ downloads: number }>(
-        `https://api.npmjs.org/downloads/point/${FIRST + i}-01-01:${FIRST + i}-12-31/${packageName}`,
+      ask<{ downloads: { downloads: number }[] }>(
+        `https://api.npmjs.org/downloads/range/${FIRST + i}-01-01:${FIRST + i}-12-31/${packageName}`,
       ),
     ),
   );
   let total = 0;
+  let newest = 0;
   for (const count of counts) {
     // Part of it would be a wrong number.
-    if (typeof count?.downloads !== "number") return;
-    total += count.downloads;
+    if (!Array.isArray(count?.downloads)) return;
+    for (const { downloads } of count.downloads) {
+      total += downloads;
+      if (downloads) newest = downloads;
+    }
   }
-  return total ? total.toLocaleString("en") : undefined;
+  if (!total) return;
+  // After a very busy day, starting before it would be far too low.
+  return {
+    from: total - Math.min(newest, Math.floor(total * LEFT)),
+    total,
+  };
 }

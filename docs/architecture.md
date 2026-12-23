@@ -94,6 +94,7 @@ Everything is kept in the browser, in `localStorage`:
 | `ui-sounds-history`  | The last 100 steps, for undo and redo                                                   |
 | `tonette-playground` | What was changed in the playground                                                      |
 | `tonette-muted`      | That the page is muted                                                                  |
+| `tonette-downloads`  | How far the number of downloads had counted                                             |
 
 `sessionStorage` has one more, `tonette-note`: that "Try it out" was shown, so it comes once in every session.
 

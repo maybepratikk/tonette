@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
+import { Downloads } from "@/components/downloads";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
@@ -42,11 +43,7 @@ export default async function Home() {
             <div className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-4">
                 <h1 className="text-title">{site.name}</h1>
-                {downloaded && (
-                  <p className="text-[13px]/[1.5] text-muted-foreground tabular-nums">
-                    {downloaded} downloads
-                  </p>
-                )}
+                {downloaded && <Downloads {...downloaded} />}
               </div>
               <p className="text-body text-pretty">
                 Design UI sound effects for your website or app. Press anything

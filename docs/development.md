@@ -127,7 +127,9 @@ The site is dark, quiet and flat.
 The stars beside the GitHub link and the downloads beside the headline are made with the page (`src/lib/counts.ts`), and made again on the server when someone visits after five minutes. Visitors' browsers never ask for them.
 
 - **Stars** come from GitHub, or from shields.io if GitHub says no.
-- **Downloads** are npm's, since the first version. npm adds a day once it's over, so the number moves once a day.
+- **Downloads** are npm's, since the first version. npm adds a day once it's over, so the total moves once a day.
+
+From 1,000 downloads on, the page counts the newest ones in while someone watches (`src/components/downloads.tsx`). It starts at the total before npm's last day, or 3% under it after a very busy one, and takes a step every few seconds until it's there. So the movement isn't downloads happening right then, but the number never says more than npm does. A reload carries on where it was, and people who asked for less motion get the total at once.
 
 Without an answer, the page leaves that number out.
 
