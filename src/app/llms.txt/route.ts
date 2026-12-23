@@ -78,7 +78,7 @@ Not everyone wants sounds. \`useMuted\` gives a React app a mute button, and \`s
 ## Optional
 
 - [Colophon](${page("/colophon")}): who made it, and the research behind the sounds
-${links.map(({ label, href }) => `- [${label}](${href}): who makes it`).join("\n")}
+${links.map(({ label, href, about }) => `- [${label}](${href}): ${about}`).join("\n")}
 `;
 
 export function GET() {

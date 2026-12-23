@@ -18,8 +18,16 @@ export const pages = [
 
 /** Under those, or at the end of the page where there's no room. */
 export const links = [
-  { label: "GitHub", href: "https://github.com/maybepratikk" },
-  { label: "Twitter", href: "https://x.com/maybepratik" },
+  {
+    label: "GitHub",
+    href: "https://github.com/maybepratikk/tonette",
+    about: "the code, the guides, and where to report a problem",
+  },
+  {
+    label: "Twitter",
+    href: "https://x.com/maybepratik",
+    about: "who makes it",
+  },
 ];
 
 /** Where people can support this. The footer's button goes there. */
