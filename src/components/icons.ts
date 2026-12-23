@@ -20,6 +20,7 @@ export {
   IconHeart,
   IconLock,
   IconMinusSmall,
+  IconPause,
   IconPlay,
   IconPlusSmall,
   IconSettingsSliderHor,

@@ -105,7 +105,7 @@ Run the last one in the app. After another build, package managers may keep the 
 
 You need to be signed in with `npm login`. A version that's published can't be changed, only followed by a new one. The picture in its README comes from this repository on GitHub, so it only shows once that's public.
 
-The site's prompt asks for `packageVersion` or later, so publish before you put the site live.
+The site's install section is about the version on npm. So publish first, and put what needs the new version on the site after.
 
 ## Design rules
 

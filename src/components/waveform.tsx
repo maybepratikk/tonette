@@ -9,9 +9,27 @@ const BARS = 64;
 // How long the light takes to go once the sound has, in milliseconds.
 const FADE = 300;
 
+/** How loud a sound is along the way, once it has been worked out. */
+export function useLevels(sound: Sound) {
+  const [levels, setLevels] = useState<number[]>(() => Array(BARS).fill(0));
+  useEffect(() => {
+    let current = true;
+    // Waits a moment, so a drag draws the latest sound and skips the rest.
+    const soon = setTimeout(async () => {
+      const buffer = await render(sound);
+      if (current) setLevels(peaks(buffer, BARS));
+    }, 40);
+    return () => {
+      current = false;
+      clearTimeout(soon);
+    };
+  }, [sound]);
+  return levels;
+}
+
 /** The panel's sound drawn as it will play, from a silent run through the engine. */
 export function Waveform({ sound }: { sound: Sound }) {
-  const [levels, setLevels] = useState<number[]>(() => Array(BARS).fill(0));
+  const levels = useLevels(sound);
   const lit = useRef<HTMLDivElement>(null);
   const latest = useRef(sound);
   useEffect(() => {
@@ -40,19 +58,6 @@ export function Waveform({ sound }: { sound: Sound }) {
     };
   }, []);
 
-  useEffect(() => {
-    let current = true;
-    // Waits a moment, so a drag draws the latest sound and skips the rest.
-    const soon = setTimeout(async () => {
-      const buffer = await render(sound);
-      if (current) setLevels(peaks(buffer, BARS));
-    }, 40);
-    return () => {
-      current = false;
-      clearTimeout(soon);
-    };
-  }, [sound]);
-
   return (
     <div aria-hidden className="relative h-8 min-w-0 flex-1">
       <Bars levels={levels} />
@@ -64,7 +69,7 @@ export function Waveform({ sound }: { sound: Sound }) {
 }
 
 /** The bars reshape into the next sound instead of jumping to it. */
-function Bars({ levels }: { levels: number[] }) {
+export function Bars({ levels }: { levels: number[] }) {
   return (
     <svg
       viewBox={`0 0 ${BARS * 4 - 2} 48`}

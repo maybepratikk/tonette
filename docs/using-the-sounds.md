@@ -7,22 +7,26 @@
 - [Options](#options)
 - [Move with the sound](#move-with-the-sound)
 - [Change a sound in code](#change-a-sound-in-code)
-- [Update your sounds](#update-your-sounds)
+- [Keep the sounds as they are](#keep-the-sounds-as-they-are)
 - [Without React](#without-react)
-- [Other ways to take the sounds](#other-ways-to-take-the-sounds)
+- [As a sound file](#as-a-sound-file)
 - [Good to know](#good-to-know)
 
 ## Install
 
-### With a prompt
+### With your coding agent
 
-Design your sounds on the site, press **Copy prompt** and paste it to your coding agent, in your own project. It installs `tonette`, saves your sounds, adds `<Sounds />` to your layout and checks that it works. Then it lists a few places where other sounds would fit, and waits for you to choose.
+Give it this, in your own project:
 
-It changes nothing else and doesn't commit. The prompt is plain text, so you can read it first in the Install section.
+```text
+Install tonette and set it up in my app: npm install tonette
+```
+
+The package's README has what an agent needs to know. It may also connect sounds to a few places in your app, like a finished save, so look through what it changed.
 
 ### By hand
 
-Install the package:
+Install the package with one of these:
 
 ```bash
 npm install tonette
@@ -31,18 +35,17 @@ yarn add tonette
 bun add tonette
 ```
 
-Download `sounds.ts` from the Install section and put it next to your layout. Then add one line:
+Then add one line, once, to your layout:
 
 ```tsx
 import { Sounds } from "tonette";
-import { sounds } from "./sounds";
 
-<Sounds sounds={sounds} />;
+<Sounds />;
 ```
 
-It needs React 18 or later. Buttons, switches, menus and more now [sound by themselves](toolbar.md#what-sounds-by-itself), and a [panel](toolbar.md) shows on localhost.
+In the Next.js App Router that's inside `<body>` in `app/layout`, and it needs no `"use client"`. With Vite, it's the top component.
 
-The file holds all 44 sounds, also the ones you didn't change. That way they stay as you designed them, even if a later version of the package has other ones.
+It needs React 18 or later. Buttons, switches, menus and more now [sound by themselves](toolbar.md#what-sounds-by-itself), and a [toolbar](toolbar.md) shows on localhost. That's where you make the sounds yours: what you change on the site stays there.
 
 ## Play a sound
 
@@ -125,11 +128,9 @@ play(softTap);
 
 Anything you leave out uses its default. [Designing a sound](designing-a-sound.md#every-setting) has all the settings, with their ranges and defaults.
 
-## Update your sounds
+## Keep the sounds as they are
 
-Change a sound on the site, then copy the prompt again and paste it. The agent finds the sounds you already have and replaces them. Sounds you added under names of your own stay. By hand, download `sounds.ts` again and replace the old one.
-
-You can also change them in your app, with [the panel](toolbar.md#keep-your-changes). The site doesn't know about those changes, so the last one you put in your code is the one that counts.
+`<Sounds />` without `sounds` plays the package's own, and a later version may improve those. What you change in [the toolbar](toolbar.md#keep-your-changes) goes in a file in your project, and stays as you made it.
 
 ## Without React
 
@@ -149,15 +150,9 @@ It also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and 
 
 In a React server component, read `sounds` or call `motionCss` from here as well. What comes from `tonette` itself only works in the browser.
 
-## Other ways to take the sounds
+## As a sound file
 
-You'll find these in the Install section of the site:
-
-| In the site           | What you get                                          | Good for                                              |
-| --------------------- | ----------------------------------------------------- | ----------------------------------------------------- |
-| One file              | A TypeScript file with the sounds and what plays them | Owning the code, with nothing to install              |
-| Audio                 | A WAV file of the sound you have open                 | Video, prototypes and native apps                     |
-| Try it on a live site | A snippet to paste into the browser's console         | Hearing the sounds on any website before you add them |
+For video, prototypes and native apps, open a sound in the panel on the site and press **WAV**. It has what you changed there.
 
 ## Good to know
 

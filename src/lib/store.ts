@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { managers, type Manager } from "./install";
 import { play as playSound, type PlayOptions, type Sound } from "./engine";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
@@ -60,8 +59,6 @@ interface State extends Work {
   active: SoundId;
   /** Or the part of an app it's on. In `parts` once something is changed. */
   picked?: { key: string; part: Part };
-  /** The package manager the install command is written for. */
-  manager: Manager;
 }
 
 // The name it had at first, so what people saved then still loads.
@@ -80,7 +77,6 @@ let initial: State = {
   sounds: originals,
   all: true,
   active: "tap",
-  manager: "npm",
   past: [],
   future: [],
 };
@@ -141,9 +137,6 @@ function load(): State {
       all: saved.all ?? saved.matched !== false,
       active: soundIds.includes(saved.active) ? saved.active : initial.active,
       ...loadHistory(),
-      manager: managers.includes(saved.manager)
-        ? saved.manager
-        : initial.manager,
     };
   } catch {
     // Storage is blocked or holds something unreadable: start fresh.
@@ -162,10 +155,10 @@ function set(next: Partial<State>) {
   clearTimeout(saving);
   saving = setTimeout(() => {
     try {
-      const { all, active, manager } = get();
+      const { all, active } = get();
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ ...pack(get()), all, active, manager }),
+        JSON.stringify({ ...pack(get()), all, active }),
       );
     } catch {}
     const { past, future } = get();
@@ -569,12 +562,6 @@ export function applyMatch(match: Match) {
   playAfter("success");
 }
 
-/** Whether someone has made anything here yet. */
-export function hasWork() {
-  const { sounds, past, future } = get();
-  return past.length + future.length > 0 || !same(sounds, initial.sounds);
-}
-
 /** Whether undo would take back the match the sounds have now. */
 export const undoesMatch = ({ match, past }: State) =>
   !!match && past.length > 0 && !same(past.at(-1)!.match, match);
@@ -632,10 +619,6 @@ export function playInstead(from: SoundId | null) {
     `${name} playing ${from ? soundNames[from] : "nothing"}`,
   );
   preview();
-}
-
-export function setManager(manager: Manager) {
-  set({ manager });
 }
 
 /**

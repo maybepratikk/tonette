@@ -20,6 +20,7 @@ const sections: (Item & { items: readonly Item[] })[] = [
   })),
   { id: "motion", title: "Sound and motion", items: [] },
   { id: "check", title: "Sound checker", items: [] },
+  { id: "how", title: "How it works", items: [] },
   { id: "install", title: "Install", items: [] },
   { id: "reference", title: "Reference", items: [] },
 ];
@@ -91,7 +92,7 @@ export function SectionNav() {
   };
 
   return (
-    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-580px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-672px),96px)]">
+    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-698px),96px)]">
       <nav
         aria-label="Contents"
         className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"

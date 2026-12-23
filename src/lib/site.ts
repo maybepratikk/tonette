@@ -4,7 +4,7 @@ export const site = {
   title: "Tonette: UI sound effects for websites and apps",
   /** Under 160 characters, or search results cut it off. */
   description:
-    "Design UI sound effects in your browser. Shape 44 sounds for buttons, switches, alerts and typing, then add them to your app. No audio files needed.",
+    "44 UI sound effects for buttons, switches, alerts and typing. Hear them here, install them in your React app and tune them there. No audio files needed.",
 };
 
 export const author = { name: "Pratik", href: "https://maybepratik.com" };

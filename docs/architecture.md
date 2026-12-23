@@ -15,7 +15,7 @@
 Tonette is a site and an npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
 
 <p align="center">
-  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a prompt or a file, for your project, which plays them with the package from npm." width="960">
+  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. Your project gets the same engine from the package on npm." width="960">
 </p>
 
 ## Routes
@@ -29,9 +29,9 @@ Tonette is a site and an npm package. The sounds are edited and played in the br
 
 ## The engine
 
-`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. The site and the package both use them as they are. They're also in what people copy from **Other ways to take it**: `loaders/engine-source.mjs` turns them into text and JavaScript for that when the site is built.
+`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. The site and the package both use them as they are.
 
-That puts two rules on them. They can't import anything they don't bring along, and every function they export needs its return type written out, or the build stops with an error.
+Every function they export needs its return type written out, as the package's types are made from them.
 
 ## How a set is made
 
@@ -55,21 +55,22 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
 
-`prompt.ts` writes the prompt people copy from the site, and `toolbar/prompt.ts` the one from the panel. They share the parts they have in common.
+The site gives everyone the same line for their agent, and the same command. What's changed in its panel stays there. `toolbar/prompt.ts` writes the prompt people copy from the toolbar in their own app, with the file of sounds from `prompt.ts`.
 
 > [!IMPORTANT]
-> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can: the site's prompt puts all 44 in the file, so nobody depends on them without knowing.
+> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can, in a new version of the package: `<Sounds />` without a file plays whatever that version has.
 
 ## What's saved
 
-Everything is kept in the browser's `localStorage`:
+Everything is kept in the browser, in `localStorage`:
 
-| Key                 | What it holds                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached, and your package manager |
-| `ui-sounds-history` | The last 100 steps, for undo and redo                                                                             |
-| `tonette-tried`     | That the panel has been opened, so the "Try it out" note doesn't come back                                        |
-| `tonette-muted`     | That the page is muted                                                                                            |
+| Key                 | What it holds                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached |
+| `ui-sounds-history` | The last 100 steps, for undo and redo                                                   |
+| `tonette-muted`     | That the page is muted                                                                  |
+
+`sessionStorage` has one more, `tonette-note`: that "Try it out" was shown, so it comes once in every session.
 
 The first two keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved. From before the sounds were linked, the set gets its scale and beat, and every setting someone changed on a single sound keeps its value, detached.
 
@@ -77,7 +78,6 @@ The first two keys use the name the project had at first, so what people saved t
 
 ```text
 docs/                        these guides and their pictures
-loaders/engine-source.mjs    the engine as text, JavaScript and types
 package/                     what's published on npm: its entries, README and build
 toolbar/                     what listens to an app, and the panel in it
 src/
@@ -111,9 +111,7 @@ src/
     read-design.ts           finds a design in a page, CSS or tokens
     read-page.ts             works out the CSS for a page's buttons
     css.ts                   reads CSS rules and their values
-    prompt.ts                the prompt, and the file with someone's sounds
-    install.ts               the install commands
-    export.ts                the TypeScript file and the console snippet
+    prompt.ts                the file with someone's sounds, for the toolbar's prompt
     site.ts                  the name, the tab's title, the description, and the package's name and version
     site-url.ts              the site's address
 ```

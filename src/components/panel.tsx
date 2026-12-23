@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/button";
-import { CopyButton } from "@/components/copy-button";
 import { HistoryKeys } from "@/components/history";
 import { IconArrowInbox, IconSettingsSliderHor } from "@/components/icons";
 import { useMorph } from "@/components/morph";
@@ -11,7 +10,6 @@ import { PanelHead } from "@/components/panel-head";
 import { AllSounds, OneSound } from "@/components/panel-settings";
 import { TryNote } from "@/components/try-note";
 import { downloadWav } from "@/lib/download";
-import { installPrompt } from "@/lib/prompt";
 import { soundNames } from "@/lib/sounds";
 import { onOpenEditor, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -110,15 +108,23 @@ export function Panel() {
           <div
             className={cn(
               styles.fade,
-              "flex gap-1.5 border-t p-3 max-panel:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+              "flex items-center gap-3 border-t p-3 pl-6.5 max-panel:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
             )}
           >
-            <CopyButton
-              variant="primary"
-              label="Copy prompt"
-              className="h-9 flex-1"
-              text={() => installPrompt(sounds)}
-            />
+            <p className="min-w-0 flex-1 text-xs/[1.5] text-pretty text-muted-foreground">
+              Just an example.{" "}
+              <a
+                href="#install"
+                // The sheet would cover what it goes to.
+                onClick={() => {
+                  if (!wide) setOpen(false);
+                }}
+                className="rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out hover:decoration-foreground"
+              >
+                Install it
+              </a>{" "}
+              to make your own.
+            </p>
             <button
               type="button"
               aria-label={`Download ${soundNames[active]} as a WAV file`}
