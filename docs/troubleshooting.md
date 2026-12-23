@@ -94,6 +94,10 @@ Before 0.1.4, they could also get lost with your app open in two tabs, or in a r
 
 Two projects that take turns on the same port share what's saved there. Copy the changes of one before you start the other.
 
+### Update didn't install
+
+Your terminal says why, under `tonette:`. **Copy command** has the same thing to run yourself. If **Update** only ever copies, the [helper](toolbar.md#update-it) isn't in your config, or the page isn't on `localhost`.
+
 ### Copy prompt is greyed out
 
 Your code already has everything that's in the panel, so there's nothing to copy.

@@ -86,6 +86,8 @@ To add one:
 
 `toolbar/newest.ts` asks npm for the newest version, for the panel's notice. It's the only request the package makes to anywhere but the app's own server, and `index.js` must never have it.
 
+`helper/` is what the app's dev server runs, for **Update**. `next.ts` and `vite.ts` put it there, `answer.ts` decides who may ask for what, and `install.ts` runs the package manager. `toolbar/helper.ts` is the panel's side: it finds the helper by a value both of them fill in, waits for the server to start again, and loads the page. An app that updates still runs the old helper until then, so what the two say to each other has to stay the same.
+
 Everything is kept in the browser, in `localStorage`:
 
 | Key                  | What it holds                                                                           |

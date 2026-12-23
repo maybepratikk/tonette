@@ -64,6 +64,24 @@ export default function RootLayout({
 
 It needs no `"use client"` there. With Vite, it goes in `src/App.tsx`, after everything else.
 
+Then add the update helper, one line in the config of Next.js or Vite. With it, **Update** in the panel installs a newer version by itself. It keeps everything else in the config as it is:
+
+```ts
+// next.config.ts
+import { withTonette } from "tonette/next";
+
+export default withTonette(nextConfig);
+```
+
+```ts
+// vite.config.ts
+import { tonette } from "tonette/vite";
+
+export default defineConfig({ plugins: [react(), tonette()] });
+```
+
+It only runs in development. With anything else, leave it out.
+
 Now press something. That's half of it: every button has the same tap, as nothing on it says what it does.
 
 ## Where each sound goes
@@ -336,7 +354,9 @@ For video, prototypes and native apps, open a sound in the panel on the [website
 npm install tonette@latest
 ```
 
-Nothing updates by itself. The panel shows a small dot when a newer version is out, and copies this command for you. It asks npm once a day, on localhost only. Restart the dev server afterwards.
+Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm once a day, on localhost only.
+
+With the [update helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
 
 ## In production
 

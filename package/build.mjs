@@ -226,6 +226,19 @@ function notices() {
   return `The panel, which only runs in development, has parts of these in it.\n\n${texts.join(`\n${"-".repeat(72)}\n\n`)}`;
 }
 
+// What runs in the app's dev server, so none of it is in the browser.
+const helper = await build({
+  absWorkingDir: root,
+  entryPoints: ["helper/next.ts", "helper/vite.ts"],
+  outdir: out,
+  bundle: true,
+  write: false,
+  format: "esm",
+  platform: "node",
+  target: "node20",
+  legalComments: "none",
+});
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const css = await styles();
@@ -240,7 +253,20 @@ for (const { path, text } of result.outputFiles) {
     path.endsWith("index.js") ? `"use client";\n${code}` : code,
   );
 }
+for (const { path, text } of helper.outputFiles) writeFileSync(path, text);
 writeFileSync(join(out, "index.d.ts"), types);
+writeFileSync(
+  join(out, "next.d.ts"),
+  `/** Goes around the Next.js config, so that Update in the panel installs it. */
+export declare function withTonette<T>(config: T): T;
+`,
+);
+writeFileSync(
+  join(out, "vite.d.ts"),
+  `/** For \`plugins\` in the Vite config, so that Update in the panel installs it. */
+export declare function tonette(): { name: string };
+`,
+);
 writeFileSync(join(out, "vanilla.d.ts"), vanillaTypes);
 writeFileSync(join(out, "THIRD-PARTY-LICENSES.txt"), notices());
 copyFileSync(join(root, "package/README.md"), join(out, "README.md"));
@@ -285,6 +311,8 @@ writeFileSync(
       exports: {
         ".": { types: "./index.d.ts", default: "./index.js" },
         "./vanilla": { types: "./vanilla.d.ts", default: "./vanilla.js" },
+        "./next": { types: "./next.d.ts", default: "./next.js" },
+        "./vite": { types: "./vite.d.ts", default: "./vite.js" },
         "./package.json": "./package.json",
       },
       files: ["*.js", "*.d.ts", "CHANGELOG.md", "THIRD-PARTY-LICENSES.txt"],

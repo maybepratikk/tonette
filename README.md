@@ -79,6 +79,12 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 
 **0.1.4 · 24 December 2026**
 
+- **Updating takes one press.** From here on, **Update** in the panel installs the new version and reloads your app. It takes [one line in your config](docs/toolbar.md#update-it). Give your agent this one:
+
+  ```text
+  Update tonette to the latest version, then add its update helper, as its README says.
+  ```
+
 - **Your changes no longer get lost.** They're kept when your app is open in two tabs, and when you reload right after one. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both.
 
 **0.1.3 · 24 December 2026**

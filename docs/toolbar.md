@@ -217,12 +217,31 @@ export function MuteButton() {
 When a newer version is out, the panel's button gets a small dot. Open the panel, and there's a line above **Copy prompt**:
 
 - **The version** shows what's new in it.
-- **Update** copies the command. Paste it in your project's terminal, then restart your dev server.
-- **The cross** skips that version. You hear about the next one.
+- **Update** installs it, starts your dev server again and reloads the page. The panel then says that you have it. What you changed stays, and your terminal shows the command it ran.
 
-The command is for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`. A page isn't allowed to run commands on your computer, so it can't install it for you.
+The dot goes once you've seen it.
 
-It asks npm once a day, on localhost only. The people who use your app never see it. It needs version 0.1.2 or later.
+A page isn't allowed to install anything on your computer, so this takes a helper in your dev server. It's one line, once:
+
+```ts
+// next.config.ts
+import { withTonette } from "tonette/next";
+
+export default withTonette(nextConfig);
+```
+
+```ts
+// vite.config.ts
+import { tonette } from "tonette/vite";
+
+export default defineConfig({ plugins: [react(), tonette()] });
+```
+
+It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only answers pages on your own computer, and can only install a newer version of Tonette.
+
+Without the helper, **Update** copies the command. Paste it in your project's terminal, then restart your dev server. It's for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`.
+
+It asks npm once a day, on localhost only. The people who use your app never see it. The notice needs version 0.1.2 or later, and the helper 0.1.4.
 
 ## In production
 

@@ -169,7 +169,7 @@ Before you ship:
 
 ## Updating
 
-Nothing updates by itself: your app keeps the version you installed until you change it. From version 0.1.2, the panel [says when there's a newer one](toolbar.md#update-it).
+Nothing updates by itself: your app keeps the version you installed until you change it. The panel [says when there's a newer one](toolbar.md#update-it). With its helper in your Next.js or Vite config, pressing **Update** there does it all. Otherwise, run this and restart your dev server:
 
 ```bash
 npm install tonette@latest

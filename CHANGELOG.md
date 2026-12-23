@@ -6,7 +6,15 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 ## 0.1.4 - 2026-12-24
 
-What you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of these.
+From here on, updating takes one press, and what you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of the bugs below.
+
+### Added
+
+- **Update** in the panel installs the new version, starts your dev server again and reloads the page. It takes one line in your Next.js or Vite config, once. Give your agent this one: `Update tonette to the latest version, then add its update helper, as its README says.`
+
+### Improved
+
+- The panel's word that a newer version is out is a single line, and its dot goes once you've seen it.
 
 ### Fixed
 

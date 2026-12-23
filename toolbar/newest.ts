@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { packageName, packageVersion } from "@/lib/site";
+import { after } from "@/lib/version";
 
 const KEPT = "tonette-update";
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,14 +10,14 @@ interface Kept {
   at: number;
   /** The newest version then. */
   version?: string;
-  /** The one someone would rather not hear about. */
-  skipped?: string;
+  /** The one someone has seen the notice of. */
+  seen?: string;
 }
 
 function kept(): Kept {
   try {
-    const { at, version, skipped } = JSON.parse(localStorage.getItem(KEPT)!);
-    return { at: Number(at) || 0, version, skipped };
+    const { at, version, seen } = JSON.parse(localStorage.getItem(KEPT)!);
+    return { at: Number(at) || 0, version, seen };
   } catch {
     return { at: 0 };
   }
@@ -26,15 +27,6 @@ function keep(what: Kept) {
   try {
     localStorage.setItem(KEPT, JSON.stringify(what));
   } catch {}
-}
-
-/** Whether a version comes after another. One that's still a trial doesn't. */
-export function after(version: unknown, than: string) {
-  if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version))
-    return false;
-  const other = than.split(".").map(Number);
-  const by = version.split(".").map((part, i) => Number(part) - other[i]);
-  return (by.find((part) => part !== 0) ?? 0) > 0;
 }
 
 /**
@@ -61,17 +53,22 @@ async function newest() {
   return now;
 }
 
-/** The version that's out after this one, if any, and a way to skip it. */
-export function useNewest() {
+/**
+ * The version that's out after this one, if any, and whether it's news: until
+ * someone has had the panel open with it.
+ */
+export function useNewest(open: boolean) {
   const [version, setVersion] = useState<string>();
+  const [seen, setSeen] = useState<string>();
   useEffect(() => {
     let gone = false;
     // The app goes first.
     const soon = setTimeout(async () => {
       try {
-        const { version, skipped } = await newest();
-        if (!gone && version !== skipped && after(version, packageVersion))
-          setVersion(version);
+        const { version, seen } = await newest();
+        if (gone || !after(version, packageVersion)) return;
+        setVersion(version);
+        setSeen(seen);
       } catch {
         // Offline, or not allowed. It's only a notice.
       }
@@ -81,9 +78,9 @@ export function useNewest() {
       clearTimeout(soon);
     };
   }, []);
-  const skip = () => {
-    keep({ ...kept(), skipped: version });
-    setVersion(undefined);
-  };
-  return { version, skip };
+  if (open && version !== seen) setSeen(version);
+  useEffect(() => {
+    if (open && version) keep({ ...kept(), seen: version });
+  }, [open, version]);
+  return { version, isNews: version !== seen };
 }
