@@ -15,20 +15,29 @@ const written = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-/** Text with `code` and **names** in it. */
+/** Text with `code`, **names** and [links](https://…) in it. */
 function Words({ children }: { children: string }) {
-  return children.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((words, i) => {
-    if (!(i % 2)) return words;
-    return words.startsWith("`") ? (
-      <code key={i} className="font-mono text-xs text-foreground">
-        {words.slice(1, -1)}
-      </code>
-    ) : (
-      <span key={i} className="text-foreground">
-        {words.slice(2, -2)}
-      </span>
-    );
-  });
+  return children
+    .split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/)
+    .map((words, i) => {
+      if (!(i % 2)) return words;
+      const [, name, href] = words.match(/^\[(.+)\]\((.+)\)$/) ?? [];
+      if (href)
+        return (
+          <OutsideLink key={i} href={href}>
+            {name}
+          </OutsideLink>
+        );
+      return words.startsWith("`") ? (
+        <code key={i} className="font-mono text-xs text-foreground">
+          {words.slice(1, -1)}
+        </code>
+      ) : (
+        <span key={i} className="text-foreground">
+          {words.slice(2, -2)}
+        </span>
+      );
+    });
 }
 
 export default function Changelog() {
