@@ -1,6 +1,12 @@
 import type { Given, SoundChange, WholeChange } from "@/lib/changes";
 import type { Sound } from "@/lib/engine";
-import { hasOwn, partSound, type Part, type Parts } from "@/lib/parts";
+import {
+  hasOwn,
+  isOutcome,
+  partSound,
+  type Part,
+  type Parts,
+} from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
@@ -48,7 +54,14 @@ function isInCode(key: string, part: Part, parts: Parts) {
     );
   // One of them can be a part of its own.
   const here = all.filter((element) => partOf(element, parts) === key);
-  return here.length > 0 && here.every((element) => givenTo(element) === name);
+  return (
+    here.length > 0 &&
+    here.every(
+      (element) =>
+        givenTo(element) === name ||
+        (isOutcome(part) && !!declared(element)?.includes(name)),
+    )
+  );
 }
 
 /** The parts that only play another sound, when the elements say so by now. */
@@ -193,6 +206,9 @@ function element({ where }: Part) {
     : `The${words} ${what}${attribute} (${place})`;
 }
 
+/** For what can fail, so it's never played for something that didn't work. */
+const WHEN = "once it has worked, and Failure if it hasn't";
+
 /** The lines, with the ones that say the same in one. */
 function lines({ given, was, now }: Saving) {
   const { all, sounds } = newsFor(given, was, now);
@@ -212,8 +228,8 @@ function lines({ given, was, now }: Saving) {
       part.from === null
         ? "silent"
         : hasOwn(part)
-          ? `a sound of its own called ${key}${key in sounds ? `, ${madeFrom(sounds[key]!)}` : ""}`
-          : `play ${called(part.from)}`,
+          ? `a sound of its own called ${key}${key in sounds ? `, ${madeFrom(sounds[key]!)}` : ""}${isOutcome(part) ? `, to play ${WHEN}` : ""}`
+          : `play ${called(part.from)}${isOutcome(part) ? ` ${WHEN}` : ""}`,
     );
   for (const key of named)
     if (!marks.some(([marked]) => marked === key))

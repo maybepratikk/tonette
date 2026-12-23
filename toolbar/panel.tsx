@@ -17,7 +17,7 @@ import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
 import type { Given } from "@/lib/changes";
 import type { Sound } from "@/lib/engine";
-import { plain } from "@/lib/parts";
+import { isOutcome, plain } from "@/lib/parts";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
 import {
@@ -209,6 +209,14 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
           );
         });
       if (done) forget(done);
+      // Someone said that it does this, and its code turns out to say so too.
+      const said = element && partOf(element, known);
+      if (
+        said &&
+        isOutcome(known[said]) &&
+        nameInCode(said, known[said]) === name
+      )
+        forget(said);
       return name;
     };
     setInstead((name) => {
