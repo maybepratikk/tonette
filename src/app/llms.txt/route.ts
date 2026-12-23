@@ -1,3 +1,4 @@
+import { latest } from "@/lib/changelog";
 import { links, packageName, site } from "@/lib/site";
 import { siteUrl } from "@/lib/site-url";
 
@@ -14,6 +15,7 @@ const text = `# ${site.name}
 > ${site.name} gives a website or app its interface sounds. It's an npm package with 44 UI sound effects for React, and a site to hear and design them. Every sound is made by code as it plays, with the Web Audio API, so there are no audio files.
 
 - Install it with \`npm install ${packageName}\`. It needs React 18 or later. \`${packageName}/vanilla\` works without React.
+- The newest version is ${latest()}.
 - It's free, under the MIT licence. There are no accounts, and an app that uses it needs nothing from this site.
 - Buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders play by themselves, going by their roles and states.
 - In development it brings a panel that changes the sounds while you listen. Production builds leave the panel out.
@@ -42,6 +44,12 @@ An element can have another sound, or none:
 \`\`\`tsx
 <button data-sound="delete">Delete</button>
 <button data-sound="none">Quiet</button>
+\`\`\`
+
+To change the whole set or one sound, say what's different. The panel's Copy prompt button writes this for you:
+
+\`\`\`tsx
+<Sounds changes={{ all: { preset: "Glass", pitch: 2 }, tap: { decay: 90 } }} />
 \`\`\`
 
 Not everyone wants sounds. \`useMuted\` gives a React app a mute button, and \`setMuted(true)\` does the same anywhere. The browser remembers it.

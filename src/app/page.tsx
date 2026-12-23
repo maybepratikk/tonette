@@ -12,6 +12,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
 import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
+import { latest } from "@/lib/changelog";
 import { groups } from "@/lib/controls";
 import { mixControls } from "@/lib/set";
 import { site } from "@/lib/site";
@@ -32,7 +33,7 @@ function Entry({ label, about }: { label: string; about: string }) {
 export default function Home() {
   return (
     <>
-      <SectionNav />
+      <SectionNav version={latest()} />
       <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-[max(1rem,env(safe-area-inset-right))] pb-40 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[calc(368px+max(1rem,env(safe-area-inset-right)))]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
           <header id="introduction" className="flex flex-col gap-5">

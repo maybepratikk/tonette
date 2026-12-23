@@ -103,6 +103,8 @@ Run the last one in the app. After another build, package managers may keep the 
 3. Run `pnpm build:package`. It prints the folder it made.
 4. In that folder, run `npm publish --dry-run` and read the list of files.
 5. Run `npm publish` there.
+6. Push. The site then shows the new version, which it takes from the changelog.
+7. Make a release on GitHub, tagged `v` and the version, with what the changelog says.
 
 You need to be signed in with `npm login`. A version that's published can't be changed, only followed by a new one. The picture in its README comes from this repository on GitHub, so it only shows once that's public.
 

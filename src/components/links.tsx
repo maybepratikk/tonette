@@ -5,14 +5,25 @@ import { cn } from "@/lib/utils";
 export const linkClass =
   "flex h-6.5 items-center rounded-full text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground pointer-coarse:h-10";
 
-/** The other pages of this site. */
-export function Pages({ className }: { className?: string }) {
+/** The other pages of this site, and the version that's out by the changelog. */
+export function Pages({
+  version,
+  className,
+}: {
+  version: string;
+  className?: string;
+}) {
   return (
     <ul className={cn("flex", className)}>
       {pages.map(({ label, href }) => (
         <li key={label}>
-          <Link href={href} className={linkClass}>
+          <Link href={href} className={cn(linkClass, "gap-1.5")}>
             {label}
+            {href === "/changelog" && (
+              <span className="rounded-full bg-card px-1.5 text-[11px]/[1.6] tabular-nums">
+                {version}
+              </span>
+            )}
           </Link>
         </li>
       ))}

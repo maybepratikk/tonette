@@ -36,3 +36,6 @@ export function releases(): Release[] {
       };
     });
 }
+
+/** The version that's out. */
+export const latest = () => releases()[0].version;

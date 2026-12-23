@@ -1,6 +1,7 @@
 import { buttonClass } from "@/components/button";
 import { IconCupHot } from "@/components/icons";
 import { linkClass, Links, Pages } from "@/components/links";
+import { latest } from "@/lib/changelog";
 import { author, supportUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export function SiteFooter({
       >
         {/* On a phone they're two even rows. */}
         <Pages
+          version={latest()}
           className={cn(
             "gap-x-5 max-sm:w-full",
             underContents && "tall:hidden",
