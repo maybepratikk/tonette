@@ -151,37 +151,41 @@ export { get as read, subscribe as onChange };
 
 let saving: ReturnType<typeof setTimeout> | undefined;
 let savedPast: Step[] | undefined;
+function save() {
+  clearTimeout(saving);
+  saving = undefined;
+  try {
+    const { all, active } = get();
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...pack(get()), all, active }),
+    );
+  } catch {}
+  const { past, future } = get();
+  if (past === savedPast) return;
+  savedPast = past;
+  try {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify({
+        past: past.map(packStep),
+        future: future.map(packStep),
+      }),
+    );
+  } catch {
+    // No room for it all: rather none than one that no longer fits.
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch {}
+  }
+}
+
 function set(next: Partial<State>) {
   state = { ...get(), ...next };
   listeners.forEach((listener) => listener());
   // Dragging a slider changes the state many times a second.
   clearTimeout(saving);
-  saving = setTimeout(() => {
-    try {
-      const { all, active } = get();
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...pack(get()), all, active }),
-      );
-    } catch {}
-    const { past, future } = get();
-    if (past === savedPast) return;
-    savedPast = past;
-    try {
-      localStorage.setItem(
-        HISTORY_KEY,
-        JSON.stringify({
-          past: past.map(packStep),
-          future: future.map(packStep),
-        }),
-      );
-    } catch {
-      // No room for it all: rather none than one that no longer fits.
-      try {
-        localStorage.removeItem(HISTORY_KEY);
-      } catch {}
-    }
-  }, 200);
+  saving = setTimeout(save, 200);
 }
 
 function subscribe(listener: () => void) {
@@ -247,6 +251,37 @@ const sameSet = (a: Work, b: Work) =>
     [a.base, a.mix, a.links, a.detached, a.match, a.parts],
     [b.base, b.mix, b.links, b.detached, b.match, b.parts],
   );
+
+/**
+ * Takes over what another tab has saved. Anything done here saves all of it
+ * again, so this tab would put its older work back over that.
+ */
+function takeOver({ key, newValue }: StorageEvent) {
+  // Not read yet, or about to be saved from here.
+  if (!state || !newValue || saving !== undefined) return;
+  if (key === STORAGE_KEY)
+    try {
+      const work = workOf(unpack(JSON.parse(newValue)));
+      if (sameSet(work, state) && same(work.edits, state.edits)) return;
+      state = { ...state, ...work, ...derive(work) };
+    } catch {
+      return;
+    }
+  else if (key === HISTORY_KEY) {
+    state = { ...state, ...loadHistory() };
+    savedPast = state.past;
+  } else return;
+  stream = null;
+  listeners.forEach((listener) => listener());
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", takeOver);
+  // Reloaded or closed right after a change.
+  window.addEventListener("pagehide", () => {
+    if (saving !== undefined) save();
+  });
+}
 
 /** Where a drag began, if this is still the same one. */
 const startOf = (control: string | undefined) =>
