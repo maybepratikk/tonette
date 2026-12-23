@@ -7,9 +7,10 @@ import { people, type Preview, previews } from "./index";
 import { ProfileCard } from "./profile-card";
 import { isStill, lean, moveHand, stillAt } from "./sway";
 
-/** The card, its frame included. */
+/** The card, its frame included, and how much of it a profile takes. */
 const WIDTH = 288;
 const HEIGHT = 183;
+const PROFILE_HEIGHT = 122;
 /** Between the card and the link, and the least to the window's edges. */
 const GAP = 14;
 const EDGE = 12;
@@ -18,7 +19,13 @@ const REST = 70;
 /** Before it closes, to cross from one link to the next. */
 const GRACE = 120;
 
-type Shown = { preview: Preview; below: boolean; instant: boolean };
+type Shown = {
+  preview: Preview;
+  below: boolean;
+  instant: boolean;
+  /** Whether it was open already, on another link. */
+  moved: boolean;
+};
 
 /**
  * Shows what a link leads to, in a card held at the pointer that sways as the
@@ -124,6 +131,7 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
         preview: to.dataset.preview as Preview,
         below,
         instant: byKeyboard,
+        moved: wasOpen && !turned,
       });
     };
 
@@ -211,9 +219,11 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const isProfile = !!shown && shown.preview in people;
   const layer = (key: string) =>
     cn(
-      "absolute inset-0 size-full transition-opacity duration-150 ease-out",
+      "absolute inset-x-0 w-full transition-opacity duration-150 ease-out",
+      shown?.below ? "top-0" : "bottom-0",
       key !== shown?.preview && "opacity-0",
       shown?.instant && "transition-none",
     );
@@ -232,34 +242,45 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
         )}
       >
         <div
+          style={{ height: isProfile ? PROFILE_HEIGHT : HEIGHT }}
           className={cn(
-            "size-full rounded-[16px] border border-panel-edge bg-panel p-0.5 transition-[opacity,scale] ease-out",
-            shown?.below ? "origin-top" : "origin-bottom",
+            "absolute inset-x-0 overflow-hidden rounded-[16px] border border-panel-edge bg-panel ease-out",
+            // Against the link, so the other edge is what moves.
+            shown?.below ? "top-0 origin-top" : "bottom-0 origin-bottom",
+            shown?.moved
+              ? "transition-[opacity,scale,height]"
+              : "transition-[opacity,scale]",
             isOpen ? "duration-200" : "scale-95 opacity-0 duration-120",
             shown?.instant && "transition-none",
           )}
         >
-          <div className="relative size-full overflow-hidden rounded-[13px] bg-control">
-            {isReady && (
-              <>
-                {Object.entries(previews).map(([key, picture]) => (
-                  <Image
-                    key={key}
-                    src={picture}
-                    alt=""
-                    unoptimized
-                    loading="eager"
-                    className={cn("object-cover", layer(key))}
-                  />
-                ))}
-                {Object.entries(people).map(([key, person]) => (
-                  <div key={key} className={layer(key)}>
-                    <ProfileCard {...person} />
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
+          {isReady && (
+            <>
+              {Object.entries(previews).map(([key, picture]) => (
+                <Image
+                  key={key}
+                  src={picture}
+                  alt=""
+                  unoptimized
+                  loading="eager"
+                  style={{ height: HEIGHT - 2 }}
+                  className={cn(
+                    "rounded-[15px] object-cover p-0.5",
+                    layer(key),
+                  )}
+                />
+              ))}
+              {Object.entries(people).map(([key, person]) => (
+                <div
+                  key={key}
+                  style={{ height: PROFILE_HEIGHT - 2 }}
+                  className={layer(key)}
+                >
+                  <ProfileCard {...person} />
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -15,7 +15,6 @@ import vercel from "./vercel.webp";
 
 /** What the sites the colophon links to look like, 560 by 350. */
 export const previews = {
-  pratik,
   paper,
   next,
   tailwind,
@@ -33,8 +32,9 @@ export type Person = {
   name: string;
   /** On X, without the @. */
   handle: string;
-  /** What they say about themselves there. */
-  bio: string;
+  /** What they are and what they make, in the words of their bio. */
+  role: string;
+  work: string;
   photo: StaticImageData;
 };
 
@@ -43,8 +43,16 @@ export const people = {
   josh: {
     name: "Josh Puckett",
     handle: "joshpuckett",
-    bio: "designer, investor, advisor · co-founder @withgraphical @iterationdesign @upperstudy · interfacecraft.dev · dialkit.dev",
+    role: "designer, investor, advisor",
+    work: "interfacecraft.dev · dialkit.dev",
     photo: josh,
+  },
+  pratik: {
+    name: "Pratik",
+    handle: "maybepratik",
+    role: "product designer",
+    work: "paper mirror → p-mirror.com",
+    photo: pratik,
   },
 } satisfies Record<string, Person>;
 

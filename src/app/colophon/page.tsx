@@ -37,7 +37,7 @@ export default function Colophon() {
       <LinkPreviews>
         <dl className="flex flex-col gap-3.5 text-body">
           <Entry label="Made by">
-            <To href={author.href} preview="pratik">
+            <To href="https://x.com/maybepratik" preview="pratik">
               {author.name}
             </To>
           </Entry>
