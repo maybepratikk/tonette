@@ -42,6 +42,8 @@
   --primary: var(--color-neutral-50);
   --primary-hover: var(--color-neutral-200);
   --primary-foreground: var(--color-neutral-900);
+  /* The pen that underlines Install in the contents. The only accent. */
+  --doodle: var(--color-amber-400);
   /* The ring just inside a control's edge. */
   --ring: rgb(255 255 255 / 0.05);
   /* The soft halo around what the keyboard is on. */
@@ -71,6 +73,7 @@
   --color-border: var(--border);
   --color-panel-border: var(--panel-border);
   --color-panel-edge: var(--panel-edge);
+  --color-doodle: var(--doodle);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
