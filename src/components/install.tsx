@@ -15,9 +15,16 @@ type Method = (typeof METHODS)[number]["value"];
 
 const command = `npm install ${packageName}`;
 const prompt = `Install ${packageName} and set it up in my app: ${command}`;
-const layout = `import { Sounds } from "${packageName}";
-
-<Sounds />`;
+/** What goes in the app's file, and the lines there that show where. */
+const LINES = [
+  { code: `import { Sounds } from "${packageName}";`, isNew: true },
+  { code: "" },
+  { code: "<body>" },
+  { code: "  {children}" },
+  { code: "  <Sounds />", isNew: true },
+  { code: "</body>" },
+];
+const added = LINES.flatMap(({ code, isNew }) => (isNew ? code.trim() : []));
 
 /**
  * The same for everyone: what's changed on this page stays here. The sounds
@@ -40,7 +47,7 @@ export function Install() {
         <p className="text-body text-pretty">
           {isAgent
             ? "Paste this to your coding agent, and your React app has sounds."
-            : "Run this in your React app’s folder, then add one line."}
+            : "Run this in your React app’s folder, then add two lines to the file that wraps every page."}
         </p>
       </div>
 
@@ -73,11 +80,21 @@ export function Install() {
         {!isAgent && (
           <>
             <div className="flex items-center justify-between border-y p-3 pl-5">
-              <span className="text-sm/[1.5]">Once, in your layout</span>
-              <CopyButton label="Copy" text={() => layout} />
+              <p className="text-sm/[1.5] text-muted-foreground">
+                <span className="text-foreground">app/layout.tsx</span>, or
+                App.tsx
+              </p>
+              <CopyButton label="Copy" text={() => added.join("\n")} />
             </div>
-            <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-foreground">
-              <code>{layout}</code>
+            <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-muted-foreground">
+              <code>
+                {LINES.map(({ code, isNew }, i) => (
+                  <span key={i} className={cn(isNew && "text-foreground")}>
+                    {code}
+                    {"\n"}
+                  </span>
+                ))}
+              </code>
             </pre>
           </>
         )}

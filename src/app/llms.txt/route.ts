@@ -21,7 +21,7 @@ const text = `# ${site.name}
 
 ## Set it up
 
-Add this once, in the layout or the top component:
+Add this once, to the file that wraps every page (app/layout.tsx in Next.js, src/App.tsx with Vite):
 
 \`\`\`tsx
 import { Sounds } from "${packageName}";

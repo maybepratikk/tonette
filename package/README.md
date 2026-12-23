@@ -19,7 +19,7 @@ Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 1
 
 ## Use it
 
-Put `<Sounds />` in your layout, once:
+Add `<Sounds />` to the file that wraps every page, once. In Next.js that's `app/layout.tsx`:
 
 ```tsx
 import { Sounds } from "tonette";
@@ -40,7 +40,7 @@ export default function RootLayout({
 }
 ```
 
-This is a Next.js layout, where it needs no `"use client"`. With Vite, put it in your top component.
+It needs no `"use client"` there. With Vite, it goes in `src/App.tsx`, after everything else.
 
 Now press something. For what can't be seen from outside, like whether a save worked, play a sound yourself:
 
