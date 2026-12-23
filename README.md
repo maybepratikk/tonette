@@ -10,6 +10,11 @@
 <p align="center"><b>Interface sounds for your React app, from one line of code. Tune them while you use it.</b></p>
 
 <p align="center">
+  <a href="https://tonette.maybepratik.com"><b>Hear all 44 sounds</b></a> ·
+  <a href="https://tonette.maybepratik.com/playground"><b>Interactive Playground</b></a>
+</p>
+
+<p align="center">
   <a href="https://www.npmjs.com/package/tonette"><img alt="Version on npm" src="https://img.shields.io/npm/v/tonette?label=npm&color=3D6BFF&labelColor=171717"></a>
   <a href="#good-to-know-before-you-install"><img alt="About 11 KB zipped" src="https://img.shields.io/badge/zipped-11_KB-22C873?labelColor=171717"></a>
   <a href="#good-to-know-before-you-install"><img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-FF8A1E?labelColor=171717"></a>
@@ -21,9 +26,7 @@
   <a href="#features">Features</a> ·
   <a href="docs/getting-started.md">Guide</a> ·
   <a href="docs/troubleshooting.md">Troubleshooting</a> ·
-  <a href="#documentation">Documentation</a> ·
-  <a href="https://tonette.maybepratik.com">Website</a> ·
-  <a href="https://tonette.maybepratik.com/playground">Playground</a>
+  <a href="#documentation">Documentation</a>
 </p>
 
 ---
@@ -34,31 +37,35 @@ Buttons tap, switches click lower as they turn off, menus slide open. Tonette gi
 
 You need a React app, version 18 or newer. [Without React](docs/using-the-sounds.md#without-react) works too.
 
-1. Give your coding agent this line, in your project:
+```bash
+npm install tonette
+```
 
-   ```text
-   Install tonette and set it up in my app: npm install tonette
-   ```
+```tsx
+import { Sounds } from "tonette";
 
-   Or do it by hand. Install the package, then add `<Sounds />` once, to the file that wraps every page:
+<Sounds />;
+```
 
-   ```bash
-   npm install tonette
-   ```
+Add `<Sounds />` once, to the file that wraps every page. Start your app and press something. It has a sound.
 
-   ```tsx
-   import { Sounds } from "tonette";
+Give your coding agent this line, in your project, if you'd rather it do the install:
 
-   <Sounds />;
-   ```
+```text
+Install tonette and set it up in my app: npm install tonette
+```
 
-2. Start your app and press something. It has a sound.
-3. Open the button at the bottom right to change it: pick a preset, or move a slider while you listen.
-4. Press **Copy prompt** in the panel and paste the result to your agent. Your sounds are now in your code.
+On localhost, open the button at the bottom right to change a sound: pick a preset, or move a slider while you listen. Press **Copy prompt** in the panel and paste the result to your agent. Your sounds are now in your code.
+
+| To                                   | Write                                                                             |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Play what can't be seen from outside | `play("success")`                                                                 |
+| Give one element another sound       | `<button data-sound="delete">`                                                    |
+| Keep an element silent               | `<button data-sound="none">`                                                      |
+| Use it without React                 | `import { listen, play } from "tonette/vanilla"`                                  |
+| Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
 [Getting started](docs/getting-started.md) has the exact file for Next.js and Vite, and each step in more detail.
-
-<sub>Just want to hear them first? The [website](https://tonette.maybepratik.com) plays all 44, with the same panel to try.</sub>
 
 ## Good to know before you install
 
@@ -139,7 +146,7 @@ You need a React app, version 18 or newer. [Without React](docs/using-the-sounds
 </tr>
 </table>
 
-Also in there: [movement that goes with each sound](docs/using-the-sounds.md#move-with-the-sound), WAV files for video and prototypes, and a [playground](https://tonette.maybepratik.com/playground) of CDs, bricks, a safe and seven more things to press.
+Also in there: [movement that goes with each sound](docs/using-the-sounds.md#move-with-the-sound), WAV files for video and prototypes, and the [Interactive Playground](https://tonette.maybepratik.com/playground) of CDs, bricks, a safe and seven more things to press.
 
 <p align="center">
   <img src="docs/images/demo.gif" alt="On the website: opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the line that installs it." width="960">
@@ -168,9 +175,12 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 | Play what can't be seen from outside | `play("success")`                                   |
 | Give one element another sound       | `<button data-sound="delete">`                      |
 | Keep an element silent               | `<button data-sound="none">`                        |
+| Use it without React                 | `import { listen, play } from "tonette/vanilla"`    |
 | Change the whole set                 | `<Sounds changes={{ all: { preset: "Glass" } }} />` |
 | Sound for links or typing too        | `<Sounds links typing />`                           |
 | Let people mute it                   | `const [muted, setMuted] = useMuted()`              |
+
+On localhost, the panel changes the sounds while you listen. **Copy prompt** lists what you changed, for a coding agent or for you. On the [website](https://tonette.maybepratik.com), **WAV** saves a sound as a file, with what you changed there.
 
 [The toolbar](docs/toolbar.md) covers the panel, and [Using the sounds](docs/using-the-sounds.md) the code.
 

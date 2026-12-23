@@ -2,6 +2,13 @@
 
 Interface sounds for the web, made by code. Add one line and your React app has them: a tap for a button, a lower note as a switch turns off, a slide as a menu opens.
 
+[Hear all 44 sounds](https://tonette.maybepratik.com) · [Interactive Playground](https://tonette.maybepratik.com/playground)
+
+[![Version on npm](https://img.shields.io/npm/v/tonette?label=npm&color=3D6BFF&labelColor=171717)](https://www.npmjs.com/package/tonette)
+[![About 11 KB zipped](https://img.shields.io/badge/zipped-11_KB-22C873?labelColor=171717)](https://github.com/maybepratikk/tonette#good-to-know-before-you-install)
+[![No dependencies](https://img.shields.io/badge/dependencies-0-FF8A1E?labelColor=171717)](https://github.com/maybepratikk/tonette#good-to-know-before-you-install)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-B79BFF?labelColor=171717)](https://github.com/maybepratikk/tonette/blob/main/LICENSE)
+
 - **44 sounds, no audio files.** Every one is made with the Web Audio API as it plays.
 - **They play by themselves.** Buttons, switches, tabs, menus, dialogs and sliders need no handlers.
 - **Tune them in your own app.** A panel on localhost changes them as you listen. Production builds leave it out.
@@ -15,7 +22,22 @@ Interface sounds for the web, made by code. Add one line and your React app has 
 npm install tonette
 ```
 
+```tsx
+import { Sounds } from "tonette";
+
+<Sounds />;
+```
+
 Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 18 or later. [Without React](#without-react) works too.
+
+| To                                   | Write                                                                             |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Play what can't be seen from outside | `play("success")`                                                                 |
+| Give one element another sound       | `<button data-sound="delete">`                                                    |
+| Keep an element silent               | `<button data-sound="none">`                                                      |
+| Use it without React                 | `import { listen, play } from "tonette/vanilla"`                                  |
+| Tune them on localhost               | Open the panel, then press **Copy prompt** for a coding agent                     |
+| Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
 ## Use it
 
@@ -239,6 +261,10 @@ play("success");
 It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
 
 In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
+
+## As a sound file
+
+For video, prototypes and native apps, open a sound in the panel on the [website](https://tonette.maybepratik.com) and press **WAV**. It has what you changed there.
 
 ## Update
 
