@@ -42,6 +42,7 @@ import {
   startOf,
   usePlayground,
 } from "@/lib/playground";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 const WIDE = "(min-width: 56rem)";
@@ -144,6 +145,7 @@ export function PlaygroundPanel({
 
   const { shell, name, lead, moving, move } = useMorph();
   const toggle = () => {
+    track(open ? "panel_close" : "panel_open");
     move();
     if (wide) setPanelOpen(!open);
     else {

@@ -9,6 +9,7 @@ import { animate, motion, motionCss } from "@/lib/motion";
 import { setFrom } from "@/lib/set";
 import { soundNames, type SoundId } from "@/lib/sounds";
 import { current, playOther, preview, select, useStudio } from "@/lib/store";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 // Sounds that move in ways you can tell apart.
@@ -97,6 +98,7 @@ export function SoundMotion() {
           <CopyButton
             label="Copy as CSS"
             text={() => motionCss(active, sound)}
+            onCopied={() => track("code_copy", { what: "css" })}
           />
         </div>
       </div>

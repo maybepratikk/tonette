@@ -7,6 +7,7 @@ import { IconArrowUndoUp, IconCheckmark2Medium } from "@/components/icons";
 import type { Design } from "@/lib/design";
 import { readDesign } from "@/lib/read-design";
 import { applyMatch, preview, undo, undoesMatch, useStudio } from "@/lib/store";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 /** Pages only this computer can open. */
@@ -101,16 +102,21 @@ export function MatchSite() {
       );
     setReading(true);
     setProblem("");
+    // Never which site it was.
+    const tell = (result: string) =>
+      track("match_site", { result, from: isAddress(source) ? "link" : "css" });
     try {
       const found = await find(source);
       // A page with neither says too little to go by.
-      if (found.buttons === undefined && !found.duration)
+      if (found.buttons === undefined && !found.duration) {
+        tell("nothing_found");
         setProblem(
           isAddress(source)
             ? "No buttons or movement on that page. Paste its CSS instead."
             : "No corners or movement in there. Try your main stylesheet.",
         );
-      else {
+      } else {
+        tell("matched");
         focusNext.current = true;
         setChanging(false);
         applyMatch({
@@ -119,6 +125,7 @@ export function MatchSite() {
         });
       }
     } catch (error) {
+      tell(error instanceof Tired ? "too_many" : "unreadable");
       setProblem(
         error instanceof Tired
           ? error.message

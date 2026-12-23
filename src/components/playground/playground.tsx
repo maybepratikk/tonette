@@ -20,6 +20,7 @@ import { Camera } from "@/components/playground/camera";
 import { Keyboard } from "@/components/playground/keyboard";
 import { Cds } from "@/components/playground/cds";
 import { PlaygroundPanel } from "@/components/playground/panel";
+import { TrackPlayground } from "@/components/playground/track-playground";
 import {
   examples,
   hear,
@@ -196,6 +197,7 @@ export function Playground() {
         );
       })}
       <PlaygroundPanel onSheet={onSheet} />
+      <TrackPlayground />
     </>
   );
 }

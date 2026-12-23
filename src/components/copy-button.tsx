@@ -12,11 +12,13 @@ import { Swap } from "@/components/swap";
 export function CopyButton({
   text,
   label,
+  onCopied,
   variant = "quiet",
   className,
 }: {
   text: () => string;
   label: string;
+  onCopied?: () => void;
   variant?: "primary" | "quiet";
   className?: string;
 }) {
@@ -29,6 +31,7 @@ export function CopyButton({
     try {
       await navigator.clipboard.writeText(text());
       setFailed(false);
+      onCopied?.();
     } catch {
       setFailed(true);
     }

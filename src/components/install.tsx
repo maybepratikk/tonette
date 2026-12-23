@@ -5,6 +5,7 @@ import { CopyButton } from "@/components/copy-button";
 import { OutsideLink } from "@/components/outside-link";
 import { Segmented } from "@/components/segmented";
 import { packageName } from "@/lib/site";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 const METHODS = [
@@ -33,6 +34,7 @@ const added = LINES.flatMap(({ code, isNew }) => (isNew ? code.trim() : []));
 export function Install() {
   const [method, setMethod] = useState<Method>("agent");
   const isAgent = method === "agent";
+  const copied = (what: string) => track("install_copy", { method, what });
 
   return (
     <section
@@ -51,13 +53,20 @@ export function Install() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-3xl bg-card">
+      <div
+        // Selected and copied by hand.
+        onCopy={() => copied("selection")}
+        className="overflow-hidden rounded-3xl bg-card"
+      >
         <div className="flex items-center justify-between border-b p-3">
           <Segmented
             label="Who sets it up"
             options={METHODS}
             value={method}
-            onChange={setMethod}
+            onChange={(method) => {
+              setMethod(method);
+              track("install_tab", { method });
+            }}
             bare
             className="w-40"
           />
@@ -67,6 +76,7 @@ export function Install() {
             variant="primary"
             label="Copy"
             text={() => (isAgent ? prompt : command)}
+            onCopied={() => copied(isAgent ? "prompt" : "command")}
           />
         </div>
         <p
@@ -84,7 +94,11 @@ export function Install() {
                 <span className="text-foreground">app/layout.tsx</span>, or
                 App.tsx
               </p>
-              <CopyButton label="Copy" text={() => added.join("\n")} />
+              <CopyButton
+                label="Copy"
+                text={() => added.join("\n")}
+                onCopied={() => copied("code")}
+              />
             </div>
             <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-muted-foreground">
               <code>

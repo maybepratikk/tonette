@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { IconVolumeFull, IconVolumeOff } from "@/components/icons";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { isMuted, onMuted, setMuted } from "../../toolbar/sounds";
 
@@ -15,7 +16,10 @@ export function MuteButton({ className }: { className?: string }) {
       aria-pressed={muted}
       aria-label="Mute the page"
       title={muted ? "Turn sounds back on" : "Mute the page"}
-      onClick={() => setMuted(!muted)}
+      onClick={() => {
+        setMuted(!muted);
+        track(muted ? "unmute" : "mute");
+      }}
       className={cn(
         "flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground",
         className,

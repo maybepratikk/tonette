@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { MuteButton } from "@/components/mute-button";
 import type { BlocksWorld } from "@/components/not-found/blocks-world";
 import { textLinkClass } from "@/components/outside-link";
 import { In3d } from "@/components/playground/in-3d";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 const NAMES = ["The first 4", "The 0", "The last 4"];
@@ -16,6 +17,7 @@ const load = async () =>
 /** The whole 404 page: three big blocks to throw around, and the way home. */
 export function Blocks() {
   const world = useRef<BlocksWorld>(null);
+  useEffect(() => track("page_not_found"), []);
   const onKeyDown = (i: number) => (e: KeyboardEvent) => {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!way) return;

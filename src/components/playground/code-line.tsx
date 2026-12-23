@@ -9,6 +9,7 @@ import {
   usePlayground,
   type ExampleId,
 } from "@/lib/playground";
+import { track } from "@/lib/track";
 
 const written = (value: Sound[keyof Sound]) =>
   typeof value === "string" ? `"${value}"` : `${Number(value.toFixed(3))}`;
@@ -28,7 +29,11 @@ export function CodeLine({ example }: { example: ExampleId }) {
       <code className="py-1.5 font-mono text-xs/[20px] [overflow-wrap:anywhere] break-words text-muted-foreground">
         {code}
       </code>
-      <CopyButton label="Copy" text={() => code} />
+      <CopyButton
+        label="Copy"
+        text={() => code}
+        onCopied={() => track("code_copy", { what: example })}
+      />
     </div>
   );
 }

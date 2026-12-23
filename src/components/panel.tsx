@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { buttonClass } from "@/components/button";
 import { HistoryKeys } from "@/components/history";
 import { IconArrowInbox, IconSettingsSliderHor } from "@/components/icons";
@@ -14,6 +20,7 @@ import { downloadWav } from "@/lib/download";
 import { exampleGroups } from "@/lib/examples";
 import type { SoundId } from "@/lib/sounds";
 import { current, onOpenEditor, setPressedPart, useStudio } from "@/lib/store";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { partOf, setUsual, usualKind } from "../../toolbar/find";
 import { pressed } from "../../toolbar/listen";
@@ -74,6 +81,13 @@ export function Panel() {
     () => true,
   );
   const open = wide ? panelOpen : sheetOpen;
+
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open === wasOpen.current) return;
+    wasOpen.current = open;
+    track(open ? "panel_open" : "panel_close");
+  }, [open]);
 
   const { shell, name, lead, moving, move } = useMorph();
   const setOpen = useCallback(
@@ -192,7 +206,12 @@ export function Panel() {
                 type="button"
                 aria-label={`Download ${called} as a WAV file`}
                 title="Download as a WAV file"
-                onClick={() => downloadWav(called, sound)}
+                onClick={() => {
+                  downloadWav(called, sound);
+                  track("sound_download", {
+                    sound: studio.picked ? "picked" : called,
+                  });
+                }}
                 className={buttonClass("quiet", "size-9 px-0")}
               >
                 <IconArrowInbox size={18} />

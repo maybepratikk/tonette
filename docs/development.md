@@ -119,6 +119,33 @@ The site is dark, quiet and flat.
 
 `AGENTS.md` has the full list, with the reasons behind the parts that are easy to break.
 
+## What's counted
+
+The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a copy on your computer and the npm package don't. Google counts visits, moves between pages, scrolling and links to other sites by itself. These are ours, sent with `track()` from `src/lib/track.ts`:
+
+| Event                                     | When                                                            | With                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `install_copy`                            | Something in Install is copied                                  | `method`: agent or manual. `what`: prompt, command, code or selection         |
+| `install_tab`                             | Agent or Manual is chosen                                       | `method`                                                                      |
+| `github_click`, `x_click`, `coffee_click` | Our GitHub, X or Buy Me a Coffee is opened                      | `place`: menu, footer, panel or the section                                   |
+| `npm_click`, `portfolio_click`            | The package on npm, or Pratik's site, is opened                 | `place`                                                                       |
+| `nav_click`                               | A link within the site is pressed                               | `to`, `place`                                                                 |
+| `section_view`                            | A section stays mid-screen for a second, once a visit to a page | `section`                                                                     |
+| `example_use`                             | An example on the home page is first used                       | `example`                                                                     |
+| `panel_open`, `panel_close`               | The panel opens or closes                                       |                                                                               |
+| `preset_apply`                            | A preset is chosen                                              | `preset`                                                                      |
+| `sound_edit`                              | A sound is changed. One drag is one change                      | `change`, such as "Tap pitch"                                                 |
+| `sound_undo`, `sound_redo`                | A change is taken back, or brought back                         |                                                                               |
+| `sound_pick`, `sound_fix`                 | Something is picked with Select, or the checker makes a change  |                                                                               |
+| `sound_download`                          | A sound is saved as a WAV file                                  | `sound`                                                                       |
+| `match_site`                              | A site or CSS is matched                                        | `result`: matched, nothing_found, unreadable or too_many. `from`: link or css |
+| `code_copy`                               | Code is copied outside Install                                  | `what`: css, or the playground's example                                      |
+| `playground_play`, `playground_edit`      | An example there is first played, or a setting first changed    | `example`, and `sound` and `setting`                                          |
+| `mute`, `unmute`                          | The sounds are turned off or on                                 |                                                                               |
+| `page_not_found`                          | The 404 page is shown                                           |                                                                               |
+
+What people type or paste is never sent, nor which site they matched. Nothing is used for ads.
+
 ## Before going public
 
 - [ ] **Try it in Safari**, on a Mac and an iPhone.

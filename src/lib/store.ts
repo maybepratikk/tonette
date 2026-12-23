@@ -147,6 +147,7 @@ function load(): State {
 }
 
 const get = () => (state ??= load());
+export { get as read, subscribe as onChange };
 
 let saving: ReturnType<typeof setTimeout> | undefined;
 let savedPast: Step[] | undefined;

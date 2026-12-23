@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { Analytics } from "@/components/analytics";
 import { DevTools } from "@/components/dev-tools";
 import { site } from "@/lib/site";
 import { siteUrl } from "@/lib/site-url";
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <DevTools />
+        {/* Only the live site: not previews, nor anyone's own copy. */}
+        {process.env.VERCEL_ENV === "production" && <Analytics />}
       </body>
     </html>
   );

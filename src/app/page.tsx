@@ -10,6 +10,7 @@ import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
+import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
 import { groups } from "@/lib/controls";
 import { mixControls } from "@/lib/set";
@@ -134,6 +135,7 @@ export default function Home() {
       </main>
       <Panel />
       <PageSounds />
+      <TrackSounds />
       <StructuredData />
     </>
   );

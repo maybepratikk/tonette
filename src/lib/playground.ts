@@ -628,17 +628,15 @@ export const read = () => {
   return state;
 };
 
+export function onChange(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export const usePlayground = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    read,
-    () => first,
-  );
+  useSyncExternalStore(onChange, read, () => first);
 
 const voiceOf = (example: ExampleId, voice: string) => {
   const { voices } = exampleOf(example);

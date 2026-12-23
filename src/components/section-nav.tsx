@@ -95,7 +95,10 @@ export function SectionNav() {
   };
 
   return (
-    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-686px),96px)] taller:[--top:clamp(16px,calc(100dvh-766px),96px)]">
+    <div
+      data-menu
+      className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-686px),96px)] taller:[--top:clamp(16px,calc(100dvh-766px),96px)]"
+    >
       <nav
         aria-label="Contents"
         className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
