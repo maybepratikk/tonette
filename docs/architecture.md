@@ -12,7 +12,7 @@
 
 ## Overview
 
-Tonette is one page, one route and one npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
+Tonette is a site and an npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
 
 <p align="center">
   <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a prompt or a file, for your project, which plays them with the package from npm." width="960">
@@ -23,6 +23,8 @@ Tonette is one page, one route and one npm package. The sounds are edited and pl
 | Route          | What it does                                                             |
 | -------------- | ------------------------------------------------------------------------ |
 | `/`            | The whole site                                                           |
+| `/changelog`   | What's new in each version, from `CHANGELOG.md`                          |
+| `/colophon`    | Who and what made it                                                     |
 | `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
 
 ## The engine
@@ -84,6 +86,7 @@ src/
     icon.svg, favicon.ico    the logo in the tab, with apple-icon.png for phones
     opengraph-image.png      the picture when someone shares a link
     robots.ts, sitemap.ts    what search engines may read, and where it is
+    changelog/, colophon/    the two pages of text
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group

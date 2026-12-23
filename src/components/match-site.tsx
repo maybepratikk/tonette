@@ -17,9 +17,14 @@ const LOCAL =
 const isAddress = (text: string) =>
   LOCAL.test(text) || /^[^\s{};]+\.[^\s{};]+$/.test(text);
 
+/** Asked for too many sites, which says nothing about this one. */
+class Tired extends Error {}
+
 async function find(text: string): Promise<Partial<Design>> {
   if (!isAddress(text)) return readDesign(text);
   const response = await fetch(`/design?url=${encodeURIComponent(text)}`);
+  if (response.status === 429)
+    throw new Tired("That’s a lot of sites at once. Try again in a minute.");
   if (!response.ok) throw new Error();
   return response.json();
 }
@@ -102,8 +107,12 @@ export function MatchSite() {
           found,
         });
       }
-    } catch {
-      setProblem("Couldn’t read that page. Paste its CSS instead.");
+    } catch (error) {
+      setProblem(
+        error instanceof Tired
+          ? error.message
+          : "Couldn’t read that page. Paste its CSS instead.",
+      );
     }
     setReading(false);
   };

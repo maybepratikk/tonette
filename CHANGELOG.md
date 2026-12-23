@@ -2,9 +2,13 @@
 
 What's new in the `tonette` package on npm. Before 1.0, a new middle number can change how something works or sounds, and a new last number doesn't.
 
-## 0.1.0
+<!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
+
+## 0.1.0 - 2026-12-23
 
 The first version.
+
+### Added
 
 - `<Sounds />` gives a React app its sounds: buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders.
 - 44 sounds, made by code as they play. There are no audio files.

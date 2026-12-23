@@ -14,9 +14,6 @@
 
 ## Install
 
-> [!NOTE]
-> The package isn't on npm yet. See [Publishing](development.md#publish-the-package).
-
 ### With a prompt
 
 Design your sounds on the site, press **Copy prompt** and paste it to your coding agent, in your own project. It installs `tonette`, saves your sounds, adds `<Sounds />` to your layout and checks that it works. Then it lists a few places where other sounds would fit, and waits for you to choose.

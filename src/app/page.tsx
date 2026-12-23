@@ -1,11 +1,11 @@
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
 import { Install } from "@/components/install";
-import { Links } from "@/components/links";
 import { MatchSite } from "@/components/match-site";
 import { PageSounds } from "@/components/page-sounds";
 import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
+import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
 import { StructuredData } from "@/components/structured-data";
 import { groups } from "@/lib/controls";
@@ -118,9 +118,7 @@ export default function Home() {
             ))}
           </section>
 
-          <footer className="border-t pt-4 text-[13px]/[1.5] tall:hidden">
-            <Links className="flex-wrap gap-x-5" />
-          </footer>
+          <SiteFooter linksAbove />
         </div>
       </main>
       <Panel />

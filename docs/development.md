@@ -98,7 +98,7 @@ Run the last one in the app. After another build, package managers may keep the 
 
 ## Publish the package
 
-1. Raise `packageVersion` in `src/lib/site.ts` and say what's new in `CHANGELOG.md`.
+1. Raise `packageVersion` in `src/lib/site.ts` and say what's new in `CHANGELOG.md`, with the date. The site's changelog page is made from it.
 2. Run `pnpm build:package`. It prints the folder it made.
 3. In that folder, run `npm publish --dry-run` and read the list of files.
 4. Run `npm publish` there.
@@ -121,12 +121,12 @@ The site is dark, quiet and flat.
 
 ## Before going public
 
-- [ ] **Limit how often `/design` can be called.** It fetches other sites for anyone who asks, and has no limit yet.
-- [ ] **Set `CENTRAL_LICENSE_KEY`** where the site is built, or it can't install the icons.
-- [ ] **[Publish the package](#publish-the-package)**, before the site is live.
-- [ ] **Check the site's address.** On Vercel it's the project's main domain. Anywhere else, set `SITE_URL`, such as `https://example.com`, where the site is built. Search engines and shared links use it.
-- [ ] **Set `homepage`** in `package/build.mjs` once the site has an address.
 - [ ] **Try it in Safari**, on a Mac and an iPhone.
+- [ ] **Support link.** Put the address in `supportUrl` in `src/lib/site.ts`. The footer shows it on every page. While it's empty, there's no link.
+
+The site is on Vercel, at its project's main domain. To host it anywhere else, set `CENTRAL_LICENSE_KEY` and `SITE_URL`, such as `https://example.com`, where it's built. Search engines and shared links use that address.
+
+`/design` fetches other sites for people, so it only answers this site's own page, ten times a minute for each address and 120 for everyone (`src/lib/rate-limit.ts`). Each server counts for itself. If someone still overdoes it, add a rule to the host's firewall.
 
 ---
 

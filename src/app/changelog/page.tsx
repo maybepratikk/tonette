@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import { OutsideLink } from "@/components/outside-link";
+import { TextPage } from "@/components/text-page";
+import { releases } from "@/lib/changelog";
+import { packageName, site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: `Changelog: ${site.name}`,
+  description: `What's new in each version of ${site.name}'s npm package.`,
+  alternates: { canonical: "/changelog" },
+};
+
+const written = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+
+/** Text with `code` in it. */
+function Words({ children }: { children: string }) {
+  return children.split(/`([^`]+)`/).map((words, i) =>
+    i % 2 ? (
+      <code key={i} className="font-mono text-xs text-foreground">
+        {words}
+      </code>
+    ) : (
+      words
+    ),
+  );
+}
+
+export default function Changelog() {
+  return (
+    <TextPage title="Changelog" about="What’s new in each version.">
+      <div className="flex flex-col gap-14">
+        {releases().map(({ version, date, lead, groups }) => (
+          <article
+            key={version}
+            aria-labelledby={`v${version}`}
+            className="flex flex-col gap-5"
+          >
+            <header>
+              <h2 id={`v${version}`} className="text-title">
+                <OutsideLink
+                  href={`https://www.npmjs.com/package/${packageName}/v/${version}`}
+                >
+                  {version}
+                </OutsideLink>
+              </h2>
+              <time dateTime={date} className="block text-body">
+                {written.format(new Date(date))}
+              </time>
+            </header>
+            {lead && (
+              <p className="text-body text-pretty">
+                <Words>{lead}</Words>
+              </p>
+            )}
+            {groups.map(({ title, items }) => (
+              <section key={title} className="flex flex-col gap-2">
+                <h3 className="text-sm/[1.5]">{title}</h3>
+                <ul className="flex flex-col gap-1.5 text-body">
+                  {items.map((item) => (
+                    <li
+                      key={item}
+                      className="relative pl-4 text-pretty before:absolute before:top-[10px] before:left-0.5 before:size-1 before:rounded-full before:bg-label"
+                    >
+                      <Words>{item}</Words>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </article>
+        ))}
+      </div>
+    </TextPage>
+  );
+}

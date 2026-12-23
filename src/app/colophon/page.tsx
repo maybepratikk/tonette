@@ -1,0 +1,97 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { OutsideLink as To } from "@/components/outside-link";
+import { TextPage } from "@/components/text-page";
+import { author, packageName, site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: `Colophon: ${site.name}`,
+  description: `Who and what made ${site.name}: the design, the code, the typefaces and the sound research.`,
+  alternates: { canonical: "/colophon" },
+};
+
+function Entry({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[116px_1fr] gap-x-4">
+      <dt className="text-foreground">{label}</dt>
+      <dd className="text-pretty">{children}</dd>
+    </div>
+  );
+}
+
+export default function Colophon() {
+  return (
+    <TextPage
+      title="Colophon"
+      about={
+        <>
+          {site.name} is a place to design UI sounds, and{" "}
+          <To href={`https://www.npmjs.com/package/${packageName}`}>
+            a package
+          </To>{" "}
+          that plays them in your app.
+        </>
+      }
+    >
+      <dl className="flex flex-col gap-2 text-body">
+        <Entry label="Made by">
+          <To href={author.href}>{author.name}</To>
+        </Entry>
+        <Entry label="Designed in">
+          <To href="https://paper.design">Paper</To>
+        </Entry>
+        <Entry label="Built with">
+          <To href="https://nextjs.org">Next.js</To> and{" "}
+          <To href="https://tailwindcss.com">Tailwind CSS</To>
+        </Entry>
+        <Entry label="Hosted on">
+          <To href="https://vercel.com">Vercel</To>
+        </Entry>
+        <Entry label="Typefaces">
+          <To href="https://allo.joshpuckett.me">Allo</To> by Josh Puckett, and{" "}
+          <To href="https://vercel.com/font">Geist Mono</To>
+        </Entry>
+        <Entry label="Icons">
+          <To href="https://centralicons.com">Central Icons</To>
+        </Entry>
+        <Entry label="Licence">MIT</Entry>
+      </dl>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title">The sounds</h2>
+          <p className="text-body text-pretty">
+            Wood, glass, metal and plastic ring the way real things were
+            measured to, thanks to this work.
+          </p>
+        </div>
+        <dl className="flex flex-col gap-2 text-body">
+          <Entry label="Bars and glass">
+            <To href="https://csound.com/manual/misc/modalfreq/">
+              Modal frequency ratios
+            </To>{" "}
+            in the Csound manual
+          </Entry>
+          <Entry label="Metal">
+            <To href="https://arxiv.org/abs/1004.0491">
+              Measurements of a handbell
+            </To>{" "}
+            by Cha, Buschert and King
+          </Entry>
+          <Entry label="How they fade">
+            <To href="https://www.cs.ubc.ca/labs/lci/papers/docs2000/pai-KlaPai00.pdf">
+              Perception of material from contact sounds
+            </To>{" "}
+            by Klatzky, Pai and Krotkov
+          </Entry>
+          <Entry label="Bubbles">
+            <To href="http://gamma.cs.unc.edu/SoundingLiquids/">
+              Sounding liquids
+            </To>{" "}
+            by Moss, Yeh, Hong, Lin and Manocha
+          </Entry>
+        </dl>
+      </section>
+    </TextPage>
+  );
+}

@@ -9,7 +9,7 @@
   <a href="#status">Status</a>
 </p>
 
-Tonette is a website for designing interface sounds. Drag a slider, hear the change on a live example, then paste one prompt to your coding agent to put the whole set in your app.
+[Tonette](https://tonette.maybepratik.com) is a website for designing interface sounds. Drag a slider, hear the change on a live example, then paste one prompt to your coding agent to put the whole set in your app.
 
 There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them come to about 6 KB zipped.
 
@@ -29,7 +29,9 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
+Design at [tonette.maybepratik.com](https://tonette.maybepratik.com). There's nothing to install or sign up for.
+
+To run the site on your own computer, you need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
 
 ```bash
 git clone https://github.com/maybepratikk/tonette.git
@@ -89,15 +91,13 @@ Your sounds are plain settings in a file of your own. The package has the code t
 
 ## Status
 
-Tonette is an early version, and it isn't live yet.
+Tonette is an early version. It's live at [tonette.maybepratik.com](https://tonette.maybepratik.com), the package is [on npm](https://www.npmjs.com/package/tonette), and the [changelog](CHANGELOG.md) says what's new.
 
-- **The package isn't on npm yet.** It's ready, and [Publishing](docs/development.md#publish-the-package) says how. Until then, the prompt and the install commands have nothing to install.
-- **Running the site takes a licence for its icons.** They're [Central Icons](https://centralicons.com), which check for a key as they install. The npm package doesn't need one. See [Icons](docs/development.md#icons).
-- **It isn't ready for public traffic.** [Before going public](docs/development.md#before-going-public) lists what's left.
+Running the site yourself takes a licence for its icons. They're [Central Icons](https://centralicons.com), which check for a key as they install. The npm package doesn't need one. See [Icons](docs/development.md#icons).
 
-## Built with
+## Credits
 
-[Next.js](https://nextjs.org) 16, [React](https://react.dev) 19, [Tailwind CSS](https://tailwindcss.com) 4, [TypeScript](https://www.typescriptlang.org) and the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+Designed in [Paper](https://paper.design). Built with [Next.js](https://nextjs.org) 16, [React](https://react.dev) 19, [Tailwind CSS](https://tailwindcss.com) 4, [TypeScript](https://www.typescriptlang.org) and the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API). The [colophon](https://tonette.maybepratik.com/colophon) names the typefaces, the icons and the sound research.
 
 ## Licence
 
