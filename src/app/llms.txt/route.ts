@@ -1,0 +1,80 @@
+import { links, packageName, site } from "@/lib/site";
+import { siteUrl } from "@/lib/site-url";
+
+export const dynamic = "force-static";
+
+const page = (path: string) => new URL(path, siteUrl).href;
+const npm = `https://www.npmjs.com/package/${packageName}`;
+
+// What this is, for a language model that has only this to go by. See
+// llmstxt.org for the shape. It says what the published package does, so
+// nothing from a version that isn't out yet.
+const text = `# ${site.name}
+
+> ${site.name} gives a website or app its interface sounds. It's an npm package with 44 UI sound effects for React, and a site to hear and design them. Every sound is made by code as it plays, with the Web Audio API, so there are no audio files.
+
+- Install it with \`npm install ${packageName}\`. It needs React 18 or later. \`${packageName}/vanilla\` works without React.
+- It's free, under the MIT licence. There are no accounts, and an app that uses it needs nothing from this site.
+- Buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders play by themselves, going by their roles and states.
+- In development it brings a panel that changes the sounds while you listen. Production builds leave the panel out.
+- Browsers block audio until someone presses something on the page. Until then, nothing plays.
+
+## Set it up
+
+Add this once, in the layout or the top component:
+
+\`\`\`tsx
+import { Sounds } from "${packageName}";
+
+<Sounds />;
+\`\`\`
+
+For what can't be seen from outside, such as whether a save worked, play a sound by its name:
+
+\`\`\`tsx
+import { play } from "${packageName}";
+
+play("success");
+\`\`\`
+
+An element can have another sound, or none:
+
+\`\`\`tsx
+<button data-sound="delete">Delete</button>
+<button data-sound="none">Quiet</button>
+\`\`\`
+
+Not everyone wants sounds. \`useMuted\` gives a React app a mute button, and \`setMuted(true)\` does the same anywhere. The browser remembers it.
+
+## The 44 sounds
+
+- Pressing: tap, toggle, select, tick, step, like, rate, delete, shutter
+- Writing: type, check, digit, unlock, copy, undo
+- Moving: lift, drop, swipe, add
+- Opening: open, expand, dialog
+- Outcomes: success, failure, warning, info, accept, error, achievement
+- Waiting: progress, complete, count, alarm, refresh, record, stop
+- People: notify, send, receive, ring, answer, hangup, connect, disconnect
+
+## Documentation
+
+- [The package's guide](https://unpkg.com/${packageName}/README.md): everything the package does, in Markdown
+- [${packageName} on npm](${npm}): the same guide, with the versions
+
+## Pages
+
+- [${site.name}](${page("/")}): hear every sound, change it, match the set to a website from its link, and check it for sounds that are too loud, too long or too alike
+- [Playground](${page("/playground")}): CDs, bricks, a safe and more, each with sounds of its own to change
+- [Changelog](${page("/changelog")}): what's new in each version of the package
+
+## Optional
+
+- [Colophon](${page("/colophon")}): who made it, and the research behind the sounds
+${links.map(({ label, href }) => `- [${label}](${href}): who makes it`).join("\n")}
+`;
+
+export function GET() {
+  return new Response(text, {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}

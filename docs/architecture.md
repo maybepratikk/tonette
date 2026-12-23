@@ -28,6 +28,7 @@ Tonette is a site and an npm package. The sounds are edited and played in the br
 | `/changelog`   | What's new in each version, from `CHANGELOG.md`                          |
 | `/colophon`    | Who and what made it                                                     |
 | `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
+| `/llms.txt`    | What this is, in plain text for language models                          |
 
 ## The engine
 
@@ -108,6 +109,8 @@ src/
     robots.ts, sitemap.ts    what search engines may read, and where it is
     playground/              the playground, with its own picture for sharing
     changelog/, colophon/    the two pages of text
+    not-found.tsx            the 404 page, with strings to play
+    llms.txt/route.ts        what this is, for language models
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group

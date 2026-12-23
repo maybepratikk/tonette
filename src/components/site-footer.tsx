@@ -2,6 +2,15 @@ import { linkClass, Links, Pages } from "@/components/links";
 import { author, supportUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
+/** The site for language models, src/app/llms.txt. */
+function ForModels({ className }: { className?: string }) {
+  return (
+    <a href="/llms.txt" className={cn(linkClass, className)}>
+      llms.txt
+    </a>
+  );
+}
+
 /** The end of a page: who made this, and the pages about it. */
 export function SiteFooter({
   underContents = false,
@@ -32,6 +41,8 @@ export function SiteFooter({
           </a>
         </p>
       )}
+      {/* On a phone the other links fill their row. */}
+      {!underContents && <ForModels className="sm:hidden" />}
       <div className="flex flex-wrap gap-x-5">
         <Pages className={cn("gap-x-5", underContents && "tall:hidden")} />
         <Links className={cn("gap-x-5", underContents && "taller:hidden")} />
@@ -45,6 +56,7 @@ export function SiteFooter({
             Support
           </a>
         )}
+        <ForModels className={underContents ? undefined : "max-sm:hidden"} />
       </div>
     </footer>
   );

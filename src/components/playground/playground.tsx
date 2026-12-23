@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-} from "react";
+import { useCallback, useEffect, useRef, type ComponentType } from "react";
 import { IconSettingsSliderHor } from "@/components/icons";
 import { CodeLine } from "@/components/playground/code-line";
 import { Balls } from "@/components/playground/balls";
@@ -46,35 +40,6 @@ const SCENES: Record<ExampleId, ComponentType> = {
   camera: Camera,
   keyboard: Keyboard,
 };
-
-/** Browsers keep a page silent until the first click or key. Says so once. */
-export function Quiet() {
-  const [quiet, setQuiet] = useState(false);
-  useEffect(() => {
-    if (navigator.userActivation?.hasBeenActive) return;
-    const show = setTimeout(() => setQuiet(true));
-    const hide = () => setQuiet(false);
-    window.addEventListener("pointerdown", hide, { once: true });
-    window.addEventListener("keydown", hide, { once: true });
-    return () => {
-      clearTimeout(show);
-      window.removeEventListener("pointerdown", hide);
-      window.removeEventListener("keydown", hide);
-    };
-  }, []);
-  return (
-    <span
-      className={cn(
-        "transition-opacity duration-300 ease-out",
-        !quiet && "opacity-0",
-      )}
-      aria-hidden={!quiet}
-    >
-      {" "}
-      Click once to turn the sound on.
-    </span>
-  );
-}
 
 /** Things to play with, each with a few sounds the panel changes. */
 export function Playground() {

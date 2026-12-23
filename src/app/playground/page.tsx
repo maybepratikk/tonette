@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconChevronLeftMedium } from "@/components/icons";
-import { Playground, Quiet } from "@/components/playground/playground";
+import { Playground } from "@/components/playground/playground";
+import { Quiet } from "@/components/quiet";
 import { SiteFooter } from "@/components/site-footer";
 import { pageMetadata } from "@/lib/page-metadata";
 import { site } from "@/lib/site";
