@@ -123,6 +123,7 @@ The site is dark, quiet and flat.
 
 - [ ] **Try it in Safari**, on a Mac and an iPhone.
 - [ ] **Support link.** Put the address in `supportUrl` in `src/lib/site.ts`. The footer shows it on every page. While it's empty, there's no link.
+- [ ] **Repository picture.** On GitHub, open Settings, then General, then Social preview, and upload `docs/images/social/github-preview.png`. The pictures for X are in the same folder.
 
 The site is on Vercel, at its project's main domain. To host it anywhere else, set `CENTRAL_LICENSE_KEY` and `SITE_URL`, such as `https://example.com`, where it's built. Search engines and shared links use that address.
 
