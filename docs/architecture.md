@@ -7,6 +7,7 @@
 - [The engine](#the-engine)
 - [How a set is made](#how-a-set-is-made)
 - [Installing](#installing)
+- [The playground](#the-playground)
 - [What's saved](#whats-saved)
 - [Project layout](#project-layout)
 
@@ -23,6 +24,7 @@ Tonette is a site and an npm package. The sounds are edited and played in the br
 | Route          | What it does                                                             |
 | -------------- | ------------------------------------------------------------------------ |
 | `/`            | The whole site                                                           |
+| `/playground`  | Ten things to play with, each with its own sounds and a panel for them   |
 | `/changelog`   | What's new in each version, from `CHANGELOG.md`                          |
 | `/colophon`    | Who and what made it                                                     |
 | `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
@@ -65,15 +67,28 @@ An app says what's different in `changes`, in a few words: Glass, two semitones 
 >
 > The same words in `changes` have to give the same sounds for good. `package/pinned.mjs` has the build stop when they don't.
 
+## The playground
+
+`src/lib/playground.ts` lists the ten examples and the sounds each one has: a sound of the package, and what's different about it. It also keeps what someone changed. An example's own changes never reach the site's set, or another example.
+
+The scenes are in `src/components/playground`, a file each. They play a sound with `sound("cds", "open")`, in the same frame as what's seen. Most are drawn in SVG. The balls and the bricks are 3D: [three.js](https://threejs.org) is loaded on that page only, once one of them is near the screen.
+
+To add one:
+
+1. Add it to `examples` in `src/lib/playground.ts`, with two or three sounds that differ from the package's in a few settings. That's the line of code under it.
+2. Make its scene. `useLoop` in `loop.ts` draws frames only while something moves and it's on screen, and `Spring` moves things so they can be caught halfway.
+3. Add the scene to `SCENES` in `playground.tsx`.
+
 ## What's saved
 
 Everything is kept in the browser, in `localStorage`:
 
-| Key                 | What it holds                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached |
-| `ui-sounds-history` | The last 100 steps, for undo and redo                                                   |
-| `tonette-muted`     | That the page is muted                                                                  |
+| Key                  | What it holds                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `ui-sounds`          | The preset or match, the five sliders, your linked changes, what differs or is detached |
+| `ui-sounds-history`  | The last 100 steps, for undo and redo                                                   |
+| `tonette-playground` | What was changed in the playground                                                      |
+| `tonette-muted`      | That the page is muted                                                                  |
 
 `sessionStorage` has one more, `tonette-note`: that "Try it out" was shown, so it comes once in every session.
 
@@ -91,16 +106,19 @@ src/
     icon.svg, favicon.ico    the logo in the tab, with apple-icon.png for phones
     opengraph-image.png      the picture when someone shares a link
     robots.ts, sitemap.ts    what search engines may read, and where it is
+    playground/              the playground, with its own picture for sharing
     changelog/, colophon/    the two pages of text
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group
+    playground/              the playground: its scenes, panel and 3D
   lib/
     engine.ts                the synthesizer
     motion.ts                the movement that goes with a sound
     controls.ts              every setting: its group, range and words
     sounds.ts                the drafts, the original sounds and the presets
     examples.ts              the examples' titles and words
+    playground.ts            the playground's examples, their sounds and changes
     store.ts                 the sounds being edited, and their history
     saved.ts                 what the browser keeps, and older versions of it
     set.ts                   the sliders for all sounds, and differences from the set

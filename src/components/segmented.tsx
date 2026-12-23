@@ -11,6 +11,7 @@ export function Segmented<T extends string>({
   onChange,
   onPress,
   bare = false,
+  silent = false,
   className,
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function Segmented<T extends string>({
   onPress?: () => void;
   /** Without its own track, for when it already sits on a control. */
   bare?: boolean;
+  /** Without the page's own sound, for when choosing plays another. */
+  silent?: boolean;
   className?: string;
 }) {
   const name = useId();
@@ -56,6 +59,7 @@ export function Segmented<T extends string>({
           >
             <input
               type="radio"
+              data-sound={silent ? "none" : undefined}
               name={name}
               value={option.value}
               checked={option.value === value}

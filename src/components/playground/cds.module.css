@@ -1,0 +1,169 @@
+/* Eight jewel cases on a shelf, seen from a little above. */
+.stage {
+  perspective: 1100px;
+  perspective-origin: 0 -190px;
+  transform-style: flat;
+}
+
+.case {
+  position: absolute;
+  top: -74px;
+  left: 0;
+  width: 178px;
+  height: 164px;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+}
+
+.back {
+  transform: translateZ(-10px);
+  background: #232324;
+}
+
+.front {
+  overflow: hidden;
+  background: #2b2b2d;
+}
+
+/* The ribbed strip the lid turns on. */
+.hinge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 14px;
+  background:
+    linear-gradient(90deg, #0000 80%, #0008),
+    repeating-linear-gradient(0deg, #3a3a3d 0 1px, #262628 1px 4px);
+}
+
+.cover {
+  position: absolute;
+  top: 2px;
+  left: 16px;
+  width: 160px;
+  height: 160px;
+}
+
+.cover text,
+.print text {
+  font-weight: 525;
+}
+
+/* Clear plastic: a bright edge, and a window's light across it. */
+.plastic {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff3d;
+  border-radius: 2px;
+  background: linear-gradient(
+    118deg,
+    #ffffff2b 0%,
+    #ffffff12 26%,
+    #fff0 26.4% 58%,
+    #ffffff0f 58.4% 70%,
+    #fff0 70.4%
+  );
+}
+
+.button {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.spine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 100%;
+  overflow: hidden;
+  border: solid #ffffff40;
+  border-width: 1px 0;
+  transform: translateZ(-10px) rotateY(-90deg);
+  transform-origin: 0 50%;
+}
+
+.spine span {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  font-size: 7px;
+  font-weight: 525;
+  line-height: 10px;
+  white-space: nowrap;
+  transform: rotate(90deg) translateY(-5px);
+  transform-origin: 0 0;
+}
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  background: linear-gradient(90deg, #7c7c80, #55555a);
+  transform: rotateX(-90deg);
+  transform-origin: 50% 0;
+}
+
+.disc {
+  position: absolute;
+  top: 7px;
+  left: 21px;
+  width: 150px;
+  height: 150px;
+  visibility: hidden;
+  border-radius: 50%;
+  mask: radial-gradient(circle, #0000 10.5px, #000 11px);
+}
+
+.print,
+.shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+/* The light stays where it is while the disc turns under it. */
+.shine {
+  border: 1.5px solid #ffffff52;
+  background: conic-gradient(
+    from 24deg,
+    #fff0 0deg,
+    #ffffff59 18deg,
+    #b9e3ff40 28deg,
+    #ffd9b340 38deg,
+    #fff0 58deg 168deg,
+    #ffffff4a 196deg,
+    #d9c4ff38 208deg,
+    #c4ffe038 218deg,
+    #fff0 240deg
+  );
+}
+
+/* Clear in the middle, where a player holds it. */
+.hub {
+  position: absolute;
+  inset: 54px;
+  border: 1px solid #ffffff47;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0000 62%, #ffffff24 63% 68%, #0000 69%), #5b5b5ed9;
+}
+
+.floor {
+  position: absolute;
+  top: 84px;
+  left: -330px;
+  width: 660px;
+  height: 34px;
+  background: radial-gradient(closest-side, #00000073, #0000);
+}

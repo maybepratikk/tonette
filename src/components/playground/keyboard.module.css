@@ -1,0 +1,107 @@
+/* Seen from straight above, lit from the top left. */
+.board {
+  position: absolute;
+  border: 1px solid #ffffff1f;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #55565a, #37383b 45%, #2c2d30);
+}
+
+.board::before {
+  position: absolute;
+  inset: 26px -16px -26px;
+  z-index: -1;
+  border-radius: 40px;
+  background: radial-gradient(closest-side, #00000080, #0000);
+  content: "";
+}
+
+.well {
+  position: absolute;
+  inset: 13px;
+  border-radius: 9px;
+  background: #141415;
+}
+
+.cap {
+  --face: #e9e2d3;
+  --skirt: #b9b1a0;
+  --ink: #3a3732;
+  position: absolute;
+  padding: 1.5px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.side {
+  --face: #5d5e63;
+  --skirt: #3d3e42;
+  --ink: #d5d5d8;
+}
+
+.enter {
+  --face: #cf6a44;
+  --skirt: #94442a;
+  --ink: #fbeee6;
+}
+
+/* Wider at the foot than at the top, which sits a little to the back. */
+.skirt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--skirt), white 14%),
+    var(--skirt) 70%,
+    color-mix(in oklab, var(--skirt), black 22%)
+  );
+  transition: transform 90ms ease-out;
+}
+
+.face {
+  position: absolute;
+  inset: 2px 4.5px 7.5px;
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--face), black 5%),
+    var(--face) 34%,
+    color-mix(in oklab, var(--face), white 26%)
+  );
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 475;
+  line-height: 14px;
+  transition: transform 90ms ease-out;
+}
+
+.side .face,
+.enter .face {
+  padding: 5px 6px;
+  font-size: 8.5px;
+  line-height: 11px;
+}
+
+/* A space bar curves the other way. */
+.space .face {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--face), white 30%),
+    var(--face) 45%,
+    color-mix(in oklab, var(--face), black 6%)
+  );
+}
+
+/* Down as fast as the sound starts, and back up a little slower. */
+.cap[data-down] .skirt {
+  transform: translateY(2px) scale(0.965);
+  transition-duration: 20ms;
+}
+
+.cap[data-down] .face {
+  transform: translateY(2.5px);
+  transition-duration: 20ms;
+}

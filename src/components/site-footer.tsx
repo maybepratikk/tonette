@@ -26,6 +26,11 @@ export function SiteFooter({
         <Links className={linksAbove ? "gap-x-5 tall:hidden" : "gap-x-5"} />
         <ul className="flex gap-x-5">
           <li>
+            <Link href="/playground" className={linkClass}>
+              Playground
+            </Link>
+          </li>
+          <li>
             <Link href="/changelog" className={linkClass}>
               Changelog
             </Link>

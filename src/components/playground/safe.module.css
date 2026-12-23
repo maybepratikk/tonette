@@ -1,0 +1,80 @@
+.stage {
+  perspective: 900px;
+}
+
+.inside {
+  position: absolute;
+  top: -132px;
+  left: -152px;
+  width: 304px;
+  height: 264px;
+  visibility: hidden;
+}
+
+/* Hung on the left, and as thick as a safe's door is. */
+.door {
+  position: absolute;
+  top: -134px;
+  left: -154px;
+  width: 308px;
+  height: 268px;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+
+.door > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.edge {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  bottom: 8px;
+  width: 26px;
+  background: linear-gradient(
+    90deg,
+    #8d9196,
+    #54575c 30%,
+    #c9ccd0 55%,
+    #3a3d41
+  );
+  transform: rotateY(90deg);
+  transform-origin: 100% 50%;
+}
+
+.grip {
+  position: absolute;
+  top: 43px;
+  left: 29px;
+  width: 182px;
+  height: 182px;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  border-radius: 50%;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+/* Brushed round and round, which is what makes the two bright wedges. */
+.knob {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    #8d9196,
+    #f4f5f6 40deg,
+    #8d9196 85deg,
+    #5d6065 150deg,
+    #dcdee1 215deg,
+    #8d9196 260deg,
+    #64676c 320deg,
+    #8d9196
+  );
+}

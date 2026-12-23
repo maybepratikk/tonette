@@ -27,6 +27,8 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 - **Put them in your app.** Give your coding agent one line, or run `npm install tonette` and add `<Sounds />`.
 - **Tune them there.** The package brings the panel along, on localhost only. What you change on the site is for trying it out, and stays in your browser.
 
+Or go to the [playground](https://tonette.maybepratik.com/playground), where CDs, bricks, a safe and seven more things have sounds of their own to change.
+
 ## Quick start
 
 Give this to your coding agent, in your own project:

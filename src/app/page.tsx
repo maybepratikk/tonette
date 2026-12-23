@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
 import { PageSounds } from "@/components/page-sounds";
+import { textLinkClass } from "@/components/outside-link";
 import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -40,7 +42,12 @@ export default function Home() {
                 below to hear it and change it, and the others move with it, so
                 they stay one set. Then install it, and tune the sounds in your
                 own app, on localhost. There are no audio files: every sound is
-                made by code as it plays.
+                made by code as it plays. Or hear them on CDs, bricks and
+                marbles in the{" "}
+                <Link href="/playground" className={textLinkClass}>
+                  playground
+                </Link>
+                .
               </p>
             </div>
             <MatchSite />

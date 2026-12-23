@@ -28,7 +28,14 @@ export function useLevels(sound: Sound) {
 }
 
 /** The panel's sound drawn as it will play, from a silent run through the engine. */
-export function Waveform({ sound }: { sound: Sound }) {
+export function Waveform({
+  sound,
+  listen = onPreview,
+}: {
+  sound: Sound;
+  /** Calls back whenever it plays. */
+  listen?: (onPlay: () => void) => () => void;
+}) {
   const levels = useLevels(sound);
   const lit = useRef<HTMLDivElement>(null);
   const latest = useRef(sound);
@@ -39,7 +46,7 @@ export function Waveform({ sound }: { sound: Sound }) {
   // Lights up from left to right in step with the sound, then fades.
   useEffect(() => {
     let sweep: Animation | undefined;
-    const stop = onPreview(() => {
+    const stop = listen(() => {
       sweep?.cancel();
       const playing = length(latest.current) * 1000;
       const whole = playing + FADE;
@@ -56,7 +63,7 @@ export function Waveform({ sound }: { sound: Sound }) {
       sweep?.cancel();
       stop();
     };
-  }, []);
+  }, [listen]);
 
   return (
     <div aria-hidden className="relative h-8 min-w-0 flex-1">
