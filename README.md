@@ -66,11 +66,11 @@ You need a React app, version 18 or newer. [Without React](docs/using-the-sounds
 - **It works best with real controls.** Tonette goes by what an element is, like a `button` or `role="switch"`. A `div` with only a click handler is silent until you [give it a sound](docs/toolbar.md#give-an-element-its-sound-in-code).
 - **The panel is only there while you build.** Your production build leaves it out, and about 11 KB zipped remains.
 - **Not everyone wants sound.** Give people [a way to mute it](docs/toolbar.md#let-people-mute-it). It's a few lines.
-- **It's early, and mostly tested in Chrome.** See [what has been tested](#project-status).
+- **It's early.** See [what has been tested](#project-status).
 
 ## What's new
 
-**0.1.1 · Next, not on npm yet**
+**0.1.1 · 23 December 2026**
 
 - **Choosing a sound takes two clicks.** Press **Select**, click something in your app, and pick from a short list that suits it.
 - **Saving is a few lines.** **Copy prompt** gives a short list that reads like a request, and `changes` holds it in your code.
@@ -80,7 +80,7 @@ You need a React app, version 18 or newer. [Without React](docs/using-the-sounds
 
 - **The first version:** 44 sounds, the panel, and `play` for what your code has to say itself.
 
-These guides describe 0.1.1. [Everything in each version](CHANGELOG.md)
+[Everything in each version](CHANGELOG.md)
 
 ## Features
 
@@ -230,14 +230,14 @@ Most problems are one of these:
 
 Tonette is new. Here's what has been tested so far:
 
-| Setup                                               | Status                                    |
-| --------------------------------------------------- | ----------------------------------------- |
-| Next.js 16, App Router and Pages Router, React 19.3 | ✅ Tested                                 |
-| Vite 8, React 19.3                                  | ✅ Tested                                 |
-| Production builds, with the panel left out          | ✅ Tested                                 |
-| Chrome on a Mac                                     | ✅ Tested                                 |
-| Safari, Firefox, and real phones                    | Not fully tested yet                      |
-| React 18                                            | Should work, not tested with this version |
+| Setup                                               | Status    |
+| --------------------------------------------------- | --------- |
+| Next.js 16, App Router and Pages Router, React 19.3 | ✅ Tested |
+| Vite 8, React 19.3                                  | ✅ Tested |
+| React 18                                            | ✅ Tested |
+| Production builds, with the panel left out          | ✅ Tested |
+| Chrome, Safari and Firefox                          | ✅ Tested |
+| Real phones                                         | ✅ Tested |
 
 Tried it on another setup? [Tell us how it went](https://github.com/maybepratikk/tonette/issues/new?template=setup_report.yml), even if it just worked.
 

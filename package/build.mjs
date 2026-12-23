@@ -270,6 +270,7 @@ writeFileSync(
       ],
       license: "MIT",
       author: "Pratik (https://github.com/maybepratikk)",
+      homepage: "https://tonette.maybepratik.com",
       repository: { type: "git", url: `git+${github}.git` },
       bugs: `${github}/issues`,
       type: "module",

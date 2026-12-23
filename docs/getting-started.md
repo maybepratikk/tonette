@@ -139,7 +139,7 @@ const changes: Changes = {
 <Sounds changes={changes} />;
 ```
 
-`changes` comes with 0.1.1. [The changelog](../CHANGELOG.md) says which version is out.
+`changes` needs version 0.1.1 or later.
 
 Some things can't be seen from outside, like whether a save worked. Play those yourself:
 

@@ -4,13 +4,13 @@ Thanks for helping with Tonette. It's a small personal project, so every report 
 
 ## Ways to help
 
-|                                | How                                                                                                                                                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Try it on your setup**       | Add it to your app and [send a setup report](https://github.com/maybepratikk/tonette/issues/new?template=setup_report.yml), even if everything just worked. Safari, Firefox, phones and React 18 are the most useful. |
-| **Report a bug**               | [Open a bug report](https://github.com/maybepratikk/tonette/issues/new?template=bug_report.yml). Look in [Troubleshooting](docs/troubleshooting.md) first.                                                            |
-| **Suggest something**          | [Open a feature request](https://github.com/maybepratikk/tonette/issues/new?template=feature_request.yml). Start with the problem, then your idea.                                                                    |
-| **Fix the docs**               | Something wrong or unclear? A pull request is welcome, no issue needed.                                                                                                                                               |
-| **Fix a bug or add a feature** | For anything bigger than a small fix, open an issue first, so we agree on the approach before you spend time on it.                                                                                                   |
+|                                | How                                                                                                                                                                                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Try it on your setup**       | Add it to your app and [send a setup report](https://github.com/maybepratikk/tonette/issues/new?template=setup_report.yml), even if everything just worked. Frameworks and component libraries that aren't in [the list](README.md#project-status) are the most useful. |
+| **Report a bug**               | [Open a bug report](https://github.com/maybepratikk/tonette/issues/new?template=bug_report.yml). Look in [Troubleshooting](docs/troubleshooting.md) first.                                                                                                              |
+| **Suggest something**          | [Open a feature request](https://github.com/maybepratikk/tonette/issues/new?template=feature_request.yml). Start with the problem, then your idea.                                                                                                                      |
+| **Fix the docs**               | Something wrong or unclear? A pull request is welcome, no issue needed.                                                                                                                                                                                                 |
+| **Fix a bug or add a feature** | For anything bigger than a small fix, open an issue first, so we agree on the approach before you spend time on it.                                                                                                                                                     |
 
 **Security problems** are reported privately, never in a public issue. See [SECURITY.md](SECURITY.md).
 

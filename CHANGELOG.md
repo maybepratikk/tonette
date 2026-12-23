@@ -4,7 +4,7 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
-## 0.1.1
+## 0.1.1 - 2026-12-23
 
 Choosing a sound for something in your app takes two clicks, and the prompt that saves it is a few lines.
 

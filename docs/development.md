@@ -149,7 +149,7 @@ What people type or paste is never sent, nor which site they matched. Nothing is
 
 ## Before going public
 
-- [ ] **Try it in Safari**, on a Mac and an iPhone.
+- [x] **Try it in Safari**, on a Mac and an iPhone.
 - [ ] **Private reports.** On GitHub, open Settings, then Advanced Security, and turn on private vulnerability reporting. `SECURITY.md` sends people there, and it's only possible once the repository is public.
 - [ ] **Repository picture.** On GitHub, open Settings, then General, then Social preview, and upload `docs/images/social/github-preview.png`. The pictures for X are in the same folder.
 
