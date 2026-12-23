@@ -34,6 +34,11 @@ export interface Where {
     /** Whether others like it say the same. */
     same?: boolean;
   };
+  /**
+   * The sound its code plays that this is about, by the name in that `play`.
+   * Left out, it's the one it makes by itself.
+   */
+  call?: string;
   /** What it plays without this. Null is nothing. */
   was: SoundId | null;
   /** What a page that plays its own sounds says it plays. */

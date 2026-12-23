@@ -6,6 +6,7 @@ import { packageName } from "@/lib/site";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
 import { newsFor, type Panel } from "./changes";
 import { allOf, partOf } from "./find";
+import { declared } from "./heard";
 import { givenTo } from "./listen";
 import { NONE } from "./sounds";
 
@@ -29,11 +30,24 @@ export const nameInCode = (key: string, part: Part) =>
 
 /** Whether the elements here already have it. */
 function isInCode(key: string, part: Part, parts: Parts) {
-  // One of them can be a part of its own.
-  const here = allOf(part.where!).filter(
-    (element) => partOf(element, parts) === key,
-  );
+  const { call } = part.where!;
+  const all = allOf(part.where!);
   const name = nameInCode(key, part);
+  // The code can say what it plays, and then has this one and not that.
+  if (call)
+    return (
+      all.length > 0 &&
+      all.every((element) => {
+        const said = declared(element);
+        return (
+          !!said &&
+          !said.includes(call) &&
+          (name === NONE || said.includes(name))
+        );
+      })
+    );
+  // One of them can be a part of its own.
+  const here = all.filter((element) => partOf(element, parts) === key);
   return here.length > 0 && here.every((element) => givenTo(element) === name);
 }
 
@@ -86,6 +100,10 @@ const called = (id: string) => {
   const name = soundNames[id as SoundId];
   return name.toLowerCase() === id ? name : `${name} (${id})`;
 };
+
+/** One the app has under a name of its own stays as it is there. */
+const calledInCode = (name: string) =>
+  name in soundNames ? called(name) : name;
 
 const settings = (values: Partial<Sound>, sign = " ") =>
   Object.entries(values).map(([key, value]) => `${key}${sign}${value}`);
@@ -161,7 +179,10 @@ function element({ where }: Part) {
     `${isName(owner) ? `in ${owner}, ` : ""}on ${quoted(where!.path)} at ${quoted(where!.selector)}`;
   if (only) {
     const which = only.same && nth ? ` ${ordinal(nth)} of ${count},` : "";
-    return `Just the${which}${words} ${what} (${place})`;
+    const when = where!.call
+      ? `, when it plays ${calledInCode(where!.call)}`
+      : "";
+    return `Just the${which}${words} ${what} (${place})${when}`;
   }
   const attribute =
     by === "attribute"

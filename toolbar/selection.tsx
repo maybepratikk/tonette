@@ -16,6 +16,7 @@ import {
   pick,
   playInstead,
   playsNow,
+  preview,
   select,
   useStudio,
 } from "@/lib/store";
@@ -29,8 +30,10 @@ import {
   suiting,
   withAttribute,
   type Picked,
+  type Plays,
   type Scope,
 } from "./find";
+import type { Heard } from "./heard";
 import { givenTo, setNames, type Options } from "./listen";
 import { Outlines } from "./outlines";
 import { Picker } from "./picker";
@@ -78,6 +81,7 @@ export function useSelection({
   options,
   show,
   covers,
+  heard,
 }: {
   /** Whether the panel is. */
   open: boolean;
@@ -86,6 +90,8 @@ export function useSelection({
   show: (open: boolean) => void;
   /** Whether the panel is over most of the page. */
   covers: () => boolean;
+  /** What an element's code plays, where someone listens for that. */
+  heard?: (element: Element) => Heard;
 }) {
   const studio = useStudio();
   const { all, active, alone, picked: on } = studio;
@@ -100,18 +106,40 @@ export function useSelection({
   const [taken, setTaken] = useState<Picked | null>(null);
   const [showing, setShowing] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
-  const scope = taken?.scopes.find(({ key, sound }) =>
-    on ? key === on.key : !all && alone && sound === active,
-  );
+  const isIt = ({ key, sound }: Scope) =>
+    on ? key === on.key : !all && alone && sound === active;
+  // Of the sounds it plays, the one the panel is on.
+  const playing = taken?.plays.find(({ scopes }) => scopes.some(isIt));
+  const scope = playing?.scopes.find(isIt);
   const part: Part | undefined = on && known[on.key];
   const isOn = !!(scope || part);
+
+  const take = (scope: Scope, from: Plays) => {
+    // One of them starts out as they all are by now.
+    const whole = from.scopes.find(({ id }) => id === "all")?.key;
+    const now = whole && parts[whole];
+    if (scope.id === "only" && now && !(scope.key! in parts)) {
+      const { from, edits, detached } = now;
+      Object.assign(scope.part!, { from, edits, detached });
+      scope.part!.before = { from, edits, detached };
+    }
+    if (scope.key) pick(scope.key, plain(scope.part!));
+    else select(scope.sound!, true);
+    setShowing(true);
+  };
+
+  const begin = (plays: Plays) =>
+    take(
+      plays.scopes.find(({ id }) => id === plays.first)!,
+      plays,
+    );
 
   // What's on the page of it, looked for again now and then. When none of it
   // is there any more, there's nothing to be on.
   const [elements, setElements] = useState<Element[]>([]);
   const [count, setCount] = useState(0);
   const [here, setHere] = useState<string[]>([]);
-  const everyOne = taken?.scopes.find(({ id }) => id === "all");
+  const everyOne = playing?.scopes.find(({ id }) => id === "all");
   useEffect(() => {
     const where = part?.where;
     const find = scope
@@ -124,6 +152,17 @@ export function useSelection({
     let missed = 0;
     const look = () => {
       if (document.hidden) return;
+      // More may be known of it since.
+      if (taken?.heard && scope && taken.element.isConnected) {
+        const now = heard!(taken.element);
+        if (JSON.stringify(now) !== JSON.stringify(taken.heard)) {
+          const next = pickedFrom(taken.element, parts, options, now);
+          setTaken(next);
+          if (!next.plays.some(({ scopes }) => scopes.some(isIt)))
+            begin(next.plays[next.first]);
+          return;
+        }
+      }
       if (find) {
         const next = shown(find());
         missed = next.length ? 0 : missed + 1;
@@ -149,21 +188,7 @@ export function useSelection({
     const timer = setInterval(look, LOOK);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope, everyOne, on?.key, parts]);
-
-  const take = (scope: Scope, from = taken) => {
-    // One of them starts out as they all are by now.
-    const whole = from?.scopes.find(({ id }) => id === "all")?.key;
-    const now = whole && parts[whole];
-    if (scope.id === "only" && now && !(scope.key! in parts)) {
-      const { from, edits, detached } = now;
-      Object.assign(scope.part!, { from, edits, detached });
-      scope.part!.before = { from, edits, detached };
-    }
-    if (scope.key) pick(scope.key, plain(scope.part!));
-    else select(scope.sound!, true);
-    setShowing(true);
-  };
+  }, [scope, everyOne, on?.key, parts, taken]);
 
   // ---- Picking ----
 
@@ -181,7 +206,7 @@ export function useSelection({
   const onPick = (element: Element, keyboard: boolean) => {
     cancel();
     setAdjusting(false);
-    const found = pickedFrom(element, parts, options);
+    const found = pickedFrom(element, parts, options, heard?.(element));
     setTaken(found);
     // Clear of the panel, where that's a sheet over most of the page.
     const { top, bottom } = element.getBoundingClientRect();
@@ -192,10 +217,7 @@ export function useSelection({
           ? "instant"
           : "smooth",
       });
-    take(
-      found.scopes.find(({ id }) => id === found.first)!,
-      found,
-    );
+    begin(found.plays[found.first]);
     if (keyboard)
       setTimeout(() => row.current?.querySelector("button")?.focus(), 50);
     // The files it's in take a moment to look up.
@@ -203,7 +225,9 @@ export function useSelection({
       sourceOf(found.origin.inside),
       sourceOf(found.origin.site),
     ]).then(([inside, used]) => {
-      for (const { id, key, part } of found.scopes) {
+      for (const { id, key, part } of found.plays.flatMap(
+        ({ scopes }) => scopes,
+      )) {
         if (!part?.where) continue;
         const where =
           id === "all" && inside
@@ -227,10 +251,30 @@ export function useSelection({
     return () => window.removeEventListener("pointerdown", hide, true);
   }, [showing]);
 
+  /**
+   * The app has played this, or a control its usual. Gives true when it's the
+   * selected one's, so the panel stays with it.
+   */
+  const follow = (name: string, element: Element | null | undefined) => {
+    if (!taken || !scope || !element || element !== taken.element) return false;
+    const now = pickedFrom(element, parts, options, heard?.(element));
+    const isName = ({ key, sound }: Scope) => (key ?? sound) === name;
+    const next = now.plays.find(({ scopes }) => scopes.some(isName));
+    // The press sounds first, and what comes after it is what counts.
+    if (!next?.call) return !!playing?.call;
+    setTaken(now);
+    take(next.scopes.find(isName)!, next);
+    return true;
+  };
+
   const plays = playsNow(studio);
+  const unsure = !!scope && plays === null && !!taken?.heard?.unsure;
   const adjusted = part ? hasOwn(part) : plays === undefined;
   return {
     known,
+    follow,
+    /** Whether it's only known to be silent until its code plays something. */
+    unsure: unsure && !taken!.heard!.tried,
     /** What it's called on the page. */
     name: isOn ? (scope ? scope.name : part!.label) : undefined,
     /** The ones to pick from the list: those that are here or in the code. */
@@ -288,22 +332,48 @@ export function useSelection({
           <IconChevronLeftMedium size={18} />
           All sounds
         </button>
-        {scope && count > 1 && taken!.scopes.length > 1 && (
-          <Segmented
-            label="Which ones"
-            options={[
-              { value: "all", label: `All ${count}` },
-              { value: "only", label: "Just this one" },
-            ]}
-            value={scope.id}
-            onChange={(id) => take(taken!.scopes.find((one) => one.id === id)!)}
+        {playing && taken!.plays.length > 1 && (
+          <Which
+            all={taken!.plays}
+            value={playing}
+            onChange={(next) => {
+              begin(next);
+              preview();
+            }}
           />
         )}
+        {scope &&
+          (count > 1 || playing!.call) &&
+          playing!.scopes.length > 1 && (
+            <Segmented
+              label="Which ones"
+              options={[
+                {
+                  value: "all",
+                  label: playing!.call ? "Everywhere" : `All ${count}`,
+                },
+                { value: "only", label: "Just this one" },
+              ]}
+              value={scope.id}
+              onChange={(id) =>
+                take(
+                  playing!.scopes.find((one) => one.id === id)!,
+                  playing!,
+                )
+              }
+            />
+          )}
         <SoundRow
+          unsure={unsure && !taken!.heard!.tried}
           plays={plays}
           from={part ? part.from : (plays ?? active)}
           adjusted={adjusted}
-          suits={suiting(taken?.word ?? part?.where?.kind, active, on)}
+          suits={suiting(
+            taken?.word ?? part?.where?.kind,
+            active,
+            on,
+            playing ? playing.call : part?.where?.call,
+          )}
         />
         <Row
           label="Adjust"
@@ -322,6 +392,16 @@ export function useSelection({
               }, 220);
           }}
         />
+        {unsure && (
+          <p
+            role="status"
+            className="px-3.5 pt-1 text-xs text-pretty text-muted-foreground"
+          >
+            {taken!.heard!.tried
+              ? "Nothing played when you pressed it."
+              : "Its code may play a sound. Press it once to see which."}
+          </p>
+        )}
       </div>
     ),
   };
@@ -366,15 +446,73 @@ function Row({
   );
 }
 
+/** Which of its sounds, for something that plays more than one. */
+function Which({
+  all,
+  value,
+  onChange,
+}: {
+  all: Plays[];
+  value: Plays;
+  onChange: (next: Plays) => void;
+}) {
+  const names = all.map(({ name }) => name);
+  const choose = (name: string) =>
+    onChange(all.find((one) => one.name === name)!);
+  // As wide as the longest, side by side, or in a list where that's too much.
+  const longest = Math.max(...names.map(({ length }) => length));
+  if ((longest + 2) * names.length <= 44)
+    return (
+      <Segmented
+        label="Which sound"
+        silent
+        options={names.map((name) => ({ value: name, label: name }))}
+        value={value.name}
+        onChange={choose}
+      />
+    );
+  return (
+    <SoundMenu
+      label="Which sound"
+      value={value.name}
+      over
+      groups={[{ items: names }]}
+      nameOf={(name) => name}
+      onChange={choose}
+      buttonClassName={cn(ROW, "hover:bg-control-hover")}
+    >
+      {({ open, instant }) => (
+        <>
+          When it plays
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            {value.name}
+            <IconChevronDownMedium
+              size={18}
+              className={cn(
+                "transition-[rotate] ease-out",
+                instant ? "duration-0" : "duration-180",
+                open && "rotate-180",
+              )}
+            />
+          </span>
+        </>
+      )}
+    </SoundMenu>
+  );
+}
+
 type Option = SoundId | "none" | "more";
 
 /** The sound it plays, and the ones to choose from. */
 function SoundRow({
+  unsure,
   plays,
   from,
   adjusted,
   suits,
 }: {
+  /** Whether its code may play one that nobody has heard yet. */
+  unsure: boolean;
   plays: SoundId | null | undefined;
   /** The one it starts from, when it's adjusted. */
   from: SoundId | null;
@@ -449,7 +587,7 @@ function SoundRow({
         <>
           Sound
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            {adjusted ? `${name}, adjusted` : name}
+            {unsure ? "Not heard yet" : adjusted ? `${name}, adjusted` : name}
             <IconChevronDownMedium
               size={18}
               className={cn(

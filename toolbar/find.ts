@@ -1,5 +1,6 @@
 import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
-import { soundIds, type SoundId } from "@/lib/sounds";
+import { soundGroups } from "@/lib/examples";
+import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
 import {
   ANY,
   FIELD,
@@ -10,6 +11,7 @@ import {
   type Kind,
   type Options,
 } from "./listen";
+import type { Heard } from "./heard";
 import { NONE } from "./sounds";
 
 // Finds the part of an app someone points at, and everything like it. React
@@ -88,7 +90,7 @@ function siteIn(stack: string | null | undefined) {
 }
 
 /** The same without what changes each time the file is built. */
-const steady = (site: string | undefined) =>
+export const steady = (site: string | undefined) =>
   site?.replace(/\?[\w.=&-]*(?=:\d+:\d+$)/, "");
 
 const isLibrary = (site: string | undefined) =>
@@ -165,9 +167,13 @@ function isComponent(element: Element, component: string) {
   );
 }
 
+/** What React gave an element, with the functions on it. */
+export const propsOf = (element: Element) =>
+  read<Record<string, unknown>>(element, "__reactProps$");
+
 /** Whether the app does something when it's pressed. */
-function isPressed(element: Element) {
-  const props = read<Record<string, unknown>>(element, "__reactProps$");
+export function isPressed(element: Element) {
+  const props = propsOf(element);
   if (
     ["onClick", "onPointerDown", "onMouseDown", "onPointerUp"].some(
       (name) => typeof props?.[name] === "function",
@@ -211,6 +217,7 @@ export function wordFor(element: Element) {
   if (ROLES[role]) return ROLES[role];
   if (kind) return kind === "choice" ? "option" : WORDS[kind];
   if (element.matches(FIELD)) return "field";
+  if (element.matches("input[type=file]")) return "upload";
   return element.localName === "li" ? "list item" : "box";
 }
 
@@ -438,12 +445,20 @@ function siteIsHere({ site, tag }: Where) {
 const MADE_UP =
   /[:«]r[\da-z]{0,3}[:»]|_r_[\da-z]+_|^(radix|headlessui|react-aria|base-ui|mui)-/i;
 
-const textAlone = (element: Element) => textOf(element, 40);
+export const textAlone = (element: Element) => textOf(element, 40);
 
-function isOnly(element: Element, { only }: Where) {
+// The words on a button often change right as its code plays something, to say
+// that it worked. So once it's known which one it is, it stays that one.
+const settled = new WeakMap<object, WeakRef<Element>>();
+const settle = (element: Element, { only }: Where) =>
+  settled.set(only!, new WeakRef(element));
+
+function isOnly(element: Element, { only, call }: Where) {
   if (!only) return true;
   if (only.path !== location.pathname) return false;
   if (only.id) return element.id === only.id;
+  const known = call !== undefined && settled.get(only)?.deref();
+  if (known && known.isConnected) return known === element;
   return textAlone(element) === only.text;
 }
 
@@ -464,10 +479,13 @@ export function allOf(where: Where): Element[] {
 export const shown = (elements: Element[]) => elements.filter(isShown);
 
 /** Whether an element is one of a part, wherever the app is by now. */
-function isPart(element: Element, where: Where) {
+export function isPart(element: Element, where: Where) {
   if (!isAlike(element, where, siteIsHere(where)) || !isOnly(element, where))
     return false;
-  return !where.only || allOf(where).includes(element);
+  if (!where.only) return true;
+  const isIt = allOf(where).includes(element);
+  if (isIt && where.call !== undefined) settle(element, where);
+  return isIt;
 }
 
 /**
@@ -476,13 +494,20 @@ function isPart(element: Element, where: Where) {
  */
 export function partOf(element: Element, parts: Parts) {
   const found = Object.entries(parts).filter(
-    ([, { where }]) => where && isPart(element, where),
+    ([, { where }]) => where && !where.call && isPart(element, where),
   );
   const one = found.find(([, { where }]) => where!.only) ?? found[0];
   if (one) return one[0];
   const given = givenTo(element);
   return given && Object.hasOwn(parts, given) ? given : undefined;
 }
+
+/** The one this element has instead of a sound that its code plays. */
+export const callOf = (element: Element, call: string, parts: Parts) =>
+  Object.keys(parts).find((key) => {
+    const { where } = parts[key];
+    return where?.call === call && isPart(element, where);
+  });
 
 function describe(
   element: Element,
@@ -532,6 +557,31 @@ function likeIt(element: Element, was: SoundId | null): Where {
 export const withAttribute = (name: string) =>
   everything(`[data-sound=${JSON.stringify(name)}]`);
 
+/** How to find this element alone, among the ones like it. */
+export function aloneOf(
+  element: Element,
+  was: SoundId | null = null,
+  { origin = originOf(element), where = likeIt(element, was) } = {},
+  family = allOf(where),
+): Where {
+  const text = textAlone(element);
+  const twins = family.filter((other) => textAlone(other) === text);
+  return {
+    ...describe(element, origin, where, was),
+    site: steady(origin.site),
+    count: family.length,
+    nth: family.indexOf(element) + 1,
+    only: {
+      path: location.pathname,
+      text,
+      // One made up as the page is drawn is another one next time.
+      id: MADE_UP.test(element.id) ? "" : element.id,
+      index: Math.max(twins.indexOf(element), 0),
+      same: twins.length > 1,
+    },
+  };
+}
+
 /** What to change the sound of: everything like it, or only this one. */
 export interface Scope {
   id: "all" | "only";
@@ -545,12 +595,25 @@ export interface Scope {
   part?: Part;
 }
 
+/** One of the sounds that a picked element plays. */
+export interface Plays {
+  /** Tap, or Success. */
+  name: string;
+  /** The name in the `play` in its code, when that's what plays it. */
+  call?: string;
+  scopes: Scope[];
+  first: Scope["id"];
+}
+
 export interface Picked {
+  element: Element;
   origin: Origin;
   /** What it's called on the page. */
   word: string;
-  scopes: Scope[];
-  first: Scope["id"];
+  /** Usually one. The first is what to show. */
+  plays: Plays[];
+  first: number;
+  heard?: Heard;
 }
 
 /** What every control with the same usual sound is, together. */
@@ -576,6 +639,8 @@ const SUITS: Record<string, SoundId[]> = {
   expand: ["expand", "open", "swipe", "tap", "select", "tick"],
   choice: ["select", "tick", "tap", "step", "swipe", "digit"],
   press: ["tap", "select", "tick", "add", "like", "delete"],
+  good: ["success", "accept", "complete", "copy", "check", "send"],
+  bad: ["failure", "error", "warning", "info", "disconnect", "stop"],
 };
 const CHOICES = ["radio", "tab", "option", "select", "tree item", "combobox"];
 
@@ -584,7 +649,14 @@ export function suiting(
   word: string | undefined,
   plays: SoundId,
   on?: { part: Part },
+  call?: string,
 ): SoundId[] {
+  if (call) {
+    const like = on?.part.before?.from ?? plays;
+    const own = [SUITS.good, SUITS.bad].find((some) => some.includes(like));
+    const group = soundGroups.find(({ sounds }) => sounds.includes(like));
+    return own ?? [...new Set([like, ...(group?.sounds ?? [])])];
+  }
   const usual = on ? on.part.before?.from : plays;
   return (
     SUITS[word ?? ""] ??
@@ -604,6 +676,7 @@ export function pickedFrom(
   element: Element,
   parts: Parts,
   options: Options,
+  heard?: Heard,
 ): Picked {
   const given = givenTo(element);
   const usual =
@@ -614,7 +687,7 @@ export function pickedFrom(
         : usualOf(element, options);
   const own = Object.entries(parts);
   const mine = own.find(
-    ([, { where }]) => where?.only && isPart(element, where),
+    ([, { where }]) => where?.only && !where.call && isPart(element, where),
   );
   const theirs = own.find(([key, { where }]) =>
     where ? !where.only && isPart(element, where) : key === given,
@@ -675,25 +748,11 @@ export function pickedFrom(
   const everyOne = scopes[0];
   const text = textAlone(element);
   const family = attributed ? allOf(likeIt(element, usual)) : alike;
-  const twins = family.filter((other) => textAlone(other) === text);
-  const alone: Where = {
-    ...describe(element, origin, where, usual),
-    count: family.length,
-    nth: family.indexOf(element) + 1,
-    only: {
-      path: location.pathname,
-      text,
-      // One made up as the page is drawn is another one next time.
-      id: MADE_UP.test(element.id) ? "" : element.id,
-      index: Math.max(twins.indexOf(element), 0),
-      same: twins.length > 1,
-    },
-  };
+  const alone = aloneOf(element, usual, { origin, where }, family);
   if (attributed) {
     alone.by = "attribute";
     alone.attribute = ["data-sound", theirs[0]];
   }
-  alone.site = steady(origin.site);
   const words = text.split(" ").slice(0, 2).join(" ");
   scopes.push({
     id: "only",
@@ -720,5 +779,75 @@ export function pickedFrom(
     },
   });
 
-  return { origin, word, scopes, first: mine ? "only" : scopes[0].id };
+  // ---- What its code plays ----
+
+  const played = (heard?.names ?? []).flatMap((call): Plays[] => {
+    // The code can have it under a name of its own.
+    const named = parts[call]?.where ? undefined : parts[call];
+    const from = soundIds.includes(call as SoundId)
+      ? (call as SoundId)
+      : named?.from;
+    if (from === undefined || call === usual) return [];
+    const title = named?.label ?? soundNames[from!];
+    const key = callOf(element, call, parts);
+    const { edits, detached } = named ?? {};
+    return [
+      {
+        name: title,
+        call,
+        first: key ? "only" : "all",
+        scopes: [
+          {
+            id: "all",
+            name: title,
+            ...(named ? { key: call, part: named } : { sound: from! }),
+            elements: () => {
+              const others = everything(
+                `[data-plays~=${JSON.stringify(call)}]`,
+              );
+              const mine = element.isConnected ? [element] : allOf(alone);
+              return [...new Set([...mine, ...others])];
+            },
+          },
+          {
+            id: "only",
+            name: title,
+            key:
+              key ??
+              nameFor(`${text.split(" ")[0] || word} ${call}`, word, parts),
+            part: key
+              ? parts[key]
+              : {
+                  label: short(
+                    `${text.split(" ")[0] || cap(word)}: ${title}`,
+                    20,
+                  ),
+                  from,
+                  edits,
+                  detached,
+                  before: { from, edits, detached },
+                  where: {
+                    ...alone,
+                    only: { ...alone.only! },
+                    call,
+                    was: from,
+                  },
+                },
+            elements: () =>
+              element.isConnected ? [element] : allOf({ ...alone, call }),
+          },
+        ],
+      },
+    ];
+  });
+  for (const { scopes } of played) settle(element, scopes[1].part!.where!);
+  const press: Plays = {
+    name: usual ? soundNames[usual] : "Press",
+    scopes,
+    first: mine ? "only" : scopes[0].id,
+  };
+  // What's silent, or claimed by the code, isn't one of its sounds.
+  const isSilent = !(mine ?? theirs)?.[1].from && (!usual || heard?.instead);
+  const plays = played.length && isSilent ? played : [press, ...played];
+  return { element, origin, word, plays, first: 0, heard };
 }

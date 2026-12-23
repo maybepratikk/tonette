@@ -34,14 +34,15 @@ import { cn } from "@/lib/utils";
 import { CopyPrompt } from "./copy-prompt";
 import { useDrag } from "./drag";
 import { inPanel } from "./changes";
-import { partOf } from "./find";
+import { callOf, partOf } from "./find";
+import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
 import { useNewest } from "./newest";
-import { inCode, isDone, promptFor } from "./prompt";
+import { inCode, isDone, nameInCode, promptFor } from "./prompt";
 import type { Options } from "./listen";
 import { usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
-import { isMuted, onMuted, onPlay, setMuted } from "./sounds";
+import { isMuted, NONE, onMuted, onPlay, setInstead, setMuted } from "./sounds";
 import { Update } from "./update";
 
 /** All of the panel's CSS. The build puts it here. */
@@ -175,23 +176,62 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     },
     [open, toggle],
   );
-  const selection = useSelection({ open, options, show, covers });
-  const { known } = selection;
+  const heard = useCallback(
+    (element: Element) =>
+      heardFrom(element, Object.keys({ ...given.sounds, ...given.changes })),
+    [given],
+  );
+  const selection = useSelection({ open, options, show, covers, heard });
+  const { known, follow } = selection;
   usePlaying(known, given);
+
+  // The app's own `play` has what's changed for the one that was pressed.
+  useEffect(() => watch(), []);
+  useEffect(() => {
+    for (const [key, part] of Object.entries(known))
+      if (part.where?.call) expect(part.where, nameInCode(key, part));
+    const tell = (name: string) => {
+      const element = leadsTo(name);
+      const key = element && callOf(element, name, known);
+      if (key) return known[key].from === null ? NONE : key;
+      // The code may have it by now, and then there's nothing left to change.
+      const done =
+        element &&
+        wasNew() &&
+        Object.keys(known).find((key) => {
+          const { where } = known[key];
+          return (
+            where?.call &&
+            nameInCode(key, known[key]) === name &&
+            callOf(element, where.call, { [key]: known[key] })
+          );
+        });
+      if (done) forget(done);
+      return name;
+    };
+    setInstead((name) => {
+      const plays = tell(name);
+      // Nothing sounds then, but what's selected still has it.
+      if (isMuted()) follow(plays, lastHeard());
+      return plays;
+    });
+    return () => setInstead();
+  }, [known, follow]);
 
   // It follows the app: what you press is what you can change.
   useEffect(
     () =>
       onPlay((name, by) => {
+        setPlayed((count) => count + 1);
+        if (follow(name, by === undefined ? lastHeard() : by)) return;
         const key = (by && partOf(by, known)) ?? name;
         const part = Object.hasOwn(known, key) ? known[key] : undefined;
         const id = part ? (part.from ?? "tap") : (name as SoundId);
         if (open && all) hear(id);
         else if (part) pick(key, plain(part));
         else if (!alone || id !== active) select(id);
-        setPlayed((count) => count + 1);
       }),
-    [open, all, active, alone, known],
+    [open, all, active, alone, known, follow],
   );
 
   // Whether the code has it all depends on the page too, so it looks again
@@ -278,6 +318,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 name={name}
                 lead={lead}
                 selected={selection.name}
+                unsure={selection.unsure}
                 parts={selection.listed}
               >
                 <span className="relative">

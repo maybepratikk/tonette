@@ -43,6 +43,7 @@ export function PanelHead({
   lead,
   selected,
   parts: listed,
+  unsure = false,
   children,
 }: {
   open: boolean;
@@ -53,6 +54,8 @@ export function PanelHead({
   selected?: string;
   /** The parts to pick from the list, by name, and what they're called. */
   parts?: Record<string, string>;
+  /** Whether its silence isn't the whole story, as its code may play one. */
+  unsure?: boolean;
   children: ReactNode;
 }) {
   const studio = useStudio();
@@ -175,7 +178,9 @@ export function PanelHead({
           {all
             ? soundNames[active]
             : silent
-              ? "Silent"
+              ? unsure
+                ? "Not heard yet"
+                : "Silent"
               : seconds(length(sound))}
         </span>
       </button>

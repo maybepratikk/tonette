@@ -92,17 +92,26 @@ export function onPlay(listener: PlayListener) {
   };
 }
 
+let instead = (name: string) => name;
+
+/** Has the panel say what the app's own `play` plays, for what's changed there. */
+export function setInstead(tell: typeof instead = (name) => name) {
+  instead = tell;
+}
+
 /** Plays a sound by name, or one made from settings. */
 export function play(
   sound: string | Partial<Sound>,
   { on, ...options }: PlayOptions = {},
   by?: Element | null,
 ) {
+  // Without what it's for, it's the app's own code that asks.
+  if (by === undefined && typeof sound === "string") sound = instead(sound);
   if (isMuted()) return () => {};
   const settings = typeof sound === "string" ? sounds[sound] : sound;
   if (!settings) return () => {};
   if (on) animate(on, settings);
   if (typeof sound === "string")
-    playListeners.forEach((listener) => listener(sound, by));
+    playListeners.forEach((listener) => listener(sound as string, by));
   return playSound(settings, options);
 }

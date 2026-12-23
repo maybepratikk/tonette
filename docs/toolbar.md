@@ -106,6 +106,15 @@ What you change here is only for what you selected, so nothing else moves with i
 
 It works on things that make no sound yet, too, like a `div` with a click handler.
 
+### Sounds your code plays
+
+Some buttons say how it went: they play Success or Failure once a save is done. Select one and you see those sounds, each with its own choice:
+
+- **Everywhere** changes Success for your whole app.
+- **Just this one** changes it only when this button plays it.
+
+The panel learns what a button plays as you use your app, and remembers it. If it says **Not heard yet**, press the button once. To show it from the start, [name the sounds in code](#play-your-own). This needs version 0.1.3 or later.
+
 ## Give an element its sound in code
 
 A `data-sound` attribute says what an element plays. It needs no handler, and it works in server components:
@@ -146,7 +155,15 @@ export function SaveButton({ save }: { save: () => Promise<boolean> }) {
 }
 ```
 
-It takes a few [options](using-the-sounds.md#options), like playing lower or quieter.
+It takes a few [options](using-the-sounds.md#options), like playing lower or quieter. [Which sound goes where](../package/README.md#where-each-sound-goes) is in the package's README, for all 44.
+
+`data-plays` tells the panel what the button's code plays, so **Select** shows it before you've ever pressed it. It makes no sound itself:
+
+```tsx
+<button data-plays="success failure" onClick={onSave}>
+  Save
+</button>
+```
 
 ## Keep your changes
 
@@ -209,6 +226,7 @@ The sounds stay, and the panel goes. It's loaded behind a check of `process.env.
 
 - A `div` that only has a click handler is silent until you give it a sound. Make it a `button` if you can, so it works with a keyboard too.
 - **Select** knows your components from what React says during development. Where it can't tell, it goes by attributes, then by how things look alike, so check the outlines before you change anything.
+- The panel links a sound to the press that led to it. When two presses could have, it doesn't guess, so press the button again by itself. `data-plays` settles it.
 - An element you picked with **Just this one** is found again by its page and its text. If either changes, pick it again.
 - A dialog that takes a while to open may play Tap first.
 - The first sound after a page loads can be a little late.
