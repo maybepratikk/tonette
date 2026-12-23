@@ -33,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CopyPrompt } from "./copy-prompt";
 import { useDrag } from "./drag";
+import { justUpdated } from "./helper";
 import { inPanel } from "./changes";
 import { callOf, partOf } from "./find";
 import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
@@ -155,21 +156,27 @@ function taken() {
   return Math.round(most);
 }
 
+// Asked once, as React may start a component more than once.
+const isUpdated = justUpdated();
+
 function Toolbar({ given, options }: { given: Given; options: Options }) {
   const studio = useStudio();
   const { all, active, alone } = studio;
   const muted = useSyncExternalStore(onMuted, isMuted);
-  const [open, setOpen] = useState(false);
+  // Someone had it open when they pressed Update, before the page loaded again.
+  const [updated, setUpdated] = useState(isUpdated);
+  const [open, setOpen] = useState(updated);
   const { shell, name, lead, moving, move } = useMorph();
   const { dragging, placed, onPointerDown, onClickCapture, onDoubleClick } =
     useDrag(shell, open);
-  const newest = useNewest();
+  const newest = useNewest(open);
   // How many sounds the app has played, for checking it from outside.
   const [played, setPlayed] = useState(0);
 
   const toggle = useCallback(() => {
     move();
     setOpen((open) => !open);
+    setUpdated(false);
   }, [move]);
   const show = useCallback(
     (next: boolean) => {
@@ -339,7 +346,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                     <IconVolumeFull size={18} />
                   )}
                   {/* The closed button's word that there's an update. */}
-                  {newest.version && (
+                  {newest.isNews && (
                     <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-2 ring-toast" />
                   )}
                 </span>
@@ -376,7 +383,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
             </div>
 
             <div ref={foot} className={cn(shellStyles.fade, "border-t p-3")}>
-              <Update version={newest.version} onSkip={newest.skip} />
+              <Update version={newest.version} updated={updated} />
               <CopyPrompt
                 empty={done}
                 text={() => promptFor({ given, was: starting(), now: studio })}

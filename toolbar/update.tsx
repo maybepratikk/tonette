@@ -1,100 +1,145 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
-import { Swap } from "@/components/swap";
-import { packageName } from "@/lib/site";
+import { packageName, packageVersion } from "@/lib/site";
+import { cn } from "@/lib/utils";
 import { copy } from "./copy-prompt";
-import { IconCheckmark2Medium, IconCrossMedium } from "./icons";
+import { hasHelper, update } from "./helper";
 
 const COMMAND = `npm install ${packageName}@latest`;
 
+const changelog = (version: string) =>
+  `https://tonette.maybepratik.com/changelog#v${version}`;
+
+const quiet =
+  "rounded-full text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground";
+
+type State =
+  | "out"
+  | "updating"
+  | "failed"
+  | "copied"
+  // The browser wouldn't copy it, so it's there to select.
+  | "command";
+
 /**
- * Says that a newer version is out. A page can't install anything, so pressing
- * it copies the command that does.
+ * One line that says a newer version is out, and what becomes of it. With the
+ * helper in the app's dev server, pressing it does it all. A page can't
+ * install anything by itself, so otherwise it copies the command.
  */
 export function Update({
   version,
-  onSkip,
+  updated,
 }: {
   version: string | undefined;
-  onSkip: () => void;
+  /** Whether this page was just updated to the version it has. */
+  updated: boolean;
 }) {
   // Still there while it closes.
   const [shown, setShown] = useState(version);
   if (version && version !== shown) setShown(version);
 
-  const [copied, setCopied] = useState<boolean>();
-  const [ticked, setTicked] = useState(false);
+  const [state, setState] = useState<State>("out");
   const row = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => void (gone.current = true);
+  }, []);
 
+  const copyCommand = async () => {
+    const root = row.current!.getRootNode() as ShadowRoot;
+    setState((await copy(COMMAND, root)) ? "copied" : "command");
+  };
   const press = async () => {
-    const done = await copy(COMMAND, row.current!.getRootNode() as ShadowRoot);
-    setCopied(done);
-    setTicked(done);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setTicked(false), 2000);
+    if (!hasHelper()) return copyCommand();
+    setState("updating");
+    if (!(await update(shown!)) && !gone.current) setState("failed");
+  };
+
+  const says: Record<State, ReactNode> = {
+    out: (
+      <a
+        href={changelog(shown ?? packageVersion)}
+        target="_blank"
+        rel="noreferrer"
+        title="See what’s new"
+        className={quiet}
+      >
+        {shown} is out
+      </a>
+    ),
+    updating: (
+      <span className="motion-safe:animate-pulse">Updating to {shown}…</span>
+    ),
+    failed: <span title="Your terminal says why">That didn’t install</span>,
+    copied: "Paste in your terminal, then restart",
+    command: (
+      <code className="font-mono text-xs text-foreground select-all">
+        {COMMAND}
+      </code>
+    ),
+  };
+  const does: Partial<Record<State, ReactNode>> = {
+    out: (
+      <Press
+        onClick={press}
+        title={hasHelper() ? "Install it and reload" : `Copy ${COMMAND}`}
+      >
+        Update
+      </Press>
+    ),
+    failed: (
+      <Press onClick={copyCommand} title={`Copy ${COMMAND}`}>
+        Copy command
+      </Press>
+    ),
+    copied: (
+      <Press onClick={copyCommand} title={`Copy ${COMMAND}`}>
+        Copied
+      </Press>
+    ),
   };
 
   return (
-    <Collapse open={!!version}>
-      <div ref={row} className="pb-3">
-        <div className="flex items-center gap-1 pl-3.5">
+    <Collapse open={!!version || updated}>
+      <div
+        ref={row}
+        className="flex h-9.5 items-center justify-between pb-1.5 pl-3.5 text-[13px] text-muted-foreground tabular-nums pointer-coarse:h-11.5"
+      >
+        <span role="status" className="truncate">
+          {version || !updated ? says[state] : `Updated to ${packageVersion}`}
+        </span>
+        {version || !updated ? (
+          does[state]
+        ) : (
           <a
-            href={`https://tonette.maybepratik.com/changelog#v${shown}`}
+            href={changelog(packageVersion)}
             target="_blank"
             rel="noreferrer"
-            title="See what’s new"
-            className="mr-auto rounded-full text-[13px] text-muted-foreground tabular-nums underline decoration-border underline-offset-3 transition-colors duration-150 ease-out hover:text-foreground"
+            className={cn(quiet, "px-3.5")}
           >
-            {shown} is out
+            What’s new
           </a>
-          <button
-            type="button"
-            title={`Copy ${COMMAND}`}
-            onClick={press}
-            className={buttonClass("quiet")}
-          >
-            <Swap
-              swapped={ticked}
-              to={
-                <>
-                  <IconCheckmark2Medium size={18} />
-                  Copied
-                </>
-              }
-            >
-              Update
-            </Swap>
-          </button>
-          <button
-            type="button"
-            aria-label={`Skip ${shown}`}
-            title="Skip this version"
-            onClick={onSkip}
-            className={buttonClass("icon")}
-          >
-            <IconCrossMedium size={18} />
-          </button>
-        </div>
-        <Collapse open={copied !== undefined}>
-          <div
-            role="status"
-            className="px-3.5 pt-2 text-xs text-muted-foreground"
-          >
-            {copied !== undefined && (
-              <>
-                {copied ? "Paste it" : "Run this"} in your project’s terminal,
-                then restart your dev server:
-                <code className="mt-1 block font-mono text-foreground select-all">
-                  {COMMAND}
-                </code>
-              </>
-            )}
-          </div>
-        </Collapse>
+        )}
       </div>
     </Collapse>
+  );
+}
+
+function Press(props: {
+  onClick: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={buttonClass(
+        "icon",
+        "w-auto px-3.5 text-foreground pointer-coarse:w-auto",
+      )}
+    />
   );
 }
