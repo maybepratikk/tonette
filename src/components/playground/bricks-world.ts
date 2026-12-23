@@ -367,7 +367,8 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
-  canvas.addEventListener("touchstart", onTouch, { passive: false });
+  // On the box, as Chrome only asks a canvas the first time.
+  box.addEventListener("touchstart", onTouch, { passive: false });
 
   return {
     step,

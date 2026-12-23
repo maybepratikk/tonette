@@ -320,15 +320,13 @@ export function makeBlocks({ canvas, box, wake }: Start): BlocksWorld {
     if (!moved && e.type === "pointerup") toss(i);
     wake();
   };
-  // A finger on a block moves it; anywhere else it scrolls the page.
-  const onTouch = (e: TouchEvent) => {
-    if (hit(e.touches[0])) e.preventDefault();
-  };
+  // The page has nothing to scroll, so a finger that goes up or down is a
+  // throw as well.
+  canvas.style.touchAction = "pinch-zoom";
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
-  canvas.addEventListener("touchstart", onTouch, { passive: false });
 
   const either = () => (Math.random() < 0.5 ? -1 : 1);
   function toss(i: number) {
