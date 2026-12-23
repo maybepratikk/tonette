@@ -1,33 +1,18 @@
+import { buttonClass } from "@/components/button";
+import { IconCupHot } from "@/components/icons";
 import { linkClass, Links, Pages } from "@/components/links";
 import { author, supportUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** The site for language models, src/app/llms.txt. */
-function ForModels({ className }: { className?: string }) {
-  return (
-    <a href="/llms.txt" className={cn(linkClass, className)}>
-      llms.txt
-    </a>
-  );
-}
-
-/** The end of a page: who made this, and the pages about it. */
+/** The end of a page: who made this, how to thank them, and the other pages. */
 export function SiteFooter({
   underContents = false,
 }: {
-  /**
-   * For the home page: only what the contents menu had no room for, and
-   * nothing at all where it has room for everything.
-   */
+  /** For the home page: only the links the contents menu had no room for. */
   underContents?: boolean;
 }) {
   return (
-    <footer
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t pt-4 text-[13px]/[1.5]",
-        underContents && !supportUrl && "taller:hidden",
-      )}
-    >
+    <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t pt-4 text-[13px]/[1.5]">
       {!underContents && (
         <p className="text-muted-foreground">
           Made by{" "}
@@ -41,23 +26,33 @@ export function SiteFooter({
           </a>
         </p>
       )}
-      {/* On a phone the other links fill their row. */}
-      {!underContents && <ForModels className="sm:hidden" />}
-      <div className="flex flex-wrap gap-x-5">
-        <Pages className={cn("gap-x-5", underContents && "tall:hidden")} />
-        <Links className={cn("gap-x-5", underContents && "taller:hidden")} />
-        {supportUrl && (
-          <a
-            href={supportUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            Support
-          </a>
+      <div
+        className={cn(
+          "flex flex-wrap gap-x-5",
+          !underContents && "order-last w-full",
         )}
-        <ForModels className={underContents ? undefined : "max-sm:hidden"} />
+      >
+        {/* On a phone they're two even rows. */}
+        <Pages
+          className={cn(
+            "gap-x-5 max-sm:w-full",
+            underContents && "tall:hidden",
+          )}
+        />
+        <Links className={cn("gap-x-5", underContents && "taller:hidden")} />
+        <a href="/llms.txt" className={linkClass}>
+          llms.txt
+        </a>
       </div>
+      <a
+        href={supportUrl}
+        target="_blank"
+        rel="noreferrer"
+        className={buttonClass("quiet", "pl-3")}
+      >
+        <IconCupHot size={16} />
+        Buy me a coffee
+      </a>
     </footer>
   );
 }

@@ -15,6 +15,7 @@ export {
   IconCircleInfo,
   IconCircleX,
   IconCrossMedium,
+  IconCupHot,
   IconDotGrid2x3,
   IconExclamationTriangle,
   IconHeart,
