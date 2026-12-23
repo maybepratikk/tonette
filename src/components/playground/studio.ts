@@ -57,14 +57,28 @@ function colourOf(css: string) {
 /** A canvas with a camera, lit the same for everything on the page. */
 export function studio(
   canvas: HTMLCanvasElement,
-  { fov, from, to }: { fov: number; from: number[]; to: number[] },
+  {
+    fov,
+    from,
+    to,
+    behind = "--card",
+    wide = 16 / 9,
+  }: {
+    fov: number;
+    from: number[];
+    to: number[];
+    /** The token of the colour behind it all. */
+    behind?: string;
+    /** In a box narrower than this, it's no less wide. */
+    wide?: number;
+  },
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = NeutralToneMapping;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new Scene();
   scene.background = colourOf(
-    getComputedStyle(canvas.parentElement!).getPropertyValue("--card"),
+    getComputedStyle(canvas.parentElement!).getPropertyValue(behind),
   );
   let room: WebGLRenderTarget | undefined;
   const light = () => {
@@ -108,7 +122,7 @@ export function studio(
       camera.aspect = clientWidth / clientHeight;
       // On a narrower box it's as wide as ever, with more above and below.
       const half = Math.tan((fov * Math.PI) / 360);
-      const taller = Math.max(1, 16 / 9 / camera.aspect);
+      const taller = Math.max(1, wide / camera.aspect);
       camera.fov = (Math.atan(half * taller) * 360) / Math.PI;
       camera.updateProjectionMatrix();
     },

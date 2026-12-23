@@ -28,11 +28,14 @@ export function In3d<W extends World>({
   load,
   label,
   world,
+  className = sceneClass,
   children,
 }: {
   load: () => Promise<(start: Start) => W>;
   label: string;
   world: React.RefObject<W | null>;
+  /** Its box, when it isn't one of the playground's. */
+  className?: string;
   children?: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -119,7 +122,7 @@ export function In3d<W extends World>({
   }, [load, world]);
 
   return (
-    <div ref={box} role="group" aria-label={label} className={sceneClass}>
+    <div ref={box} role="group" aria-label={label} className={className}>
       <canvas
         ref={canvas}
         aria-hidden

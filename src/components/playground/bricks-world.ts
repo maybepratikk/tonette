@@ -1,18 +1,13 @@
 import {
-  Color,
   DirectionalLight,
   InstancedMesh,
-  LatheGeometry,
   Matrix4,
   Mesh,
-  MeshPhysicalMaterial,
   Plane,
-  Vector2,
   Vector3,
-  type BufferGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { brickOf, plastic, stud } from "@/components/playground/brick-shape";
 import { paint } from "@/components/playground/colours";
 import type { Start, World } from "@/components/playground/in-3d";
 import { isStill, Spring } from "@/components/playground/loop";
@@ -41,44 +36,6 @@ const bricks: {
   { w: 3, d: 2, colour: paint.paper, x: 2, z: 5, level: 0 },
   { w: 2, d: 2, colour: paint.clay, x: 7, z: 5, level: 0 },
 ];
-
-function stud() {
-  const points = [
-    [0, 0.21],
-    [0.27, 0.21],
-    [0.295, 0.198],
-    [0.305, 0.17],
-    [0.305, 0],
-  ].map(([x, y]) => new Vector2(x, y));
-  return new LatheGeometry(points.reverse(), 28);
-}
-
-function brickOf(w: number, d: number): BufferGeometry {
-  const body = new RoundedBoxGeometry(
-    w - 0.03,
-    TALL - 0.015,
-    d - 0.03,
-    3,
-    0.05,
-  );
-  body.translate(0, TALL / 2, 0);
-  const parts: BufferGeometry[] = [body.index ? body.toNonIndexed() : body];
-  for (let x = 0; x < w; x++)
-    for (let z = 0; z < d; z++) {
-      const one = stud().toNonIndexed();
-      one.translate(x - w / 2 + 0.5, TALL - 0.01, z - d / 2 + 0.5);
-      parts.push(one);
-    }
-  return mergeGeometries(parts);
-}
-
-const plastic = (colour: string, rough = 0.32) =>
-  new MeshPhysicalMaterial({
-    color: new Color(colour),
-    roughness: rough,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.2,
-  });
 
 export interface BricksWorld extends World {
   /** Picks a brick up, or puts down the one that's up. */
@@ -138,7 +95,7 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
   stage.scene.add(plate, studs);
 
   const all = bricks.map(({ w, d, colour, x, z, level }) => {
-    const mesh = new Mesh(brickOf(w, d), plastic(colour));
+    const mesh = new Mesh(brickOf(w, d, TALL), plastic(colour));
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(
       x + w / 2 - PLATE.w / 2,

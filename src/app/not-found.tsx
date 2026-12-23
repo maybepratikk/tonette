@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { textLinkClass } from "@/components/outside-link";
-import { Quiet } from "@/components/quiet";
-import { StringsHere } from "@/components/strings-here";
+import { BlocksHere } from "@/components/not-found/blocks-here";
 import { site } from "@/lib/site";
 
 const title = `Page not found: ${site.name}`;
@@ -17,21 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function NotFound() {
-  return (
-    <StringsHere>
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-title">Page not found</h1>
-        <p className="text-body">
-          Run across the strings, or{" "}
-          <Link href="/" className={`${textLinkClass} py-2`}>
-            go home
-          </Link>
-          .
-        </p>
-        <p className="text-body">
-          <Quiet />
-        </p>
-      </div>
-    </StringsHere>
-  );
+  return <BlocksHere />;
 }

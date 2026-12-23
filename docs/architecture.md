@@ -109,12 +109,13 @@ src/
     robots.ts, sitemap.ts    what search engines may read, and where it is
     playground/              the playground, with its own picture for sharing
     changelog/, colophon/    the two pages of text
-    not-found.tsx            the 404 page, with strings to play
+    not-found.tsx            the 404 page
     llms.txt/route.ts        what this is, for language models
     design/route.ts          reads the design of a site
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group
     playground/              the playground: its scenes, panel and 3D
+    not-found/               the 404 page's blocks, and how they fall
   lib/
     engine.ts                the synthesizer
     motion.ts                the movement that goes with a sound
