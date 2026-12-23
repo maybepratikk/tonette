@@ -24,10 +24,12 @@ export const metadata: Metadata = {
   },
 };
 
+// The column is in the middle of the page, and only moves over where the panel
+// would cover it.
 export default function PlaygroundPage() {
   return (
-    <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-20 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-panel:pb-[60dvh] panel:pr-[384px]">
-      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-20">
+    <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-20 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-panel:pb-[60dvh]">
+      <div className="mx-auto flex max-w-[640px] flex-col gap-20 panel:mr-[max(calc(50%-320px),384px)]">
         <header className="flex flex-col gap-1">
           <Link
             href="/"
