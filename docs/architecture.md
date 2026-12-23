@@ -13,6 +13,8 @@
 
 ## Overview
 
+This is for people who change the code. [How it works](how-it-works.md) says the same in plain words.
+
 Tonette is a site and an npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
 
 <p align="center">
@@ -98,7 +100,7 @@ The first two keys use the name the project had at first, so what people saved t
 ## Project layout
 
 ```text
-docs/                        these guides and their pictures
+docs/                        these guides, and their pictures in images/
 package/                     what's published on npm: its entries, README and build
 toolbar/                     what listens to an app, and the panel in it
 src/

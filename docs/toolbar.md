@@ -2,6 +2,17 @@
 
 [Tonette](../README.md) / The toolbar
 
+- [Set it up](#set-it-up)
+- [Move it](#move-it)
+- [What sounds by itself](#what-sounds-by-itself)
+- [Change one thing in your app](#change-one-thing-in-your-app)
+- [Give an element its sound in code](#give-an-element-its-sound-in-code)
+- [Play your own](#play-your-own)
+- [Keep your changes](#keep-your-changes)
+- [Let people mute it](#let-people-mute-it)
+- [In production](#in-production)
+- [Known limits](#known-limits)
+
 The toolbar is part of the `tonette` package, for React and Next.js apps. Add one line and your whole app has sounds, with a panel on localhost to adjust them while you use the app itself.
 
 <p align="center">
@@ -10,7 +21,7 @@ The toolbar is part of the `tonette` package, for React and Next.js apps. Add on
 
 ## Set it up
 
-[Your coding agent can do this](using-the-sounds.md#with-your-coding-agent). By hand, install the package. It needs React 18 or later.
+[Your coding agent can do this](getting-started.md#with-your-coding-agent). By hand, install the package. It needs React 18 or later. [Getting started](getting-started.md#by-hand) says which file it goes in.
 
 ```bash
 npm install tonette
@@ -62,7 +73,11 @@ It goes by what an element is, not by which library made it.
 | Open or close an accordion         | Expand, lower as it closes     |
 | Move a slider                      | Tick, higher towards the end   |
 
-One action plays one sound. A button that opens a dialog plays Dialog, not Tap and then Dialog.
+One action plays one sound. A button that opens a dialog plays Dialog, not Tap and then Dialog. When more than one could play, it's the first of these that fits:
+
+<p align="center">
+  <img src="images/which-sound.svg" alt="1. Your own play(): something your code says, like success once a save worked. 2. The element's data-sound: a sound you gave it, or none for silence. 3. What the press did: opened a dialog, turned a switch off, chose a tab. 4. What was pressed: a button that did none of those is a Tap." width="960">
+</p>
 
 Links and typing are silent unless you ask for them:
 
@@ -177,6 +192,8 @@ The sounds stay, and the panel goes. It's loaded behind a check of `process.env.
 
 ## Known limits
 
+[Troubleshooting](troubleshooting.md) has what to do about these, and more.
+
 - A `div` that only has a click handler is silent until you give it a sound. Make it a `button` if you can, so it works with a keyboard too.
 - **Select** knows your components from what React says during development. Where it can't tell, it goes by attributes, then by how things look alike, so check the outlines before you change anything.
 - An element you picked with **Just this one** is found again by its page and its text. If either changes, pick it again.
@@ -187,4 +204,4 @@ The sounds stay, and the panel goes. It's loaded behind a check of `process.env.
 
 ---
 
-Next: [Architecture](architecture.md)
+Next: [Using the sounds](using-the-sounds.md)

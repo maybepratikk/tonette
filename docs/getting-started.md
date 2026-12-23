@@ -1,0 +1,188 @@
+# Getting started
+
+[Tonette](../README.md) / Getting started
+
+From nothing to an app with its own sounds. Installing takes a minute. The rest is as long as you like listening.
+
+- [What you need](#what-you-need)
+- [1. Install it](#1-install-it)
+- [2. Hear it](#2-hear-it)
+- [3. Make it yours](#3-make-it-yours)
+- [4. Put it in your code](#4-put-it-in-your-code)
+- [5. Let people mute it](#5-let-people-mute-it)
+- [6. Go live](#6-go-live)
+- [Updating](#updating)
+- [Removing it](#removing-it)
+
+## What you need
+
+- An app with **React 18 or newer**, such as one made with Next.js or Vite. For anything else, there's [a version without React](using-the-sounds.md#without-react).
+- **Headphones or speakers.** The sounds are quiet on purpose.
+
+You don't need an account, a key or this repository.
+
+## 1. Install it
+
+### With your coding agent
+
+Give it this, in your own project:
+
+```text
+Install tonette and set it up in my app: npm install tonette
+```
+
+The package's README has what an agent needs to know. It may also connect sounds to a few places in your app, like a finished save, so look through what it changed.
+
+### By hand
+
+Install the package with one of these:
+
+```bash
+npm install tonette
+pnpm add tonette
+yarn add tonette
+bun add tonette
+```
+
+Then add `<Sounds />` once, in the file that wraps every page:
+
+| Your app               | The file          | Where in it                         |
+| ---------------------- | ----------------- | ----------------------------------- |
+| Next.js, App Router    | `app/layout.tsx`  | Inside `<body>`, after `{children}` |
+| Next.js, Pages Router  | `pages/_app.tsx`  | After `<Component />`               |
+| Vite                   | `src/App.tsx`     | After everything else               |
+| Anything else in React | The top component | After everything else               |
+
+In the App Router, that looks like this. It needs no `"use client"`:
+
+```tsx
+import { Sounds } from "tonette";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <Sounds />
+      </body>
+    </html>
+  );
+}
+```
+
+And with Vite, like this:
+
+```tsx
+import { Sounds } from "tonette";
+
+export default function App() {
+  return (
+    <>
+      <Home />
+      <Sounds />
+    </>
+  );
+}
+```
+
+`<Sounds />` shows nothing on the page itself, so it doesn't move your layout.
+
+## 2. Hear it
+
+Start your app as usual and press a button. That's Tap. Try a switch, a tab, a menu or a slider: [each has its own](toolbar.md#what-sounds-by-itself).
+
+If it's silent, [Troubleshooting](troubleshooting.md#theres-no-sound-at-all) has the short list of reasons.
+
+## 3. Make it yours
+
+There's a small button at the bottom right of your app now, only on localhost. It shows the last sound you heard. Open it.
+
+<p align="center">
+  <img src="images/toolbar.png" alt="A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played." width="960">
+</p>
+
+A good order:
+
+1. **Pick a preset** that suits your app, like Glass or Soft. It changes all 44 sounds at once.
+2. **Move the five sliders** if the set is nearly right: pitch, length, loudness, brightness and room.
+3. **Press Select** and click anything that should sound different, or that should be silent.
+
+Everything can be undone, so try things. [The toolbar](toolbar.md) has all of it.
+
+## 4. Put it in your code
+
+What you change stays in your browser until it's in your code. Press **Copy prompt** and paste the result to your coding agent. It's a short list:
+
+```text
+Save these Tonette sound changes in my app:
+
+- All sounds: Glass, pitch +2
+- Tap: decay 90
+
+The tonette README explains how, under Save changes from the panel.
+```
+
+By hand, it's an object you give to `<Sounds />`:
+
+```tsx
+import { Sounds, type Changes } from "tonette";
+
+const changes: Changes = {
+  all: { preset: "Glass", pitch: 2 },
+  tap: { decay: 90 },
+};
+
+<Sounds changes={changes} />;
+```
+
+`changes` comes with 0.1.1. [The changelog](../CHANGELOG.md) says which version is out.
+
+Some things can't be seen from outside, like whether a save worked. Play those yourself:
+
+```tsx
+import { play } from "tonette";
+
+play((await save()) ? "success" : "failure");
+```
+
+## 5. Let people mute it
+
+Some people don't want sounds. Put a mute button in your settings or your footer. `useMuted` remembers what they chose, and [The toolbar](toolbar.md#let-people-mute-it) has one ready to copy.
+
+## 6. Go live
+
+There's nothing to switch off. Your production build keeps the sounds and leaves the panel out.
+
+<p align="center">
+  <img src="images/development-production.svg" alt="While you build, on localhost, your app has the sounds, about 11 KB zipped, and the panel. Live, in your production build, it has the sounds and no panel." width="960">
+</p>
+
+Before you ship:
+
+- [ ] What you like is in your code, and **Copy prompt** is greyed out.
+- [ ] There's a way to mute it.
+- [ ] You've used the app for a few minutes with the sound on. What you hear most should be what you notice least.
+
+## Updating
+
+```bash
+npm install tonette@latest
+```
+
+Before 1.0, a new middle number, such as 0.2.0, can change how something works or sounds. A new last number, such as 0.1.1, can add to it, but never breaks your code or changes your sounds. [The changelog](../CHANGELOG.md) says what's new.
+
+## Removing it
+
+1. Take out `<Sounds />` and every import from `tonette`. Your `changes` can go too.
+2. Run `npm uninstall tonette`.
+3. Any `data-sound` that's left does nothing. Remove it when it suits you.
+
+What it kept in your browser is a few small entries for localhost. [Privacy](privacy.md#clear-it) says how to clear them.
+
+---
+
+Next: [The toolbar](toolbar.md)

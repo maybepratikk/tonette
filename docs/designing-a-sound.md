@@ -60,6 +60,10 @@ Every setting of every sound is linked. Change one on any sound and the whole se
 
 An amount near the end of its slider closes in on the end instead of passing it, and spreads out again when you come back. The interval settles on the nearest one that keeps every note in the scale. Sounds that play many times a second, like Type and Tick, stay at one note when you add notes elsewhere.
 
+<p align="center">
+  <img src="images/layers.svg" alt="Each step works on what the one before it made. A start: the original sounds, a preset or a site. In tune: one scale and one beat. All sounds: five sliders move them all. Linked: one change moves the rest. Detached: one sound on its own." width="960">
+</p>
+
 To change one sound alone, **detach** the setting. Press the link at the end of its row. It works for one setting of one sound: detach the volume of Tap, and its pitch still moves with the rest.
 
 - **Detached**, the row shows a broken link. The setting stays exactly where you put it, whatever you do to the other sounds, the five sliders or the preset. Sounds with something detached have a dot in the menu.
@@ -236,4 +240,4 @@ On Windows and Linux, use <kbd>Ctrl</kbd> instead of <kbd>⌘</kbd>. A drag coun
 
 ---
 
-Next: [The sounds](sounds.md)
+Next: [Matching a site](matching-a-site.md)

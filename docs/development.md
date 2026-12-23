@@ -99,9 +99,10 @@ Run the last one in the app. After another build, package managers may keep the 
 ## Publish the package
 
 1. Raise `packageVersion` in `src/lib/site.ts` and say what's new in `CHANGELOG.md`, with the date. The site's changelog page is made from it.
-2. Run `pnpm build:package`. It prints the folder it made.
-3. In that folder, run `npm publish --dry-run` and read the list of files.
-4. Run `npm publish` there.
+2. Change **What's new** and **Project status** in the README to match: they say which version is on npm, and what was tested.
+3. Run `pnpm build:package`. It prints the folder it made.
+4. In that folder, run `npm publish --dry-run` and read the list of files.
+5. Run `npm publish` there.
 
 You need to be signed in with `npm login`. A version that's published can't be changed, only followed by a new one. The picture in its README comes from this repository on GitHub, so it only shows once that's public.
 
@@ -149,6 +150,7 @@ What people type or paste is never sent, nor which site they matched. Nothing is
 ## Before going public
 
 - [ ] **Try it in Safari**, on a Mac and an iPhone.
+- [ ] **Private reports.** On GitHub, open Settings, then Advanced Security, and turn on private vulnerability reporting. `SECURITY.md` sends people there, and it's only possible once the repository is public.
 - [ ] **Repository picture.** On GitHub, open Settings, then General, then Social preview, and upload `docs/images/social/github-preview.png`. The pictures for X are in the same folder.
 
 The site is on Vercel, at its project's main domain. To host it anywhere else, set `CENTRAL_LICENSE_KEY` and `SITE_URL`, such as `https://example.com`, where it's built. Search engines and shared links use that address.

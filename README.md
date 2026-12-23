@@ -1,105 +1,264 @@
+<h1 align="center">
+  <a href="https://tonette.maybepratik.com">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero.png">
+      <img src="docs/images/hero.svg" alt="Tonette, in big white melted letters that ripple as a cursor goes round pressing the bright stickers on them: a play button, a Pitch slider, a tick box, a like button and a switch." width="960">
+    </picture>
+  </a>
+</h1>
+
+<p align="center"><b>Interface sounds for your React app, from one line of code. Tune them while you use it.</b></p>
+
 <p align="center">
-  <img src="docs/images/hero.png" alt="Tonette in big white melted letters, with bright stickers of things you press around it: a switch, a like button, a tick box, a play button, a cursor, a Pitch slider and a badge." width="960">
+  <a href="https://www.npmjs.com/package/tonette"><img alt="Version on npm" src="https://img.shields.io/npm/v/tonette?label=npm&color=3D6BFF&labelColor=171717"></a>
+  <a href="#good-to-know-before-you-install"><img alt="About 11 KB zipped" src="https://img.shields.io/badge/zipped-11_KB-22C873?labelColor=171717"></a>
+  <a href="#good-to-know-before-you-install"><img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-FF8A1E?labelColor=171717"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-B79BFF?labelColor=171717"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#make-them-yours">Make them yours</a> ·
+  <a href="#features">Features</a> ·
+  <a href="docs/getting-started.md">Guide</a> ·
+  <a href="docs/troubleshooting.md">Troubleshooting</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="#status">Status</a>
+  <a href="https://tonette.maybepratik.com">Website</a> ·
+  <a href="https://tonette.maybepratik.com/playground">Playground</a>
 </p>
 
-[Tonette](https://tonette.maybepratik.com) gives a React app its interface sounds. Install one package, and buttons, switches and menus have theirs. Then tune them in your own app, with a panel on localhost. The site lets you hear them all, and try the panel first.
+---
 
-There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them add about 11 KB zipped to your app.
-
-<p align="center">
-  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the line that installs it." width="960">
-</p>
-
-## What you can do
-
-- **Change every sound at once.** Pick one of eight presets, or move five sliders: pitch, length, loudness, brightness and room. Each sound follows in its own way, so it keeps what makes it different.
-- **Change one sound in detail.** Each has 35 settings, from its wave and pitch to its filter, echo and room.
-- **Match your site.** Paste a link. Tonette reads the page's corners, timing, easing, spacing and lightness, and makes sounds to suit.
-- **Check the set.** The sound checker listens to all 44 and finds what's too loud, too long, too quiet, too sharp or too alike. It can fix them too.
-- **Go back and forth.** Every change can be undone, up to 100 steps, even after a reload.
-- **Put them in your app.** Give your coding agent one line, or run `npm install tonette` and add `<Sounds />`.
-- **Tune them there.** The package brings the panel along, on localhost only. What you change on the site is for trying it out, and stays in your browser.
-
-Or go to the [playground](https://tonette.maybepratik.com/playground), where CDs, bricks, a safe and seven more things have sounds of their own to change.
+Buttons tap, switches click lower as they turn off, menus slide open. Tonette gives an app those sounds without a single handler or audio file: it makes each one with code, the moment it plays. A panel on localhost lets you change them in your own app, and stays out of what you ship. Free, open source, and nothing to sign up for.
 
 ## Quick start
 
-Give this to your coding agent, in your own project:
+You need a React app, version 18 or newer. [Without React](docs/using-the-sounds.md#without-react) works too.
 
-```text
-Install tonette and set it up in my app: npm install tonette
-```
+1. Give your coding agent this line, in your project:
 
-Or do it by hand. Install the package:
+   ```text
+   Install tonette and set it up in my app: npm install tonette
+   ```
 
-```bash
-npm install tonette
-```
+   Or do it by hand. Install the package, then add `<Sounds />` once, to the file that wraps every page:
 
-Then add one line, once, to your layout:
+   ```bash
+   npm install tonette
+   ```
 
-```tsx
-import { Sounds } from "tonette";
+   ```tsx
+   import { Sounds } from "tonette";
 
-<Sounds />;
-```
+   <Sounds />;
+   ```
 
-It needs React 18 or later. [Using the sounds](docs/using-the-sounds.md) covers the rest, also without React.
+2. Start your app and press something. It has a sound.
+3. Open the button at the bottom right to change it: pick a preset, or move a slider while you listen.
+4. Press **Copy prompt** in the panel and paste the result to your agent. Your sounds are now in your code.
 
-## Make them yours
+[Getting started](docs/getting-started.md) has the exact file for Next.js and Vite, and each step in more detail.
 
-Start your app and press something. The toolbar at the bottom right shows the sound it made. Open it to pick a preset or move a slider. With **Select** you click something in your app and choose its sound. **Copy prompt** then gives you a few lines for your coding agent, to put your changes in your code. [The toolbar](docs/toolbar.md) has the details.
+<sub>Just want to hear them first? The [website](https://tonette.maybepratik.com) plays all 44, with the same panel to try.</sub>
+
+## Good to know before you install
+
+- **The first sound needs a press.** Browsers keep a page silent until someone clicks, taps or presses a key.
+- **It works best with real controls.** Tonette goes by what an element is, like a `button` or `role="switch"`. A `div` with only a click handler is silent until you [give it a sound](docs/toolbar.md#give-an-element-its-sound-in-code).
+- **The panel is only there while you build.** Your production build leaves it out, and about 11 KB zipped remains.
+- **Not everyone wants sound.** Give people [a way to mute it](docs/toolbar.md#let-people-mute-it). It's a few lines.
+- **It's early, and mostly tested in Chrome.** See [what has been tested](#project-status).
+
+## What's new
+
+**0.1.1 · Next, not on npm yet**
+
+- **Choosing a sound takes two clicks.** Press **Select**, click something in your app, and pick from a short list that suits it.
+- **Saving is a few lines.** **Copy prompt** gives a short list that reads like a request, and `changes` holds it in your code.
+- **Steel, a new material:** solid all through, so it clacks where metal rings.
+
+**0.1.0 · 23 December 2026**
+
+- **The first version:** 44 sounds, the panel, and `play` for what your code has to say itself.
+
+These guides describe 0.1.1. [Everything in each version](CHANGELOG.md)
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/features/plays-by-itself.svg" alt="A Save button, a switch and a tick box, each with the waveform of the sound it makes: Tap, Toggle and Check">
+<h3>Your app, already sounding</h3>
+<p>Buttons, switches, tabs, menus, dialogs and sliders play by themselves. One press plays one sound, and it fits what happened: a switch is lower as it turns off.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/features/no-audio-files.svg" alt="The waveforms of all 44 sounds in rows, seven of them in colour">
+<h3>44 sounds, no audio files</h3>
+<p>Each one is made with the Web Audio API as it plays, so there's nothing to download or license. They share one scale and one beat, so any of them can follow another.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/features/tune-in-your-app.svg" alt="A panel floating over an app, with a cursor dragging its Pitch slider">
+<h3>Tune it in your own app</h3>
+<p>The panel shows the sound you just heard. Drag a slider and press the same button again. There are 35 settings for each sound, and undo goes back 100 steps, even after a reload.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/features/choose-its-sound.svg" alt="A tile with an outline around it, beside a short list of sounds: Select, Tap, Tick and None">
+<h3>Click a thing, choose its sound</h3>
+<p>Press <b>Select</b> and click a card, a tile, anything. Choose for all of its kind or just that one, and hear each sound as you point at it.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/features/one-move.svg" alt="Eight presets, Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, with Glass chosen">
+<h3>One move changes them all</h3>
+<p>Eight presets give the whole set a character, and five sliders move it together. Each sound moves from where it is, so Success still rises and Failure still falls.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/features/into-your-code.svg" alt="A short list of changes, All sounds Glass pitch plus 2, Tap decay 90, Every Tile play Select, with a button that says Copy prompt">
+<h3>Straight into your code</h3>
+<p><b>Copy prompt</b> lists what you changed in a few plain lines, with exact values. Your agent puts them in your code, or you do. There's no account and nothing to sync.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/features/match-your-site.svg" alt="A square button beside a sharp waveform, and a round one beside a fuller one">
+<h3>Match a site</h3>
+<p>On the website, paste a link. Tonette reads the page's corners, timing, easing, spacing and lightness, and plays a set that suits it: square corners click, round ones hum.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/features/checked.svg" alt="A row of bars under a dashed line, and one red bar over it, marked Too loud, with a Fix button">
+<h3>Checked for what annoys</h3>
+<p>The checker, on the website, listens to all 44 and finds what's too loud, too long, too quiet, too sharp or too alike. It can fix that too.</p>
+</td>
+</tr>
+</table>
+
+Also in there: [movement that goes with each sound](docs/using-the-sounds.md#move-with-the-sound), WAV files for video and prototypes, and a [playground](https://tonette.maybepratik.com/playground) of CDs, bricks, a safe and seven more things to press.
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="On the website: opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the line that installs it." width="960">
+</p>
+
+## Using it
+
+**What plays by itself**
+
+| When someone                        | They hear                      |
+| ----------------------------------- | ------------------------------ |
+| Presses a button or a menu item     | Tap                            |
+| Turns a switch on or off            | Toggle, lower for off          |
+| Ticks a checkbox                    | Check, lower when it's cleared |
+| Chooses a radio, tab or option      | Select                         |
+| Opens or closes a menu              | Open, lower as it closes       |
+| Opens or closes a dialog            | Dialog, lower as it closes     |
+| Opens or closes an accordion        | Expand, lower as it closes     |
+| Moves a slider                      | Tick, higher towards the end   |
+| Follows a link, or types in a field | Nothing, unless you ask for it |
+
+**What you say in code**
+
+| To                                   | Write                                               |
+| ------------------------------------ | --------------------------------------------------- |
+| Play what can't be seen from outside | `play("success")`                                   |
+| Give one element another sound       | `<button data-sound="delete">`                      |
+| Keep an element silent               | `<button data-sound="none">`                        |
+| Change the whole set                 | `<Sounds changes={{ all: { preset: "Glass" } }} />` |
+| Sound for links or typing too        | `<Sounds links typing />`                           |
+| Let people mute it                   | `const [muted, setMuted] = useMuted()`              |
+
+[The toolbar](docs/toolbar.md) covers the panel, and [Using the sounds](docs/using-the-sounds.md) the code.
 
 ## How it works
 
 <p align="center">
-  <img src="docs/images/install.png" alt="Install it, with your agent or in two lines. Use your app, where what you press has a sound. Tune it there, with the toolbar on localhost." width="960">
+  <img src="docs/images/how-it-works.svg" alt="Someone presses a switch. Tonette looks: it's a switch, now off. It picks the sound, Toggle, a bit lower, and plays it. The panel changes the sound as you listen, and your code keeps what you like." width="960">
 </p>
 
-The package has 44 sounds, the code that plays them and the toolbar. The site uses the same code, so it sounds the same there. Sounds you change are a few plain words in your own code. There are no accounts, and your app needs nothing from this site.
+`<Sounds />` listens to the page. When someone presses something, it looks at what that was and what changed right after, and picks one sound. A small synthesizer makes it on the spot. What you change is a few words in your own code, so your app needs nothing from this site.
 
-## Run the site
+[How it works](docs/how-it-works.md) has the details: which sound wins, how the set stays in tune, and what's in your app once it's live.
 
-You need [Node.js](https://nodejs.org) 22.13 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
+## Privacy
+
+The package sends nothing anywhere, live or on localhost. The website counts visits and what's pressed with Google Analytics, and never sends what you type or paste. [Privacy](docs/privacy.md) lists what's stored, where, and how to clear it.
+
+## Get help
+
+- **Something not working?** [Troubleshooting](docs/troubleshooting.md) goes by what you hear, or don't.
+- **Found a bug, or have an idea?** [Open an issue](https://github.com/maybepratikk/tonette/issues/new/choose).
+- **A security problem?** Report it privately, as [SECURITY.md](SECURITY.md) says.
+
+Most problems are one of these:
+
+- **There's no sound at all.** Press something first. Then check that the page isn't muted, in the browser or by your own mute button. [More](docs/troubleshooting.md#theres-no-sound-at-all)
+- **One thing stays silent.** It's probably a `div` with a click handler. Make it a `button`, or give it a `data-sound`. [More](docs/troubleshooting.md#one-thing-stays-silent)
+- **The panel isn't there.** It only comes with your development server, not with a production build. [More](docs/troubleshooting.md#the-panel-isnt-there)
+
+## Documentation
+
+**Use it**
+
+| Guide                                        | What's in it                                                   |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| [Getting started](docs/getting-started.md)   | Installing, making it yours, going live, updating and removing |
+| [The toolbar](docs/toolbar.md)               | The panel in your app, Select, saving changes, and muting      |
+| [Using the sounds](docs/using-the-sounds.md) | Playing, options, movement, your own sounds, and without React |
+| [Troubleshooting](docs/troubleshooting.md)   | Fixes, by what you hear or see                                 |
+
+**Know the sounds**
+
+| Guide                                          | What's in it                                             |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| [The sounds](docs/sounds.md)                   | All 44, with their waveforms, names and uses             |
+| [Designing a sound](docs/designing-a-sound.md) | How a sound is built, all 35 settings, presets and undo  |
+| [Matching a site](docs/matching-a-site.md)     | What Tonette reads from a page, and how it becomes sound |
+| [The sound checker](docs/sound-checker.md)     | What it listens for, its limits, and how it fixes things |
+
+**Look inside**
+
+| Guide                                | What's in it                                                     |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| [How it works](docs/how-it-works.md) | From a press to a sound, in plain words                          |
+| [Privacy](docs/privacy.md)           | What's stored, what's sent, and clearing it                      |
+| [Architecture](docs/architecture.md) | How the code fits together, for people who change it             |
+| [Development](docs/development.md)   | Running the site, adding a sound, publishing, and what's counted |
+| [Changelog](CHANGELOG.md)            | What each version changes                                        |
+
+## Project status
+
+Tonette is new. Here's what has been tested so far:
+
+| Setup                                               | Status                                    |
+| --------------------------------------------------- | ----------------------------------------- |
+| Next.js 16, App Router and Pages Router, React 19.3 | ✅ Tested                                 |
+| Vite 8, React 19.3                                  | ✅ Tested                                 |
+| Production builds, with the panel left out          | ✅ Tested                                 |
+| Chrome on a Mac                                     | ✅ Tested                                 |
+| Safari, Firefox, and real phones                    | Not fully tested yet                      |
+| React 18                                            | Should work, not tested with this version |
+
+Tried it on another setup? [Tell us how it went](https://github.com/maybepratikk/tonette/issues/new?template=setup_report.yml), even if it just worked.
+
+## Contributing
+
+Bug reports, ideas and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 git clone https://github.com/maybepratikk/tonette.git
 cd tonette
 pnpm install
-pnpm dev
+pnpm dev    # the site at http://localhost:3000
 ```
 
-Open [localhost:3000](http://localhost:3000).
-
-## Documentation
-
-| Guide                                          | What's in it                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| [Using the sounds](docs/using-the-sounds.md)   | Installing, playing, motion, changing a sound, and WAV files  |
-| [Designing a sound](docs/designing-a-sound.md) | How a sound is built, all 35 settings, presets and undo       |
-| [The sounds](docs/sounds.md)                   | All 44, with their waveforms, names and uses                  |
-| [Matching a site](docs/matching-a-site.md)     | What Tonette reads from a page and how it becomes sound       |
-| [The sound checker](docs/sound-checker.md)     | What it listens for, its limits and how it fixes things       |
-| [The toolbar](docs/toolbar.md)                 | What sounds by itself in your app, and the panel to change it |
-| [Architecture](docs/architecture.md)           | How the code fits together, the routes and what's saved       |
-| [Development](docs/development.md)             | Scripts, icons, adding a sound or a setting, and going public |
-
-## Status
-
-Tonette is an early version. It's live at [tonette.maybepratik.com](https://tonette.maybepratik.com), the package is [on npm](https://www.npmjs.com/package/tonette), and the [changelog](CHANGELOG.md) says what's new.
-
-Running the site yourself takes a licence for its icons. They're [Central Icons](https://centralicons.com), which check for a key as they install. The npm package doesn't need one. See [Icons](docs/development.md#icons).
+Running the site takes a [Central Icons](https://centralicons.com) licence key, as its icons check for one while they install. The npm package doesn't. [Development](docs/development.md) explains that, the code, and how releases work.
 
 ## Credits
 
-Designed in [Paper](https://paper.design). Built with [Next.js](https://nextjs.org) 16, [React](https://react.dev) 19, [Tailwind CSS](https://tailwindcss.com) 4, [TypeScript](https://www.typescriptlang.org) and the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API). The [colophon](https://tonette.maybepratik.com/colophon) names the typefaces, the icons and the sound research.
+Made by [Pratik](https://x.com/maybepratik), and designed in [Paper](https://paper.design). Built with [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [TypeScript](https://www.typescriptlang.org) and the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API). The [colophon](https://tonette.maybepratik.com/colophon) names the typefaces, the icons and the sound research.
+
+If Tonette is useful to you, you can [buy me a coffee](https://buymeacoffee.com/hisql).
 
 ## Licence
 

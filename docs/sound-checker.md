@@ -42,4 +42,4 @@ Some pairs would be misleading if they were mixed up, so they have to be further
 
 ---
 
-Next: [The toolbar](toolbar.md)
+Next: [How it works](how-it-works.md)

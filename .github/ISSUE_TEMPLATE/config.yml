@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/maybepratikk/tonette/blob/main/docs/troubleshooting.md
+    about: Fixes, by what you hear or see. Most answers are here.
+  - name: Report a security problem
+    url: https://github.com/maybepratikk/tonette/blob/main/SECURITY.md
+    about: Please report security problems privately, not in a public issue.

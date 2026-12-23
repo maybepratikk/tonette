@@ -1,0 +1,23 @@
+name: Feature request
+description: An idea that would make Tonette more useful.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, or the moment where Tonette falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you'd like it to work, or to sound. Rough ideas are fine.
+    validations:
+      required: true
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else?
+      description: What you do today instead, or something that does this well.

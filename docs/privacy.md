@@ -1,0 +1,65 @@
+# Privacy
+
+[Tonette](../README.md) / Privacy
+
+What's stored, what's sent, and how to clear it. In short: the package sends nothing, and the website counts what's used but never what you type.
+
+- [The package](#the-package)
+- [The website](#the-website)
+- [Clear it](#clear-it)
+- [Reporting a problem](#reporting-a-problem)
+
+## The package
+
+**It sends nothing anywhere.** There are no accounts, no analytics and no audio files to fetch, for you or for the people who use your app.
+
+What it keeps, in the browser's `localStorage`:
+
+| Entry               | What it holds                                               | Where                  |
+| ------------------- | ----------------------------------------------------------- | ---------------------- |
+| `tonette-muted`     | That someone muted the app. It's only there while muted     | Live, and on localhost |
+| `ui-sounds`         | What you changed in the panel                               | On localhost           |
+| `ui-sounds-history` | Your last 100 steps, for undo                               | On localhost           |
+| `tonette-code`      | The sounds your code had last time, to tell when it changed | On localhost           |
+| `tonette-place`     | Where you dragged the panel                                 | On localhost           |
+
+So for the people who use your app there's one entry, and only if they mute it.
+
+**While you build,** the panel looks up which file a component is in, so that **Copy prompt** can name it. It asks your own development server for that, and nothing else.
+
+**What you copy** is a list of sound changes. It can quote a short label from your page, like the word on a button, to say which one you mean. It never has what's typed in a field. Read it before you paste it, as your agent sends what it reads to its own provider.
+
+## The website
+
+[tonette.maybepratik.com](https://tonette.maybepratik.com) is where you try the sounds. What you change there stays in your browser.
+
+| What                    | What happens to it                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What you press          | Counted with Google Analytics: visits, links, copies, presets and settings. It sets cookies to tell visits apart. [The full list](development.md#whats-counted) |
+| What you type           | Not sent to Analytics, and neither is the address of a site you match. Ad features are off                                                                      |
+| CSS or tokens you paste | Read in your browser, and sent nowhere                                                                                                                          |
+| A link you match        | Sent to our server, which reads the page and forgets it. The request can be in our host's logs for a short while                                                |
+| Your IP address         | Kept in the server's memory for up to a minute after you match a site, to limit how often that can be done                                                      |
+
+The server that reads a page [is careful about where it goes](matching-a-site.md#safety).
+
+An ad blocker stops the counting, and everything still works.
+
+## Clear it
+
+In your browser's developer tools, open **Application** (Chrome, Edge) or **Storage** (Firefox, Safari), then **Local storage**, and choose the address. Remove the entries above.
+
+Or paste this in the console, on that page. It also forgets anything you haven't put in your code:
+
+```js
+for (const key of Object.keys(localStorage))
+  if (/^(tonette-|ui-sounds)/.test(key)) localStorage.removeItem(key);
+```
+
+## Reporting a problem
+
+Found something that sends more than this page says, or a way to misuse the site? Please report it privately, as [SECURITY.md](../SECURITY.md) explains.
+
+---
+
+Next: [Architecture](architecture.md)

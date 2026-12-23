@@ -1,0 +1,57 @@
+name: Bug report
+description: Something doesn't work, or works differently from the guides.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. [Troubleshooting](https://github.com/maybepratikk/tonette/blob/main/docs/troubleshooting.md) has fixes for the most common problems, so it's worth a quick look first.
+
+        **Security problem?** Please [report it privately](https://github.com/maybepratikk/tonette/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you press, and what did you hear or see?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: html
+    attributes:
+      label: The HTML of what you pressed
+      description: Right-click it, choose Inspect, and copy the element. Tonette goes by its role and state, so this helps the most. Leave out anything private.
+      render: html
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where was it?
+      options:
+        - In my app, on localhost
+        - In my app, live
+        - On tonette.maybepratik.com
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of tonette
+      description: Run `npm ls tonette` in your project.
+      placeholder: "0.1.0"
+  - type: input
+    id: app
+    attributes:
+      label: Framework and React version
+      placeholder: Next.js 16 with the App Router, React 19.3
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari 27 on an iPhone
+    validations:
+      required: true

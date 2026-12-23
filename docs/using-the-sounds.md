@@ -2,7 +2,8 @@
 
 [Tonette](../README.md) / Using the sounds
 
-- [Install](#install)
+For what `<Sounds />` can't do by itself: playing from your code, moving things with a sound, and sounds of your own. [Install it first](getting-started.md#1-install-it).
+
 - [Play a sound](#play-a-sound)
 - [Options](#options)
 - [Move with the sound](#move-with-the-sound)
@@ -11,41 +12,6 @@
 - [Without React](#without-react)
 - [As a sound file](#as-a-sound-file)
 - [Good to know](#good-to-know)
-
-## Install
-
-### With your coding agent
-
-Give it this, in your own project:
-
-```text
-Install tonette and set it up in my app: npm install tonette
-```
-
-The package's README has what an agent needs to know. It may also connect sounds to a few places in your app, like a finished save, so look through what it changed.
-
-### By hand
-
-Install the package with one of these:
-
-```bash
-npm install tonette
-pnpm add tonette
-yarn add tonette
-bun add tonette
-```
-
-Then add one line, once, to your layout:
-
-```tsx
-import { Sounds } from "tonette";
-
-<Sounds />;
-```
-
-In the Next.js App Router that's inside `<body>` in `app/layout`, and it needs no `"use client"`. With Vite, it's the top component.
-
-It needs React 18 or later. Buttons, switches, menus and more now [sound by themselves](toolbar.md#what-sounds-by-itself), and a [toolbar](toolbar.md) shows on localhost. That's where you make the sounds yours: what you change on the site stays there.
 
 ## Play a sound
 
@@ -162,4 +128,4 @@ For video, prototypes and native apps, open a sound in the panel on the site and
 
 ---
 
-Next: [Designing a sound](designing-a-sound.md)
+Next: [Troubleshooting](troubleshooting.md)
