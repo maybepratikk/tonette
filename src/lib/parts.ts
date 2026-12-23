@@ -26,9 +26,18 @@ export interface Where {
   /** The tags right inside it. */
   inside: string;
   /** Only this one of them. */
-  only?: { path: string; text: string; id: string; index: number };
+  only?: {
+    path: string;
+    text: string;
+    id: string;
+    index: number;
+    /** Whether others like it say the same. */
+    same?: boolean;
+  };
   /** What it plays without this. Null is nothing. */
   was: SoundId | null;
+  /** What a page that plays its own sounds says it plays. */
+  told?: SoundId;
 
   // The rest is only for the prompt.
   text: string;
@@ -87,16 +96,25 @@ export function partFrom(name: string, sound: Sound, sounds: Sounds): Part {
   const from = soundIds.reduce((best, id) =>
     alike(id) > alike(best) ? id : best,
   );
-  const part: Part = {
-    label: titled(name),
-    from,
-    edits: withValues(sounds[from], undefined, sound),
+  return { label: titled(name), from, ...howItDiffers(sounds[from], sound) };
+}
+
+/** What makes one sound into another, exactly. */
+export function howItDiffers(
+  from: Sound,
+  to: Sound,
+): Pick<Part, "edits" | "detached"> {
+  const edits = withValues(from, undefined, to);
+  const made = applyEditsTo(from, edits);
+  const keys = Object.keys(to) as (keyof Sound)[];
+  // Between two steps of a slider there's no edit that lands on it.
+  const off = keys.filter((key) => made[key] !== to[key]);
+  return {
+    ...(edits && { edits }),
+    ...(off.length && {
+      detached: Object.fromEntries(off.map((key) => [key, to[key]])),
+    }),
   };
-  const made = partSound(sounds, part);
-  const off = keys.filter((key) => made[key] !== sound[key]);
-  if (off.length)
-    part.detached = Object.fromEntries(off.map((key) => [key, sound[key]]));
-  return part;
 }
 
 /** planCard as people read it: Plan card. */
@@ -125,7 +143,11 @@ export function nameFor(words: string, kind: string, taken: Parts = {}) {
       .join("")
       .replace(/^\d+/, "");
   const free = (name: string) =>
-    name && name !== "none" && !(name in originals) && !(name in taken);
+    name &&
+    name !== "none" &&
+    name !== "all" &&
+    !(name in originals) &&
+    !(name in taken);
   const name = camel(words) || camel(kind) || "part";
   if (free(name)) return name;
   const longer = camel(`${name} ${kind}`);

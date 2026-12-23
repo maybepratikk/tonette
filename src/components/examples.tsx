@@ -119,6 +119,7 @@ export function Examples() {
                   <button
                     key={sound}
                     type="button"
+                    data-unpickable=""
                     aria-pressed={open(sound)}
                     aria-label={`Edit ${soundNames[sound]}`}
                     onClick={() => openEditor(sound)}

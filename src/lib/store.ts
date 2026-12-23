@@ -18,7 +18,7 @@ import {
   type Family,
   type Links,
 } from "./family";
-import { partSound, plain, type Part, type Parts } from "./parts";
+import { howItDiffers, partSound, plain, type Part } from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
   applyMix,
@@ -59,6 +59,8 @@ interface State extends Work {
   active: SoundId;
   /** Or the part of an app it's on. In `parts` once something is changed. */
   picked?: { key: string; part: Part };
+  /** Whether that one was picked on the page, so nothing moves along with it. */
+  alone?: boolean;
 }
 
 // The name it had at first, so what people saved then still loads.
@@ -299,6 +301,7 @@ function step(from: "past" | "future", to: "past" | "future") {
     // The panel shows what changed.
     all: about ? about === "all" : now.all && !shown,
     active: about && about !== "all" ? about : now.active,
+    alone: about && about === now.active && !now.all ? now.alone : undefined,
     picked: shown
       ? { key: part, part: plain(shown) }
       : about
@@ -327,6 +330,13 @@ let player: Player = { play: playSound, claim: () => {} };
 /** For a page that plays sounds of its own around these, and can be muted. */
 export function playWith(next: Player) {
   player = next;
+}
+
+/** Which part it is that's being pressed, for a page that has them. */
+let pressedPart: () => string | undefined = () => undefined;
+
+export function setPressedPart(tell: typeof pressedPart) {
+  pressedPart = tell;
 }
 
 const play: typeof playSound = (sound, options) => player.play(sound, options);
@@ -396,7 +406,7 @@ export function current(studio: State) {
       edits: edits[active],
       detached: detached[active],
       changed: !!(edits[active] ?? detached[active]),
-      silent: false,
+      silent: sounds[active].volume === 0,
     };
   const part = parts?.[picked.key] ?? picked.part;
   const from = sounds[part.from ?? "tap"];
@@ -466,14 +476,22 @@ export const edit = (key: keyof Sound, value: Sound[keyof Sound]) =>
   get().picked
     ? changePartSetting(key, value)
     : changeSetting(key, (from, id) =>
-        changeLinked(from.own, from, id, key, value),
+        get().alone
+          ? changeAlone(from.set, from.sounds, from, { [id]: { [key]: value } })
+          : changeLinked(from.own, from, id, key, value),
       );
 
 /** Puts a setting of the panel's sound back, see `putBack`. */
 export const resetSetting = (key: keyof Sound) =>
   get().picked
     ? changePartSetting(key)
-    : changeSetting(key, (from, id) => putBack(from.own, from, id, key));
+    : changeSetting(key, (from, id) =>
+        get().alone && from.edits[id]?.[key] === undefined
+          ? changeAlone(from.set, from.sounds, from, {
+              [id]: { [key]: from.set[id][key] },
+            })
+          : putBack(from.own, from, id, key),
+      );
 
 function togglePartLink(key: keyof Sound) {
   const now = get();
@@ -578,15 +596,18 @@ export function applyFix(changed: Partial<Sounds>, label: string) {
   return get().sounds;
 }
 
-/** Opens a sound in the panel, or all of them. */
-export function select(what: SoundId | "all") {
-  if (what === "all") set({ all: true, picked: undefined });
-  else set({ all: false, active: what, picked: undefined });
+/**
+ * Opens a sound in the panel, or all of them. Picked on the page, it's changed
+ * alone: someone who points at a button means the buttons.
+ */
+export function select(what: SoundId | "all", alone?: boolean) {
+  if (what === "all") set({ all: true, picked: undefined, alone: undefined });
+  else set({ all: false, active: what, picked: undefined, alone });
 }
 
 /** Opens a part of an app in the panel. It has no sound of its own yet. */
 export function pick(key: string, part: Part) {
-  set({ all: false, picked: { key, part } });
+  set({ all: false, picked: { key, part }, alone: undefined });
 }
 
 /** What was found out about a part since it was picked. Not a change. */
@@ -609,57 +630,78 @@ export function forget(key: string) {
   set({ parts: Object.keys(rest).length ? rest : undefined });
 }
 
-/** Has a part play this sound, just as it is. Null is none. */
-export function playInstead(from: SoundId | null) {
-  const { picked } = get();
-  if (!picked) return;
-  const { name } = current(get());
-  changePart(
-    { from, edits: undefined, detached: undefined },
-    `${name} playing ${from ? soundNames[from] : "nothing"}`,
+/** Whether it's on something picked on the page, which is changed alone. */
+export const isPicked = ({ picked, alone }: State) => !!(picked || alone);
+
+/** Which sound the panel's one is by now, if it's one just as it is. */
+export function playsNow(studio: State): SoundId | null | undefined {
+  const { active, picked, parts, sounds } = studio;
+  if (picked) return (parts?.[picked.key] ?? picked.part).from;
+  if (sounds[active].volume === 0) return null;
+  if (!studio.edits[active] && !studio.detached[active]) return active;
+  return soundIds.find(
+    (id) => id !== active && same(sounds[id], sounds[active]),
   );
+}
+
+/** Has what's picked play this sound, just as it is. Null is none. */
+export function playInstead(from: SoundId | null) {
+  const { picked, active, edits, detached, set, sounds } = get();
+  const label = (name: string) =>
+    `${name} playing ${from ? soundNames[from] : "nothing"}`;
+  if (picked)
+    changePart(
+      { from, edits: undefined, detached: undefined },
+      label(current(get()).name),
+    );
+  else {
+    const to =
+      from === active
+        ? set[active]
+        : from
+          ? sounds[from]
+          : { ...sounds[active], volume: 0 };
+    const own = howItDiffers(set[active], to);
+    change(
+      {
+        edits: { ...edits, [active]: own.edits },
+        detached: { ...detached, [active]: own.detached },
+      },
+      { label: label(soundNames[active]), about: active },
+    );
+  }
   preview();
 }
 
+/** Plays one while it's only pointed at. Null stops it. */
+export function hearFirst(id: SoundId | null) {
+  player.claim();
+  stopTogether();
+  stopPreview();
+  if (id) stopPreview = play(get().sounds[id]);
+}
+
 /**
- * Starts from an app's own sounds instead of the originals. What's saved in
- * this browser stays, unless the app's sounds have changed since: then they
- * win, and undo brings the rest back.
+ * Starts from what an app's code has instead of the originals. What's saved in
+ * this browser stays, unless the code has changed since: then that wins, and
+ * undo brings the rest back.
  */
-export function startFrom(sounds: Sounds, changed: boolean, parts?: Parts) {
-  initial = {
-    ...initial,
-    base: sounds,
-    own: sounds,
-    set: sounds,
-    sounds,
-    parts,
-  };
+export function startFrom(work: Work, changed: boolean) {
+  initial = { ...initial, ...workOf(work), ...derive(work) };
   let saved = false;
   try {
     saved = localStorage.getItem(STORAGE_KEY) !== null;
   } catch {}
   if (!saved) return set(initial);
-  if (changed && !same([get().sounds, get().parts], [sounds, parts]))
-    change(
-      {
-        base: sounds,
-        mix: flat,
-        links: asItCame,
-        edits: {},
-        detached: {},
-        match: undefined,
-        parts,
-      },
-      { label: "sounds from your code", about: "all" },
-    );
+  if (
+    changed &&
+    !same([get().sounds, get().parts], [initial.sounds, initial.parts])
+  )
+    change(workOf(initial), { label: "sounds from your code", about: "all" });
 }
 
-/** What "Reset" goes back to. */
-export const startingSounds = () => initial.base;
-
-/** The parts the app's code already has. */
-export const startingParts = () => initial.parts ?? {};
+/** What the app's code has, and what "Reset" goes back to. */
+export const starting = (): Work & Pick<State, "sounds"> => initial;
 
 /** Makes this the sound that changes to all of them are heard on. */
 export const hear = (id: SoundId) => set({ active: id });
@@ -693,7 +735,12 @@ export function resetSound() {
 /** Puts the set back to how it started. How single sounds differ stays. */
 export function resetSet() {
   change(
-    { base: initial.base, mix: flat, links: asItCame, match: undefined },
+    {
+      base: initial.base,
+      mix: initial.mix,
+      links: initial.links,
+      match: undefined,
+    },
     { label: "reset of all sounds", about: "all" },
   );
   previewSoon();
@@ -740,9 +787,17 @@ export function playTogether() {
 
 /** What the examples call: plays their sound and opens it in the panel. */
 export function trigger(id: SoundId, options?: PlayOptions) {
-  const { sounds, active, all } = get();
-  if (active !== id || all) select(id);
+  const { sounds, active, all, picked, parts = {} } = get();
   player.claim();
+  const key = pressedPart();
+  const part = key && (parts[key] ?? (picked?.key === key && picked.part));
+  // Someone gave this one another sound.
+  if (key && part) {
+    if (picked?.key !== key) pick(key, plain(part));
+    if (part.from) play(partSound(sounds, part), options);
+    return;
+  }
+  if (active !== id || all || picked) select(id);
   play(sounds[id], options);
 }
 

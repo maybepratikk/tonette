@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,56 +15,32 @@ import { PanelHead } from "@/components/panel-head";
 import { AllSounds, Group, Setting } from "@/components/panel-settings";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
-import { defaults, type Sound } from "@/lib/engine";
-import { partFrom, partSound, plain, type Parts } from "@/lib/parts";
+import type { Given } from "@/lib/changes";
+import type { Sound } from "@/lib/engine";
+import { plain } from "@/lib/parts";
 import { packageName } from "@/lib/site";
-import { originals, soundIds, type SoundId } from "@/lib/sounds";
+import type { SoundId } from "@/lib/sounds";
 import {
   current,
   forget,
   hear,
-  learn,
   pick,
   select,
   startFrom,
-  startingParts,
-  startingSounds,
+  starting,
   useStudio,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { CopyPrompt } from "./copy-prompt";
 import { useDrag } from "./drag";
-import {
-  allOf,
-  partOf,
-  pickedFrom,
-  shown,
-  withAttribute,
-  type Picked,
-  type Scope,
-} from "./find";
-import {
-  IconChevronDownSmall,
-  IconSelect,
-  IconVolumeFull,
-  IconVolumeOff,
-} from "./icons";
-import { givenTo, setNames } from "./listen";
-import { Outlines } from "./outlines";
-import { PickedPart } from "./picked";
-import { Picker } from "./picker";
+import { inPanel } from "./changes";
+import { partOf } from "./find";
+import { IconChevronDownSmall, IconVolumeFull, IconVolumeOff } from "./icons";
 import { inCode, isDone, promptFor } from "./prompt";
-import { sourceOf } from "./source";
+import type { Options } from "./listen";
+import { usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
-import {
-  NONE,
-  isMuted,
-  onMuted,
-  onPlay,
-  setMuted,
-  setSounds,
-  type SoundSet,
-} from "./sounds";
+import { isMuted, onMuted, onPlay, setMuted } from "./sounds";
 
 /** All of the panel's CSS. The build puts it here. */
 declare const PANEL_CSS: string;
@@ -147,6 +122,9 @@ function at(
   return found;
 }
 
+/** On a phone the panel is over most of the app. */
+const covers = () => innerWidth < 640;
+
 /** How much of the corner something small already has, from the edge. */
 function taken() {
   const { innerWidth, innerHeight } = window;
@@ -173,32 +151,9 @@ function taken() {
   return Math.round(most);
 }
 
-const NO_PARTS: Parts = {};
-
-/** What's on the page of these, looked for again now and then. */
-function useElements(find: (() => Element[]) | undefined) {
-  const [elements, setElements] = useState<Element[]>([]);
-  useEffect(() => {
-    if (!find) return;
-    const look = () => {
-      const next = shown(find());
-      setElements((now) =>
-        now.length === next.length && now.every((one, i) => one === next[i])
-          ? now
-          : next,
-      );
-    };
-    look();
-    const timer = setInterval(look, 500);
-    return () => clearInterval(timer);
-  }, [find]);
-  return elements;
-}
-
-function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
+function Toolbar({ given, options }: { given: Given; options: Options }) {
   const studio = useStudio();
-  const { sounds, all, active, detached, picked: on } = studio;
-  const parts = studio.parts ?? NO_PARTS;
+  const { all, active, alone } = studio;
   const muted = useSyncExternalStore(onMuted, isMuted);
   const [open, setOpen] = useState(false);
   const { shell, name, lead, moving, move } = useMorph();
@@ -207,25 +162,19 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
   // How many sounds the app has played, for checking it from outside.
   const [played, setPlayed] = useState(0);
 
-  // With the one it's on, which may not have changed yet.
-  const known = useMemo(
-    () => (on ? { [on.key]: on.part, ...parts } : parts),
-    [on, parts],
+  const toggle = useCallback(() => {
+    move();
+    setOpen((open) => !open);
+  }, [move]);
+  const show = useCallback(
+    (next: boolean) => {
+      if (next !== open) toggle();
+    },
+    [open, toggle],
   );
-  // The app plays what the panel has.
-  useEffect(() => {
-    const own = Object.entries(known).map(([key, part]) => [
-      key,
-      partSound(sounds, part),
-    ]);
-    setSounds({ ...sounds, ...Object.fromEntries(own) });
-    setNames((element) => {
-      const key = partOf(element, known);
-      if (!key) return givenTo(element);
-      return known[key].from === null ? NONE : key;
-    });
-  }, [sounds, known, given]);
-  useEffect(() => () => setNames(), []);
+  const selection = useSelection({ open, options, show, covers });
+  const { known } = selection;
+  usePlaying(known, given);
 
   // It follows the app: what you press is what you can change.
   useEffect(
@@ -236,88 +185,19 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
         const id = part ? (part.from ?? "tap") : (name as SoundId);
         if (open && all) hear(id);
         else if (part) pick(key, plain(part));
-        else select(id);
+        else if (!alone || id !== active) select(id);
         setPlayed((count) => count + 1);
       }),
-    [open, all, known],
+    [open, all, active, alone, known],
   );
-
-  const toggle = useCallback(() => {
-    move();
-    setOpen((open) => !open);
-  }, [move]);
-
-  // Picking something in the app.
-  const [picking, setPicking] = useState(false);
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const [showing, setShowing] = useState(false);
-  const scope = picked?.scopes.find(({ key, sound }) =>
-    on ? key === on.key : !all && sound === active,
-  );
-  const part = on && known[on.key];
-  const find = useMemo(() => {
-    if (!open) return undefined;
-    if (scope) return scope.elements;
-    if (!on) return undefined;
-    const { where } = on.part;
-    return where ? () => allOf(where) : () => withAttribute(on.key);
-  }, [open, scope, on]);
-  const elements = useElements(find);
-
-  const take = (scope: Scope) => {
-    if (scope.key) pick(scope.key, plain(scope.part!));
-    else select(scope.sound!);
-    setShowing(true);
-  };
-  const cancel = useCallback(() => {
-    setPicking(false);
-    if (!open) toggle();
-  }, [open, toggle]);
-  const onPick = (element: Element) => {
-    cancel();
-    const found = pickedFrom(element, parts, links);
-    setPicked(found);
-    take(found.scopes.find(({ id }) => id === found.first)!);
-    // The files it's in take a moment to look up.
-    void Promise.all([
-      sourceOf(found.origin.inside),
-      sourceOf(found.origin.site),
-    ]).then(([inside, used]) => {
-      for (const { id, key, part } of found.scopes) {
-        if (!part?.where) continue;
-        const where =
-          id === "alike" && inside
-            ? { source: inside, used }
-            : { source: used, used: undefined };
-        Object.assign(part.where, where);
-        learn(key!, where);
-      }
-    });
-  };
-  // Back in the app, the outlines are only in the way.
-  useEffect(() => {
-    if (!showing) return;
-    const hide = (event: PointerEvent) => {
-      if (event.target !== host) setShowing(false);
-    };
-    window.addEventListener("pointerdown", hide, true);
-    return () => window.removeEventListener("pointerdown", hide, true);
-  }, [showing]);
 
   // Whether the code has it all depends on the page too, so it looks again
   // when someone comes back to the panel.
   const [done, setDone] = useState(true);
   const check = useCallback(() => {
-    for (const key of inCode(parts)) forget(key);
-    setDone(
-      isDone({
-        before: startingSounds(),
-        partsBefore: startingParts(),
-        now: sounds,
-        parts,
-      }),
-    );
-  }, [sounds, parts]);
+    for (const key of inCode(studio.parts ?? {})) forget(key);
+    setDone(isDone({ was: starting(), now: studio }));
+  }, [studio]);
   useEffect(() => {
     // Not on every step of a slider.
     const soon = setTimeout(check, 100);
@@ -337,6 +217,7 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
   // As tall as what's in it, up to the window.
   const content = useRef<HTMLDivElement>(null);
   const settings = useRef<HTMLDivElement>(null);
+  const view = all ? "all" : selection.rows ? "selection" : "one";
   useLayoutEffect(() => {
     const measure = () => {
       const rest =
@@ -348,12 +229,11 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
     const observer = new ResizeObserver(measure);
     observer.observe(settings.current!);
     return () => observer.disconnect();
-  }, [shell, all]);
+  }, [shell, view]);
 
   return (
     <>
-      {picking && <Picker onPick={onPick} onCancel={cancel} />}
-      {showing && open && !picking && <Outlines elements={elements} />}
+      {selection.overlay}
       <aside
         ref={shell}
         aria-label="Sounds"
@@ -378,6 +258,7 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
         <div className={shellStyles.surface}>
           <div
             ref={content}
+            data-menu-room=""
             className={cn(shellStyles.content, "flex flex-col")}
           >
             {/* What it's dragged by. */}
@@ -386,7 +267,14 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
               onDoubleClick={onDoubleClick}
               className="cursor-grab touch-none select-none"
             >
-              <PanelHead open={open} onToggle={toggle} name={name} lead={lead}>
+              <PanelHead
+                open={open}
+                onToggle={toggle}
+                name={name}
+                lead={lead}
+                selected={selection.name}
+                parts={selection.listed}
+              >
                 {muted ? (
                   <IconVolumeOff size={16} />
                 ) : (
@@ -396,31 +284,30 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
             </div>
 
             <div
-              key={all ? "all" : "one"}
+              key={view}
               className={cn(
                 shellStyles.fade,
                 "min-h-0 flex-1 quiet-scrollbar overflow-y-auto overscroll-contain border-t",
               )}
             >
-              <div ref={settings} className="flex flex-col gap-5 p-3">
-                {!all && (scope || part) && (
-                  <PickedPart
-                    key={on?.key}
-                    name={
-                      scope?.id === "kind" ? scope.name : current(studio).name
-                    }
-                    count={elements.length}
-                    scopes={picked?.scopes ?? []}
-                    scope={scope}
-                    onScope={take}
-                    part={part}
-                    onPoint={() => setShowing(true)}
-                  />
-                )}
-                {all ? (
-                  <AllSounds settled={open} />
+              <div ref={settings}>
+                {view === "selection" ? (
+                  <>
+                    {selection.rows}
+                    <Collapse open={selection.adjusting}>
+                      <div className="p-3 pt-2">
+                        <OneSound settled={open} />
+                      </div>
+                    </Collapse>
+                  </>
                 ) : (
-                  part?.from !== null && <OneSound settled={open} />
+                  <div className="flex flex-col gap-5 p-3">
+                    {all ? (
+                      <AllSounds settled={open} />
+                    ) : (
+                      <OneSound settled={open} />
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -428,36 +315,9 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
             <div className={cn(shellStyles.fade, "border-t p-3")}>
               <CopyPrompt
                 empty={done}
-                text={() =>
-                  promptFor({
-                    before: startingSounds(),
-                    partsBefore: startingParts(),
-                    now: sounds,
-                    parts,
-                    detached,
-                    given,
-                  })
-                }
+                text={() => promptFor({ given, was: starting(), now: studio })}
               >
-                <button
-                  type="button"
-                  aria-pressed={picking}
-                  title="Pick something in the app to change its sound"
-                  onClick={() => {
-                    if (picking) return setPicking(false);
-                    setPicking(true);
-                    setShowing(false);
-                    // On a phone the panel is over most of it.
-                    if (innerWidth < 640) toggle();
-                  }}
-                  className={buttonClass(
-                    "quiet",
-                    cn("h-9", picking && "bg-fill hover:bg-fill"),
-                  )}
-                >
-                  <IconSelect size={16} />
-                  Select
-                </button>
+                {selection.button}
                 <button
                   type="button"
                   aria-pressed={muted}
@@ -486,28 +346,16 @@ function Toolbar({ given, links }: { given?: SoundSet; links: boolean }) {
 // The app's sounds when they were last seen, to tell when they've changed.
 const CODE = "tonette-code";
 
-function start(given?: SoundSet) {
-  const now = JSON.stringify(given ?? {});
+function start(given: Given) {
+  const { sounds = {}, changes } = given;
+  // Only the sounds when that's all there is, as an earlier version wrote it.
+  const now = JSON.stringify(changes ? [sounds, changes] : sounds);
   let changed = false;
   try {
     changed = (localStorage.getItem(CODE) ?? "{}") !== now;
     localStorage.setItem(CODE, now);
   } catch {}
-  const sounds = { ...originals };
-  for (const id of soundIds)
-    if (given?.[id]) sounds[id] = { ...defaults, ...given[id] };
-  const own = Object.entries(given ?? {}).filter(
-    ([name, sound]) => sound && !(name in originals),
-  );
-  const parts = own.map(([name, sound]) => [
-    name,
-    partFrom(name, { ...defaults, ...sound }, sounds),
-  ]);
-  startFrom(
-    sounds,
-    changed,
-    parts.length ? Object.fromEntries(parts) : undefined,
-  );
+  startFrom(inPanel(given), changed);
 }
 
 // Presses in the panel are none of the app's business: they'd close its
@@ -520,7 +368,7 @@ let host: HTMLElement | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 
 /** Shows the panel over the app. Gives a function that takes it away. */
-export function mount(given?: SoundSet, links = false) {
+export function mount(given: Given, options: Options = {}) {
   clearTimeout(leaving);
   start(given);
   if (!root) {
@@ -540,7 +388,7 @@ export function mount(given?: SoundSet, links = false) {
     document.documentElement.append(host);
     root = createRoot(container);
   }
-  root.render(<Toolbar given={given} links={links} />);
+  root.render(<Toolbar given={given} options={options} />);
   return () => {
     // Strict mode and new sounds take it away only to bring it right back.
     leaving = setTimeout(() => {

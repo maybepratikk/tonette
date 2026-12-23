@@ -24,6 +24,7 @@ export {
   IconPlay,
   IconPlusSmall,
   IconSettingsSliderHor,
+  IconSquareCursor,
   IconSquareBehindSquare1,
   IconStar,
   IconTrashCan,

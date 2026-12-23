@@ -1,0 +1,461 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { buttonClass } from "@/components/button";
+import {
+  IconChevronDownSmall,
+  IconChevronLeftSmall,
+  IconSquareCursor,
+} from "@/components/icons";
+import { Segmented } from "@/components/segmented";
+import { SoundMenu } from "@/components/sound-menu";
+import { soundGroups } from "@/lib/examples";
+import { hasOwn, partSound, plain, type Part, type Parts } from "@/lib/parts";
+import { soundNames, type SoundId } from "@/lib/sounds";
+import {
+  hearFirst,
+  learn,
+  pick,
+  playInstead,
+  playsNow,
+  select,
+  useStudio,
+} from "@/lib/store";
+import { cn } from "@/lib/utils";
+import {
+  allOf,
+  partOf,
+  pickedFrom,
+  playsItself,
+  shown,
+  suiting,
+  withAttribute,
+  type Picked,
+  type Scope,
+} from "./find";
+import { givenTo, setNames, type Options } from "./listen";
+import { Outlines } from "./outlines";
+import { Picker } from "./picker";
+import { NONE, setPanelSounds } from "./sounds";
+import { sourceOf } from "./source";
+
+// Select: click a thing, choose its sound. The toolbar has it in people's apps
+// and the site's own panel on its page.
+
+const LOOK = 500;
+const NO_PARTS: Parts = {};
+
+const without = (all: Element[], next: Element[]) =>
+  all.length === next.length && all.every((one, i) => one === next[i])
+    ? all
+    : next;
+
+/** Has the page play what the panel has, as long as the panel is there. */
+export function usePlaying(known: Parts, given?: unknown) {
+  const { sounds } = useStudio();
+  useEffect(() => {
+    const own = Object.entries(known).map(([key, part]) => [
+      key,
+      partSound(sounds, part),
+    ]);
+    setPanelSounds({ ...sounds, ...Object.fromEntries(own) });
+    setNames((element) => {
+      const key = partOf(element, known);
+      if (!key || playsItself(element)) return givenTo(element);
+      return known[key].from === null ? NONE : key;
+    });
+  }, [sounds, known, given]);
+  useEffect(
+    () => () => {
+      setNames();
+      setPanelSounds();
+    },
+    [],
+  );
+}
+
+/** What's selected, and what the panel shows for it. */
+export function useSelection({
+  open,
+  options,
+  show,
+  covers,
+}: {
+  /** Whether the panel is. */
+  open: boolean;
+  /** What makes a sound besides the usual. */
+  options: Options;
+  show: (open: boolean) => void;
+  /** Whether the panel is over most of the page. */
+  covers: () => boolean;
+}) {
+  const studio = useStudio();
+  const { all, active, alone, picked: on } = studio;
+  const parts = studio.parts ?? NO_PARTS;
+  // With the one it's on, which may not have changed yet.
+  const known = useMemo(
+    () => (on ? { [on.key]: on.part, ...parts } : parts),
+    [on, parts],
+  );
+
+  const [picking, setPicking] = useState(false);
+  const [taken, setTaken] = useState<Picked | null>(null);
+  const [showing, setShowing] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
+  const scope = taken?.scopes.find(({ key, sound }) =>
+    on ? key === on.key : !all && alone && sound === active,
+  );
+  const part: Part | undefined = on && known[on.key];
+  const isOn = !!(scope || part);
+
+  // What's on the page of it, looked for again now and then. When none of it
+  // is there any more, there's nothing to be on.
+  const [elements, setElements] = useState<Element[]>([]);
+  const [count, setCount] = useState(0);
+  const [here, setHere] = useState<string[]>([]);
+  const everyOne = taken?.scopes.find(({ id }) => id === "all");
+  useEffect(() => {
+    const where = part?.where;
+    const find = scope
+      ? scope.elements
+      : where
+        ? () => allOf(where)
+        : on && (() => withAttribute(on.key));
+    const others = Object.entries(parts).filter(([, { where }]) => where);
+    if (!find && !others.length) return;
+    let missed = 0;
+    const look = () => {
+      if (document.hidden) return;
+      if (find) {
+        const next = shown(find());
+        missed = next.length ? 0 : missed + 1;
+        // A page can take a moment to draw the next thing.
+        if (missed > 1 && (scope || where)) {
+          setTaken(null);
+          select("all");
+          return;
+        }
+        setElements((now) => without(now, next));
+        setCount(
+          !scope || !everyOne || scope === everyOne
+            ? next.length
+            : shown(everyOne.elements()).length,
+        );
+      }
+      const there = others
+        .filter(([, { where }]) => shown(allOf(where!)).length)
+        .map(([key]) => key);
+      setHere((now) => (now.join() === there.join() ? now : there));
+    };
+    look();
+    const timer = setInterval(look, LOOK);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope, everyOne, on?.key, parts]);
+
+  const take = (scope: Scope, from = taken) => {
+    // One of them starts out as they all are by now.
+    const whole = from?.scopes.find(({ id }) => id === "all")?.key;
+    const now = whole && parts[whole];
+    if (scope.id === "only" && now && !(scope.key! in parts)) {
+      const { from, edits, detached } = now;
+      Object.assign(scope.part!, { from, edits, detached });
+      scope.part!.before = { from, edits, detached };
+    }
+    if (scope.key) pick(scope.key, plain(scope.part!));
+    else select(scope.sound!, true);
+    setShowing(true);
+  };
+
+  // ---- Picking ----
+
+  const row = useRef<HTMLDivElement>(null);
+  const cancel = useCallback(() => {
+    setPicking(false);
+    if (!open) show(true);
+  }, [open, show]);
+  const start = () => {
+    if (picking) return setPicking(false);
+    setPicking(true);
+    setShowing(false);
+    if (covers()) show(false);
+  };
+  const onPick = (element: Element, keyboard: boolean) => {
+    cancel();
+    setAdjusting(false);
+    const found = pickedFrom(element, parts, options);
+    setTaken(found);
+    // Clear of the panel, where that's a sheet over most of the page.
+    const { top, bottom } = element.getBoundingClientRect();
+    if (covers() && bottom > innerHeight * 0.3)
+      window.scrollBy({ top: top - 72, behavior: "smooth" });
+    take(
+      found.scopes.find(({ id }) => id === found.first)!,
+      found,
+    );
+    if (keyboard)
+      setTimeout(() => row.current?.querySelector("button")?.focus(), 50);
+    // The files it's in take a moment to look up.
+    void Promise.all([
+      sourceOf(found.origin.inside),
+      sourceOf(found.origin.site),
+    ]).then(([inside, used]) => {
+      for (const { id, key, part } of found.scopes) {
+        if (!part?.where) continue;
+        const where =
+          id === "all" && inside
+            ? { source: inside, used }
+            : { source: used, used: undefined };
+        Object.assign(part.where, where);
+        learn(key!, where);
+      }
+    });
+  };
+  // Back on the page, the outlines are only in the way.
+  useEffect(() => {
+    if (!showing) return;
+    const hide = (event: PointerEvent) => {
+      const inPanel = event
+        .composedPath()
+        .some((el) => el instanceof Element && el.matches("[data-menu-room]"));
+      if (!inPanel) setShowing(false);
+    };
+    window.addEventListener("pointerdown", hide, true);
+    return () => window.removeEventListener("pointerdown", hide, true);
+  }, [showing]);
+
+  const plays = playsNow(studio);
+  const adjusted = part ? hasOwn(part) : plays === undefined;
+  return {
+    known,
+    /** What it's called on the page. */
+    name: isOn ? (scope ? scope.name : part!.label) : undefined,
+    /** The ones to pick from the list: those that are here or in the code. */
+    listed: Object.fromEntries(
+      Object.entries(known)
+        .filter(
+          ([key, { where }]) => !where || key === on?.key || here.includes(key),
+        )
+        .map(([key, { label }]) => [key, label]),
+    ),
+    picking,
+    /** Goes behind the panel. */
+    overlay: (
+      <>
+        {picking && <Picker onPick={onPick} onCancel={cancel} />}
+        {showing && open && !picking && isOn && (
+          <Outlines elements={elements} />
+        )}
+      </>
+    ),
+    button: (
+      <button
+        type="button"
+        aria-pressed={picking}
+        title="Click something on the page to choose its sound"
+        onClick={start}
+        className={buttonClass(
+          "quiet",
+          cn("h-9", picking && "bg-fill hover:bg-fill"),
+        )}
+      >
+        <IconSquareCursor size={16} />
+        Select
+      </button>
+    ),
+    adjusting: adjusting && plays !== null,
+    rows: isOn && (
+      <div
+        key={on?.key ?? active}
+        ref={row}
+        onPointerOver={() => setShowing(true)}
+        className="flex flex-col gap-1.5 p-3"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setTaken(null);
+            select("all");
+          }}
+          className={buttonClass(
+            "icon",
+            "-mt-1 h-7 w-auto self-start pr-3 pl-1.5 text-xs pointer-coarse:h-9 pointer-coarse:w-auto",
+          )}
+        >
+          <IconChevronLeftSmall size={16} />
+          All sounds
+        </button>
+        {scope && count > 1 && taken!.scopes.length > 1 && (
+          <Segmented
+            label="Which ones"
+            options={[
+              { value: "all", label: `All ${count}` },
+              { value: "only", label: "Just this one" },
+            ]}
+            value={scope.id}
+            onChange={(id) => take(taken!.scopes.find((one) => one.id === id)!)}
+          />
+        )}
+        <SoundRow
+          plays={plays}
+          from={part ? part.from : (plays ?? active)}
+          adjusted={adjusted}
+          suits={suiting(taken?.word ?? part?.where?.kind, active, on)}
+        />
+        <Row
+          label="Adjust"
+          open={adjusting && plays !== null}
+          disabled={plays === null}
+          onClick={(row) => {
+            setAdjusting(!adjusting);
+            // In a short window there'd be almost nothing of them to see.
+            const scroller = row.closest(".overflow-y-auto")!;
+            if (!adjusting && scroller.clientHeight < 280)
+              setTimeout(() => {
+                const by =
+                  row.getBoundingClientRect().top -
+                  scroller.getBoundingClientRect().top;
+                scroller.scrollBy({ top: by - 6, behavior: "smooth" });
+              }, 220);
+          }}
+        />
+      </div>
+    ),
+  };
+}
+
+const ROW =
+  "flex h-9 w-full items-center justify-between rounded-full bg-control pr-2.5 pl-3.5 text-xs text-foreground inner-ring transition-[background-color,color] duration-150 ease-out pointer-coarse:h-11";
+
+function Row({
+  label,
+  open,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  open: boolean;
+  disabled: boolean;
+  onClick: (row: HTMLElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      // Not `disabled`, which would drop the focus.
+      aria-disabled={disabled}
+      onClick={(e) => !disabled && onClick(e.currentTarget)}
+      className={cn(
+        ROW,
+        disabled ? "cursor-default text-label" : "hover:bg-control-hover",
+      )}
+    >
+      {label}
+      <IconChevronDownSmall
+        size={16}
+        className={cn(
+          "transition-[rotate] duration-200 ease-out",
+          !disabled && "text-muted-foreground",
+          open && "rotate-180",
+        )}
+      />
+    </button>
+  );
+}
+
+type Option = SoundId | "none" | "more";
+
+/** The sound it plays, and the ones to choose from. */
+function SoundRow({
+  plays,
+  from,
+  adjusted,
+  suits,
+}: {
+  plays: SoundId | null | undefined;
+  /** The one it starts from, when it's adjusted. */
+  from: SoundId | null;
+  adjusted: boolean;
+  /** The ones that go well with what it is. */
+  suits: SoundId[];
+}) {
+  // All of them only once they're asked for.
+  const [all, setAll] = useState(false);
+  const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(soon.current), []);
+  const value: Option = (plays === undefined ? from : plays) ?? "none";
+  const few = suits.includes(value as SoundId) || value === "none";
+  const name = value === "none" ? "Silent" : soundNames[value as SoundId];
+  return (
+    <SoundMenu<Option>
+      label="Sound"
+      value={value}
+      over
+      groups={
+        all
+          ? [
+              { items: ["none"] },
+              ...soundGroups.map(({ title, sounds }) => ({
+                title,
+                items: sounds,
+              })),
+            ]
+          : [
+              {
+                items: [
+                  "none",
+                  ...(few ? [] : [value]),
+                  ...suits.slice(0, few ? 6 : 5),
+                  "more",
+                ],
+              },
+            ]
+      }
+      nameOf={(choice) =>
+        choice === "none"
+          ? "Silent"
+          : choice === "more"
+            ? "More sounds"
+            : soundNames[choice]
+      }
+      onPoint={(choice) => {
+        clearTimeout(soon.current);
+        // Not each one on the way to another.
+        soon.current = setTimeout(
+          () =>
+            hearFirst(
+              !choice || choice in soundNames
+                ? (choice as SoundId | null)
+                : null,
+            ),
+          choice ? 90 : 0,
+        );
+      }}
+      onClose={() => setAll(false)}
+      onChange={(choice) => {
+        clearTimeout(soon.current);
+        if (choice === "more") {
+          setAll(true);
+          return true;
+        }
+        playInstead(choice === "none" ? null : choice);
+      }}
+      buttonClassName={cn(ROW, "hover:bg-control-hover")}
+    >
+      {({ open, instant }) => (
+        <>
+          Sound
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            {adjusted ? `${name}, adjusted` : name}
+            <IconChevronDownSmall
+              size={16}
+              className={cn(
+                "transition-[rotate] ease-out",
+                instant ? "duration-0" : "duration-180",
+                open && "rotate-180",
+              )}
+            />
+          </span>
+        </>
+      )}
+    </SoundMenu>
+  );
+}

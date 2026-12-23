@@ -88,6 +88,7 @@ export function Countdown() {
       </p>
       <button
         type="button"
+        data-usual={running ? "tap" : "count"}
         onClick={() => {
           if (!running) return start();
           clear();

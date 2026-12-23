@@ -1,12 +1,24 @@
 import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
 import { soundIds, type SoundId } from "@/lib/sounds";
-import { ANY, FIELD, givenTo, kindOf, KINDS, OURS, type Kind } from "./listen";
+import {
+  ANY,
+  FIELD,
+  givenTo,
+  kindOf,
+  KINDS,
+  OURS as SILENT,
+  type Kind,
+  type Options,
+} from "./listen";
 import { NONE } from "./sounds";
 
 // Finds the part of an app someone points at, and everything like it. React
 // says during development which component made an element. How differs by
 // version, and any of it can be missing, so it falls back on attributes, and
 // last on how things are built.
+
+/** What isn't there to be picked: the panel itself, wherever it is. */
+const OURS = `${SILENT}, [data-unpickable]`;
 
 // ---- What React knows ----
 
@@ -202,14 +214,33 @@ export function wordFor(element: Element) {
   return element.localName === "li" ? "list item" : "box";
 }
 
+let toldOf: (element: Element) => SoundId | undefined = () => undefined;
+
+/** For a page that plays sounds of its own, and knows which are where. */
+export function setUsual(tell: typeof toldOf) {
+  toldOf = tell;
+}
+
 /** The sound it plays by itself. Null is none. */
-export function usualOf(element: Element, links = false): SoundId | null {
+export const usualOf = (element: Element, options?: Options) =>
+  toldOf(element) ?? usualKind(element, options);
+
+/** Whether the page plays its sound, at a time of its own. */
+export const playsItself = (element: Element) =>
+  givenTo(element) === NONE && !!toldOf(element);
+
+/** The same, only by what it is. */
+export function usualKind(
+  element: Element,
+  { links, typing }: Options = {},
+): SoundId | null {
   const kind = kindOf(element);
   if (kind === "toggle" || kind === "check") return kind;
   if (kind === "choice" || kind === "option" || kind === "native")
     return "select";
   if (kind === "slider") return "tick";
   if (kind === "link") return links ? "tap" : null;
+  if (typing && !kind && element.matches(FIELD)) return "type";
   if (kind !== "button") return null;
   if (element.hasAttribute("aria-pressed")) return "toggle";
   const popup = element.getAttribute("aria-haspopup") ?? "false";
@@ -366,6 +397,8 @@ function selectorOf(element: Element) {
 /** Whether an element is one of these, leaving out "only this one". */
 function isAlike(element: Element, where: Where, siteIsHere: () => boolean) {
   const { by, component, owner, site, attribute, classes, inside } = where;
+  // On a page that knows, those that look alike can play different sounds.
+  if (toldOf(element) !== where.told) return false;
   if (by === "component") return isComponent(element, component!);
   if (by === "attribute")
     return element.getAttribute(attribute![0]) === attribute![1];
@@ -464,6 +497,7 @@ function describe(
     classes: classesOf(element),
     inside: insideOf(element),
     was,
+    told: toldOf(element),
     text: textOf(element),
     selector: selectorOf(element),
     path: location.pathname,
@@ -494,12 +528,11 @@ function likeIt(element: Element, was: SoundId | null): Where {
 export const withAttribute = (name: string) =>
   everything(`[data-sound=${JSON.stringify(name)}]`);
 
-/** One way to take what was picked: every switch, every Tile, or this one. */
+/** What to change the sound of: everything like it, or only this one. */
 export interface Scope {
-  id: "kind" | "alike" | "only";
+  id: "all" | "only";
   /** Switch, or Tile. */
   name: string;
-  label: string;
   elements: () => Element[];
   /** The sound it is to change. */
   sound?: SoundId;
@@ -510,6 +543,8 @@ export interface Scope {
 
 export interface Picked {
   origin: Origin;
+  /** What it's called on the page. */
+  word: string;
   scopes: Scope[];
   first: Scope["id"];
 }
@@ -526,21 +561,53 @@ const TOGETHER: Partial<Record<SoundId, string>> = {
   expand: "accordion",
 };
 
-const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** The sounds that go well with something, for the short list. */
+const SUITS: Record<string, SoundId[]> = {
+  switch: ["toggle", "check", "tap", "select", "tick", "unlock"],
+  checkbox: ["check", "toggle", "select", "tap", "tick", "accept"],
+  slider: ["tick", "step", "select", "rate", "digit", "progress"],
+  field: ["type", "tick", "digit", "tap", "select", "copy"],
+  dialog: ["dialog", "open", "expand", "swipe", "tap", "notify"],
+  open: ["open", "expand", "dialog", "tap", "select", "swipe"],
+  expand: ["expand", "open", "swipe", "tap", "select", "tick"],
+  choice: ["select", "tick", "tap", "step", "swipe", "digit"],
+  press: ["tap", "select", "tick", "add", "like", "delete"],
+};
+const CHOICES = ["radio", "tab", "option", "select", "tree item", "combobox"];
 
-/** What a picked element can be taken as, and which is most likely meant. */
+/** What to choose from first, for this kind of thing. */
+export function suiting(
+  word: string | undefined,
+  plays: SoundId,
+  on?: { part: Part },
+): SoundId[] {
+  const usual = on ? on.part.before?.from : plays;
+  return (
+    SUITS[word ?? ""] ??
+    (usual && SUITS[usual]) ??
+    SUITS[CHOICES.includes(word ?? "") ? "choice" : "press"]
+  );
+}
+
+export const cap = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * What a picked element can be taken as. There are two at most: everything like
+ * it, in the one way that fits best, and only this one.
+ */
 export function pickedFrom(
   element: Element,
   parts: Parts,
-  links: boolean,
+  options: Options,
 ): Picked {
   const given = givenTo(element);
   const usual =
-    given === NONE
+    given === NONE && !playsItself(element)
       ? null
       : soundIds.includes(given as SoundId)
         ? (given as SoundId)
-        : usualOf(element, links);
+        : usualOf(element, options);
   const own = Object.entries(parts);
   const mine = own.find(
     ([, { where }]) => where?.only && isPart(element, where),
@@ -557,35 +624,42 @@ export function pickedFrom(
     ? () => withAttribute(theirs[0])
     : () => allOf(where);
   const component = where.component;
-  const name = theirs?.[1].label ?? component ?? cap(word);
   const together = usual && TOGETHER[usual];
+  const alike = elements();
+  const count = shown(alike).length;
+  const name = theirs?.[1].label ?? component ?? cap(word);
 
   // What it plays now, which its own sound starts from.
   const now: Part = theirs?.[1] ?? { label: short(name, 14), from: usual };
   const scopes: Scope[] = [];
-  if (together && !attributed && !given)
+  // Every switch is one kind of thing, whatever it's called in the code. A
+  // button can be anything, so there the ones that look alike belong together.
+  const isKind =
+    !!together &&
+    !toldOf(element) &&
+    !theirs &&
+    !given &&
+    (component?.toLowerCase() === together ||
+      !["button", "choice"].includes(together) ||
+      (!component && count < 2));
+  if (isKind)
     scopes.push({
-      id: "kind",
-      name: cap(together),
-      label: `Every ${together}`,
+      id: "all",
+      name: cap(together === "choice" ? word : together),
       sound: usual,
       elements: () =>
-        everything(ANY).filter((el) => usualOf(el, links) === usual),
+        everything(ANY).filter(
+          (el) =>
+            usualOf(el, options) === usual &&
+            !givenTo(el) &&
+            !partOf(el, parts),
+        ),
     });
-
-  // "Every switch" and "every Switch" would be the same to anyone.
-  const same = !theirs && component?.toLowerCase() === together;
-  const count = elements().length;
-  if (!same && (theirs || component || count > 1)) {
-    const key = theirs?.[0] ?? nameFor(component ?? word, word, parts);
+  else if (theirs || component || count > 1)
     scopes.push({
-      id: "alike",
+      id: "all",
       name,
-      label:
-        (component ?? attributed) && name.length < 12
-          ? `Every ${name}`
-          : "All like it",
-      key,
+      key: theirs?.[0] ?? nameFor(component ?? word, word, parts),
       part: theirs?.[1] ?? {
         ...now,
         before: { from: usual },
@@ -593,20 +667,20 @@ export function pickedFrom(
       },
       elements,
     });
-  }
 
   const text = textAlone(element);
-  const alike = allOf(attributed ? likeIt(element, usual) : where);
-  const twins = alike.filter((other) => textAlone(other) === text);
+  const family = attributed ? allOf(likeIt(element, usual)) : alike;
+  const twins = family.filter((other) => textAlone(other) === text);
   const alone: Where = {
     ...describe(element, origin, where, usual),
-    count: alike.length,
-    nth: alike.indexOf(element) + 1,
+    count: family.length,
+    nth: family.indexOf(element) + 1,
     only: {
       path: location.pathname,
       text,
       id: element.id,
       index: Math.max(twins.indexOf(element), 0),
+      same: twins.length > 1,
     },
   };
   if (attributed) {
@@ -618,7 +692,6 @@ export function pickedFrom(
   scopes.push({
     id: "only",
     name,
-    label: "This one",
     key: mine?.[0] ?? nameFor(words, component ?? word, parts),
     part: mine?.[1] ?? {
       label: short(words || name, 14),
@@ -634,15 +707,5 @@ export function pickedFrom(
     },
   });
 
-  const has = (id: Scope["id"]) => scopes.some((scope) => scope.id === id);
-  const first = mine
-    ? "only"
-    : theirs
-      ? "alike"
-      : has("kind") && (usual !== "tap" || same || !has("alike"))
-        ? "kind"
-        : has("alike")
-          ? "alike"
-          : "only";
-  return { origin, scopes, first };
+  return { origin, word, scopes, first: mine ? "only" : scopes[0].id };
 }

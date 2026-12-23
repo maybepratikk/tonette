@@ -5,7 +5,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
-import { boxOf, meant, originOf, wordFor } from "./find";
+import { boxOf, cap, meant, originOf, wordFor } from "./find";
 import { Outlines } from "./outlines";
 
 /** What scrolls at a point, inside the page. */
@@ -18,6 +18,24 @@ function scroller(from: Element | null) {
   return document.scrollingElement;
 }
 
+/** In someone's app it's in the panel's shadow root, and on the site it isn't. */
+function hostOf(layer: Element) {
+  const root = layer.getRootNode();
+  return root instanceof ShadowRoot ? (root.host as HTMLElement) : null;
+}
+
+/** What's under the pointer, below the layer. */
+const behind = (layer: Element, x: number, y: number) =>
+  document
+    .elementsFromPoint(x, y)
+    .find((element) => element !== hostOf(layer) && !layer.contains(element)) ??
+  null;
+
+function under(layer: Element, at: { clientX: number; clientY: number }) {
+  const found = behind(layer, at.clientX, at.clientY);
+  return found && meant(found);
+}
+
 /**
  * Lies over the app while someone picks something in it. So the app hears
  * nothing of it: no press, no hover, and nothing it closes on.
@@ -26,7 +44,7 @@ export function Picker({
   onPick,
   onCancel,
 }: {
-  onPick: (element: Element) => void;
+  onPick: (element: Element, keyboard: boolean) => void;
   onCancel: () => void;
 }) {
   const layer = useRef<HTMLDivElement>(null);
@@ -36,25 +54,12 @@ export function Picker({
   // on that, before there's a click.
   const pressed = useRef<Element | null>(null);
 
-  const under = ({
-    clientX,
-    clientY,
-  }: {
-    clientX: number;
-    clientY: number;
-  }) => {
-    const { host } = layer.current!.getRootNode() as ShadowRoot;
-    const found = document
-      .elementsFromPoint(clientX, clientY)
-      .find((element) => element !== host);
-    return found ? meant(found) : null;
-  };
-  const point = (event: MouseEvent) => setOver(under(event));
+  const point = (event: MouseEvent) => setOver(under(layer.current!, event));
 
   // Above the app's own popovers too, which lie over any other element.
   useLayoutEffect(() => {
-    const { host } = layer.current!.getRootNode() as ShadowRoot;
-    if (!(host instanceof HTMLElement) || !host.showPopover) return;
+    const host = hostOf(layer.current!);
+    if (!host?.showPopover) return;
     host.popover = "manual";
     host.showPopover();
     return () => {
@@ -63,34 +68,49 @@ export function Picker({
     };
   }, []);
 
+  // With the keyboard it's the one that has the focus.
+  const focused = useRef<Element | null>(null);
+  const latest = useRef(onPick);
   useEffect(() => {
-    const cancel = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // It's for this, and not for a dialog in the app.
+    latest.current = onPick;
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key } = event;
+      const press = (key === "Enter" || key === " ") && focused.current;
+      if (key !== "Escape" && !press) return;
+      // It's for this, and not for the app.
       event.preventDefault();
       event.stopImmediatePropagation();
-      onCancel();
+      if (press) latest.current(focused.current!, true);
+      else onCancel();
+    };
+    const onFocus = ({ target }: FocusEvent) => {
+      focused.current =
+        target instanceof Element && target !== hostOf(layer.current!)
+          ? meant(target)
+          : null;
+      setOver(focused.current);
     };
     // The page would scroll by itself, but nothing that scrolls inside it.
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const { host } = layer.current!.getRootNode() as ShadowRoot;
-      const at = document
-        .elementsFromPoint(event.clientX, event.clientY)
-        .find((element) => element !== host);
+      const at = behind(layer.current!, event.clientX, event.clientY);
       const lines = event.deltaMode ? 16 : 1;
-      scroller(at ?? null)?.scrollBy({
+      scroller(at)?.scrollBy({
         left: event.deltaX * lines,
         top: event.deltaY * lines,
         behavior: "instant",
       });
-      setOver(under(event));
+      setOver(under(layer.current!, event));
     };
     const { current } = layer;
-    window.addEventListener("keydown", cancel, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("focusin", onFocus, true);
     current!.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      window.removeEventListener("keydown", cancel, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("focusin", onFocus, true);
       current!.removeEventListener("wheel", onWheel);
     };
   }, [onCancel]);
@@ -113,15 +133,15 @@ export function Picker({
       className="fixed inset-0 cursor-crosshair font-sans antialiased"
       onPointerMove={point}
       onPointerDown={(event) => {
-        pressed.current = under(event);
+        pressed.current = under(layer.current!, event);
         setOver(pressed.current);
       }}
       onPointerLeave={() => setOver(null)}
       // What has the focus in the app keeps it.
       onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => {
-        const element = pressed.current ?? under(event);
-        if (element) onPick(element);
+        const element = pressed.current ?? under(layer.current!, event);
+        if (element) onPick(element, false);
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -135,7 +155,7 @@ export function Picker({
           className="pointer-events-none absolute top-0 left-0 flex h-6.5 max-w-60 items-center rounded-full bg-toast px-2.5 text-xs whitespace-nowrap text-foreground inner-ring"
         >
           <span className="truncate">
-            {originOf(over).component ?? wordFor(over)}
+            {originOf(over).component ?? cap(wordFor(over))}
           </span>
         </div>
       )}

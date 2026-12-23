@@ -20,6 +20,9 @@ export interface PlayOptions extends EngineOptions {
 }
 
 let sounds: SoundSet = originals;
+// What the app has, and what the panel has instead while it's there.
+let apps: SoundSet | undefined;
+let panels: SoundSet | undefined;
 
 /** The name for no sound at all. */
 export const NONE = "none";
@@ -30,7 +33,14 @@ export const isKnown = (name: string) =>
 
 /** Plays these from now on, and the originals for what they leave out. */
 export function setSounds(set?: SoundSet) {
-  sounds = { ...originals, ...set };
+  apps = set;
+  sounds = { ...originals, ...(panels ?? apps) };
+}
+
+/** Plays the panel's from now on, whatever the app has, or stops doing so. */
+export function setPanelSounds(set?: SoundSet) {
+  panels = set;
+  setSounds(apps);
 }
 
 const MUTED = "tonette-muted";

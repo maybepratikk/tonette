@@ -40,7 +40,8 @@ export const IconVolumeFull = icon(
 export const IconVolumeOff = icon(
   "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5",
 );
-export const IconSelect = icon(
+export const IconChevronLeftSmall = icon("M14 8l-4 4 4 4");
+export const IconSquareCursor = icon(
   "M19 9.500v-3A2.500 2.500 0 0 0 16.500 4h-10A2.500 2.500 0 0 0 4 6.500v10A2.500 2.500 0 0 0 6.500 19h3M11.500 11.500l9 3.200-4 1.800-1.800 4z",
 );
 export const IconChainLink1 = icon(

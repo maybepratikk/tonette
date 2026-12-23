@@ -14,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import ts from "typescript";
+import { pinned } from "./pinned.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist");
@@ -47,6 +48,14 @@ for (const id of ids)
     throw new Error(`package/README.md doesn't mention the sound "${id}".`);
 if (!read("CHANGELOG.md").includes(`## ${packageVersion}`))
   throw new Error(`CHANGELOG.md has nothing about ${packageVersion}.`);
+
+// The same few words in an app's code have to give the same sounds for good, or
+// an update would change them. `package/pinned.mjs` says how to look closer.
+const now = await pinned(root);
+if (now !== read("package/pinned.txt").trim())
+  throw new Error(
+    `The sounds that come from an app's \`changes\` aren't what they were (${now}). See package/pinned.mjs.`,
+  );
 
 const result = await build({
   absWorkingDir: root,
@@ -161,8 +170,13 @@ ${declarationsOf("src/lib/motion.ts")
   .trim()}
 `;
 
+/** How an app says what's different, which the panel's words are for. */
+const [, changeTypes] = declarationsOf("src/lib/changes.ts")
+  .replaceAll("SoundId", "SoundName")
+  .match(/(export type PresetName[^]*?)\/\*\* What an app gives/);
+
 const types = `import type { ReactNode } from "react";
-import type { Options, SoundSet, setMuted } from "./vanilla.js";
+import type { Options, Sound, SoundName, SoundSet, setMuted } from "./vanilla.js";
 
 export { animate, motion, motionCss, play, setMuted, sounds } from "./vanilla.js";
 export type {
@@ -180,8 +194,14 @@ export interface SoundsProps extends Options {
    * data-sound="none" it's silent.
    */
   sounds?: SoundSet;
+  /**
+   * What's different about the sounds, on top of \`sounds\`. The panel's
+   * "Copy prompt" says it in the same words.
+   */
+  changes?: Changes;
 }
 
+${changeTypes}
 /** Put it in the layout once. The app then sounds, with a panel in development. */
 export declare function Sounds(props: SoundsProps): ReactNode;
 /** Whether the app is muted in this browser, and a function to change it. */

@@ -5,14 +5,19 @@ import { buttonClass } from "@/components/button";
 import { HistoryKeys } from "@/components/history";
 import { IconArrowInbox, IconSettingsSliderHor } from "@/components/icons";
 import { useMorph } from "@/components/morph";
+import { Collapse } from "@/components/collapse";
 import { MuteButton } from "@/components/mute-button";
 import { PanelHead } from "@/components/panel-head";
 import { AllSounds, OneSound } from "@/components/panel-settings";
 import { TryNote } from "@/components/try-note";
 import { downloadWav } from "@/lib/download";
-import { soundNames } from "@/lib/sounds";
-import { onOpenEditor, useStudio } from "@/lib/store";
+import { exampleGroups } from "@/lib/examples";
+import type { SoundId } from "@/lib/sounds";
+import { current, onOpenEditor, setPressedPart, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { partOf, setUsual, usualKind } from "../../toolbar/find";
+import { pressed } from "../../toolbar/listen";
+import { usePlaying, useSelection } from "../../toolbar/selection";
 import styles from "./panel.module.css";
 
 const WIDE = "(min-width: 56rem)";
@@ -23,6 +28,25 @@ const subscribeWide = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 
+/** The same as in page-sounds.tsx. */
+const PLAYS = { links: true, typing: true };
+
+const covers = () => !window.matchMedia(WIDE).matches;
+
+/** What each example's own controls play, where that's not what they look like. */
+const EXAMPLES = new Map<string, readonly SoundId[]>(
+  exampleGroups.flatMap(({ examples }) =>
+    examples.map(({ id, sounds }) => [id, sounds] as const),
+  ),
+);
+setUsual((element) => {
+  const said = element.closest<HTMLElement>("[data-usual]")?.dataset.usual;
+  if (said) return said as SoundId;
+  const kind = usualKind(element, PLAYS);
+  const own = EXAMPLES.get(element.closest("section")?.id ?? "");
+  if (kind && own) return own.includes(kind) ? kind : own[0];
+});
+
 /**
  * The editing panel: presets and a few sliders for all sounds, or every
  * setting of one. It floats on the right on wide screens. On phones it's a
@@ -32,7 +56,8 @@ const subscribeWide = (onChange: () => void) => {
  * and grows back out of it (panel.module.css).
  */
 export function Panel() {
-  const { sounds, all, active } = useStudio();
+  const studio = useStudio();
+  const { all } = studio;
   // Closed to begin with, so the page comes first. Wide screens and phones
   // each have their own state, as a sheet covers what a panel doesn't.
   const [panelOpen, setPanelOpen] = useState(false);
@@ -62,82 +87,121 @@ export function Panel() {
   );
   useEffect(() => onOpenEditor(() => setOpen(true)), [setOpen]);
 
+  const selection = useSelection({
+    open,
+    options: PLAYS,
+    show: setOpen,
+    covers,
+  });
+  const { known } = selection;
+  usePlaying(known);
+  useEffect(
+    () =>
+      setPressedPart(() => {
+        const element = pressed();
+        return element ? partOf(element, known) : undefined;
+      }),
+    [known],
+  );
+  const view = all ? "all" : selection.rows ? "selection" : "one";
+  const { sound, name: called } = current(studio);
+
   return (
-    <aside
-      ref={shell}
-      aria-label="Sound editor"
-      data-panel={panelOpen || undefined}
-      data-sheet={sheetOpen || undefined}
-      data-moving={moving || undefined}
-      className={cn(
-        styles.shell,
-        "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[max(66dvh,min(24rem,100dvh-0.5rem))] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
-        !settled && "**:transition-none",
-      )}
-    >
-      <HistoryKeys />
-      <MuteButton className={styles.mute} />
-      <div aria-hidden className={styles.edge} />
-      <div className={styles.surface}>
-        <div className={cn(styles.content, "flex flex-col")}>
-          <PanelHead
-            open={open}
-            onToggle={() => setOpen(!open)}
-            name={name}
-            lead={lead}
-          >
-            <IconSettingsSliderHor size={14} className="shrink-0" />
-            Edit
-          </PanelHead>
-
+    <>
+      <div className="relative z-10">{selection.overlay}</div>
+      <aside
+        ref={shell}
+        data-unpickable=""
+        aria-label="Sound editor"
+        data-panel={panelOpen || undefined}
+        data-sheet={sheetOpen || undefined}
+        data-moving={moving || undefined}
+        className={cn(
+          styles.shell,
+          "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[max(66dvh,min(24rem,100dvh-0.5rem))] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
+          !settled && "**:transition-none",
+        )}
+      >
+        <HistoryKeys />
+        <MuteButton className={styles.mute} />
+        <div aria-hidden className={styles.edge} />
+        <div className={styles.surface}>
           <div
-            // Starts at the top when it changes between the two.
-            key={all ? "all" : "one"}
-            className={cn(
-              styles.fade,
-              "flex min-h-0 flex-1 quiet-scrollbar flex-col gap-5 overflow-y-auto overscroll-contain border-t p-3",
-            )}
+            data-menu-room=""
+            className={cn(styles.content, "flex flex-col")}
           >
-            {all ? (
-              <AllSounds settled={settled} />
-            ) : (
-              <OneSound settled={settled} />
-            )}
-          </div>
-
-          <div
-            className={cn(
-              styles.fade,
-              "flex items-center gap-3 border-t p-3 pl-6.5 max-panel:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
-            )}
-          >
-            <p className="min-w-0 flex-1 text-xs/[1.5] text-pretty text-muted-foreground">
-              Just an example.{" "}
-              <a
-                href="#install"
-                // The sheet would cover what it goes to.
-                onClick={() => {
-                  if (!wide) setOpen(false);
-                }}
-                className="rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out hover:decoration-foreground"
-              >
-                Install it
-              </a>{" "}
-              to make your own.
-            </p>
-            <button
-              type="button"
-              aria-label={`Download ${soundNames[active]} as a WAV file`}
-              onClick={() => downloadWav(active, sounds[active])}
-              className={buttonClass("quiet", "h-9")}
+            <PanelHead
+              open={open}
+              onToggle={() => setOpen(!open)}
+              name={name}
+              lead={lead}
+              selected={selection.name}
+              parts={selection.listed}
             >
-              <IconArrowInbox size={14} />
-              WAV
-            </button>
+              <IconSettingsSliderHor size={14} className="shrink-0" />
+              Edit
+            </PanelHead>
+
+            <div
+              // Starts at the top when it changes between them.
+              key={view}
+              className={cn(
+                styles.fade,
+                "min-h-0 flex-1 quiet-scrollbar overflow-y-auto overscroll-contain border-t",
+                view !== "selection" && "flex flex-col gap-5 p-3",
+              )}
+            >
+              {all ? (
+                <AllSounds settled={settled} />
+              ) : view === "selection" ? (
+                <>
+                  {selection.rows}
+                  <Collapse open={selection.adjusting}>
+                    <div className="flex flex-col gap-5 p-3 pt-2">
+                      <OneSound settled={settled} />
+                    </div>
+                  </Collapse>
+                </>
+              ) : (
+                <OneSound settled={settled} />
+              )}
+            </div>
+
+            <div
+              className={cn(
+                styles.fade,
+                "flex items-center gap-1.5 border-t p-3 pl-6.5 max-panel:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+              )}
+            >
+              <p className="min-w-0 flex-1 text-xs/[1.5] text-pretty text-muted-foreground">
+                Just an example.{" "}
+                <a
+                  href="#install"
+                  // The sheet would cover what it goes to.
+                  onClick={() => {
+                    if (!wide) setOpen(false);
+                  }}
+                  className="rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out hover:decoration-foreground"
+                >
+                  Install it
+                </a>{" "}
+                for yours.
+              </p>
+              {selection.button}
+              <button
+                type="button"
+                aria-label={`Download ${called} as a WAV file`}
+                title="Download as a WAV file"
+                onClick={() => downloadWav(called, sound)}
+                className={buttonClass("quiet", "size-9 px-0")}
+              >
+                <IconArrowInbox size={16} />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-      <TryNote open={open} onOpen={() => setOpen(true)} />
-    </aside>
+        <TryNote open={open} onOpen={() => setOpen(true)} />
+      </aside>
+    </>
   );
 }

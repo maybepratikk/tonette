@@ -46,6 +46,8 @@ const TICK = 70;
 interface Action {
   time: number;
   control: Element | null;
+  /** What it's given. It may be gone by the time that plays. */
+  named: string | null;
   /** Whether the control was on, selected or open. */
   was: boolean | null;
   layers: Set<Element>;
@@ -56,6 +58,8 @@ interface Action {
   /** Its one sound has played, or it isn't getting one. */
   done: boolean;
 }
+
+let action: Action | null = null;
 
 /** Undefined for what only has a sound because the code gives it one. */
 export const kindOf = (control: Element) =>
@@ -72,7 +76,8 @@ export function setNames(names?: (element: Element) => string | null) {
 
 /** Plays what a control is given, or else the sound for what happened. */
 function play(id: SoundId, control: Element | null, options?: PlayOptions) {
-  const name = control && nameOf(control);
+  const name =
+    control && (control === action?.control ? action.named : nameOf(control));
   playSound(name && isKnown(name) ? name : id, options, control);
 }
 
@@ -210,12 +215,13 @@ const STATES = [
   "aria-valuenow",
 ];
 
-let action: Action | null = null;
-
 /** The app plays a sound of its own for what's happening, so that's the one. */
 export function claim() {
   if (action) action.done = true;
 }
+
+/** What's being pressed, for a page that plays its sounds itself. */
+export const pressed = () => (window.event && action?.control) ?? null;
 
 /** Starts listening to the whole page. Gives a function that stops it. */
 export function listen(options: Options = {}) {
@@ -267,6 +273,7 @@ export function listen(options: Options = {}) {
     action = {
       time,
       control,
+      named: control && nameOf(control),
       was: control && isOn(control),
       layers: openLayers(),
       changed: new Map(),
@@ -372,6 +379,7 @@ export function listen(options: Options = {}) {
     const now = action!;
     if (now.control !== control || now.time === timeStamp) {
       now.control = control;
+      now.named = control && nameOf(control);
       // The browser has already changed its own by now.
       now.was =
         control instanceof HTMLInputElement &&

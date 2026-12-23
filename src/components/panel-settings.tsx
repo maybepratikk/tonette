@@ -19,6 +19,7 @@ import {
   editAll,
   playTogether,
   resetSetting,
+  isPicked,
   toggleLink,
   useStudio,
 } from "@/lib/store";
@@ -158,7 +159,8 @@ export function Setting({
   control: Control;
   settled: boolean;
 }) {
-  const { own, set, edits, detached, sound } = current(useStudio());
+  const studio = useStudio();
+  const { own, set, edits, detached, sound } = current(studio);
   if (control.when && !control.when(sound)) return null;
   const { key } = control;
   const linked = !(detached && key in detached);
@@ -192,11 +194,13 @@ export function Setting({
           )}
         </div>
         {/* Outside the slider, so neither gets in the other's way. */}
-        <LinkButton
-          name={control.name ?? control.label}
-          linked={linked}
-          onToggle={() => toggleLink(key)}
-        />
+        {!isPicked(studio) && (
+          <LinkButton
+            name={control.name ?? control.label}
+            linked={linked}
+            onToggle={() => toggleLink(key)}
+          />
+        )}
       </div>
     </Row>
   );

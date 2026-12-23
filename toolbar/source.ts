@@ -116,7 +116,12 @@ async function find(site: string): Promise<string | undefined> {
   const place = map && lookUp(map, Number(line) - 1, Number(column) - 1);
   // A map can name only the file, as it's beside the one it's for.
   return place
-    ? inProject(/\/.*\//.test(place) ? place : new URL(place, file).href)
+    ? inProject(
+        /\/.*\//.test(place)
+          ? place
+          : // Or it would take the name for a scheme, as a line follows it.
+            new URL(place.replace(/^(?!\.?\/)/, "./"), file).href,
+      )
     : undefined;
 }
 

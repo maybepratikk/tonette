@@ -91,7 +91,7 @@ Build the package, put it in one file and install that:
 ```bash
 pnpm build:package
 cd dist && npm pack
-npm install /path/to/tonette/dist/tonette-0.1.0.tgz
+npm install /path/to/tonette/dist/tonette-0.1.1.tgz
 ```
 
 Run the last one in the app. After another build, package managers may keep the old copy, as the version is the same. Remove `tonette` from the app and install it again.

@@ -78,7 +78,7 @@ export function CopyPrompt({
           title={
             empty
               ? "Change a sound first"
-              : "Everything your agent needs to put this in your code"
+              : "A short list for your coding agent to put in your code"
           }
           onClick={press}
           className={buttonClass(

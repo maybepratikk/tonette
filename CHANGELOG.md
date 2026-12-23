@@ -1,8 +1,24 @@
 # Changelog
 
-What's new in the `tonette` package on npm. Before 1.0, a new middle number can change how something works or sounds, and a new last number doesn't.
+What's new in the `tonette` package on npm. Before 1.0, a new middle number can change how something works or sounds. A new last number can add to it, but never breaks your code or changes your sounds.
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
+
+## 0.1.1
+
+Choosing a sound for something in your app takes two clicks, and the prompt that saves it is a few lines.
+
+### Added
+
+- `changes` on `<Sounds />` says what's different about the sounds in a few words, like `{ all: { preset: "Glass", pitch: 2 }, tap: { decay: 90 } }`. The `sounds` you have keep working as they are.
+
+### Improved
+
+- **Select** is simpler. Click something, then choose its sound from a short list that suits it. You hear each one as you point at it.
+- A selection is either all of its kind or just the one you clicked.
+- The panel goes back to all sounds when what you selected is no longer on the page. Your changes stay.
+- **Copy prompt** gives a short list that reads like a request. How to save it is in the README, which your agent has already.
+- Select works with the keyboard: Tab to something and press Enter.
 
 ## 0.1.0 - 2026-12-23
 

@@ -13,9 +13,7 @@ import { SoundPicker } from "@/components/sound-picker";
 import { Waveform } from "@/components/waveform";
 import { length } from "@/lib/engine";
 import { same } from "@/lib/saved";
-import { asItCame } from "@/lib/family";
 import { animate } from "@/lib/motion";
-import { flat } from "@/lib/set";
 import { plain } from "@/lib/parts";
 import { soundNames, type SoundId } from "@/lib/sounds";
 import {
@@ -25,7 +23,7 @@ import {
   resetSet,
   resetSound,
   select,
-  startingSounds,
+  starting,
   useStudio,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -43,23 +41,30 @@ export function PanelHead({
   onToggle,
   name,
   lead,
+  selected,
+  parts: listed,
   children,
 }: {
   open: boolean;
   onToggle: () => void;
   name: RefObject<HTMLSpanElement | null>;
   lead: RefObject<HTMLSpanElement | null>;
+  /** What was picked on the page, when that has another name than its sound. */
+  selected?: string;
+  /** The parts to pick from the list, by name, and what they're called. */
+  parts?: Record<string, string>;
   children: ReactNode;
 }) {
   const studio = useStudio();
   const { base, mix, links, all, active, picked, parts } = studio;
   const { sound, name: one, changed, silent } = current(studio);
-  const title = all ? "All sounds" : one;
+  const title = all ? "All sounds" : (selected ?? one);
+  const start = starting();
   // Whether Reset has anything to put back.
   const edited = all
-    ? !same(mix, flat) ||
-      !same(links, asItCame) ||
-      !same(base, startingSounds())
+    ? !same(mix, start.mix) ||
+      !same(links, start.links) ||
+      !same(base, start.base)
     : changed;
   const played = useRef<HTMLSpanElement>(null);
 
@@ -77,6 +82,7 @@ export function PanelHead({
             preview();
           }}
           fadeClass={styles.fade}
+          parts={listed}
           inert={!open}
         >
           <span ref={name} className={cn(styles.name, "relative min-w-0")}>

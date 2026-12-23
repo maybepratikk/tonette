@@ -95,6 +95,7 @@ export function Notifications() {
                 </p>
                 <button
                   type="button"
+                  data-usual="tap"
                   aria-label="Dismiss"
                   onClick={() => {
                     remove([id]);
@@ -239,6 +240,7 @@ export function Calls() {
           <>
             <button
               type="button"
+              data-usual="hangup"
               onClick={() => {
                 setState("idle");
                 trigger("hangup");
@@ -249,6 +251,7 @@ export function Calls() {
             </button>
             <button
               type="button"
+              data-usual="answer"
               onClick={() => {
                 setState("talking");
                 trigger("answer");
@@ -262,6 +265,7 @@ export function Calls() {
         ) : (
           <button
             type="button"
+            data-usual={state === "talking" ? "hangup" : "ring"}
             onClick={() => {
               const talking = state === "talking";
               setState(talking ? "idle" : "ringing");

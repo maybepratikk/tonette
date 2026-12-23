@@ -48,7 +48,7 @@ function isSwapped(key: Key) {
 }
 
 /** Sounds with the same group change together. */
-const groupOf = (own: Sounds, id: SoundId, key: Key) =>
+export const groupOf = (own: Sounds, id: SoundId, key: Key) =>
   // Some play many times a second, so a second note elsewhere isn't for them.
   key === "notes" && QUICK.includes(id)
     ? `quick ${own[id][key]}`
