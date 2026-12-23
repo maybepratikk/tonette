@@ -121,12 +121,14 @@ export function PlaygroundPanel({
   // Beside the examples it's what the page is about, so it's there already.
   const [panelOpen, setPanelOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [more, setMore] = useState(false);
+  // Open where there's room for all of it, until someone says otherwise.
+  const [choice, setMore] = useState<boolean>();
   const wide = useSyncExternalStore(
     subscribeWide,
     () => window.matchMedia(WIDE).matches,
     () => true,
   );
+  const more = choice ?? wide;
   const open = wide ? panelOpen : sheetOpen;
 
   const { shell, name, lead, moving, move } = useMorph();
@@ -166,7 +168,7 @@ export function PlaygroundPanel({
       data-moving={moving || undefined}
       className={cn(
         styles.shell,
-        "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[min(50dvh,26rem)] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[min(34rem,calc(100dvh-2rem))] panel:w-80",
+        "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[min(50dvh,26rem)] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[calc(100dvh-2rem)] panel:w-80",
       )}
     >
       <MuteButton className={styles.mute} />

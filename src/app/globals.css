@@ -51,7 +51,7 @@
 }
 
 /* Room for the contents with the links under them. */
-@custom-variant tall (@media (width >= 80rem) and (height >= 44.75rem));
+@custom-variant tall (@media (width >= 80rem) and (height >= 46.375rem));
 
 @theme inline {
   --color-background: var(--background);

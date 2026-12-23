@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Collapse } from "@/components/collapse";
 import { Links } from "@/components/links";
@@ -11,7 +12,7 @@ interface Item {
   title: string;
 }
 
-const sections: (Item & { items: readonly Item[] })[] = [
+const sections: (Item & { items: readonly Item[]; href?: string })[] = [
   { id: "introduction", title: "Introduction", items: [] },
   ...exampleGroups.map(({ id, title, examples }) => ({
     id,
@@ -20,15 +21,19 @@ const sections: (Item & { items: readonly Item[] })[] = [
   })),
   { id: "motion", title: "Sound and motion", items: [] },
   { id: "check", title: "Sound checker", items: [] },
+  { id: "playground", title: "Playground", items: [], href: "/playground" },
   { id: "how", title: "How it works", items: [] },
   { id: "install", title: "Install", items: [] },
   { id: "reference", title: "Reference", items: [] },
 ];
 
-// Where you can be: an example, or a section without any.
-const places = sections.flatMap(({ id, items }) =>
-  items.length ? items.map((item) => item.id) : id,
-);
+// Where you can be: an example, or a section without any. The playground is a
+// page of its own.
+const places = sections
+  .filter(({ href }) => !href)
+  .flatMap(({ id, items }) =>
+    items.length ? items.map((item) => item.id) : id,
+  );
 
 // A link's height inside a section, in pixels: the marker moves by it.
 const ROW = 24;
@@ -92,13 +97,24 @@ export function SectionNav() {
   };
 
   return (
-    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-698px),96px)]">
+    <div className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-632px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-724px),96px)]">
       <nav
         aria-label="Contents"
         className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
       >
         <ul>
-          {sections.map(({ id, title, items }) => {
+          {sections.map(({ id, title, items, href }) => {
+            if (href)
+              return (
+                <li key={id}>
+                  <Link
+                    href={href}
+                    className="flex h-6.5 items-center text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground"
+                  >
+                    {title}
+                  </Link>
+                </li>
+              );
             const at = items.findIndex((item) => item.id === current);
             const here = at >= 0 || id === current;
             return (

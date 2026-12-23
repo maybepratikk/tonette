@@ -9,7 +9,7 @@
 - Theme: dark only. Never dim text with opacity: use `text-muted-foreground`.
 - Type: Allo (the `allo-font` package), `text-body` for text and `text-title` for section titles; Geist Mono for code only.
 - Icons: Central Icons only, imported by name from `@/components/icons` (add new ones to its list). One that fills needs `mode="raw"`, as they're drawn through a mask.
-- Contents menu: every section always fits in the window; only the current one opens to its examples. The links (`links` in `src/lib/site.ts`) come under it, or at the end of the page where it has no room for them (`tall:`).
+- Contents menu: every section always fits in the window; only the current one opens to its examples. Playground, above How it works, is a link to its own page. The links (`links` in `src/lib/site.ts`) come under it, or at the end of the page where it has no room for them (`tall:`).
 - Changelog and colophon: `/changelog` is made from `CHANGELOG.md`, which npm and GitHub show too, and leaves out a version without a date. `/colophon` credits only what's really used: research goes in once the engine or a preset is built on it. No avatars, and no "inspired by".
 - The footer's Support link shows once `supportUrl` in `src/lib/site.ts` has an address. Never make one up.
 - The closed panel is one button, "Edit" and "All sounds" or the sound's name. What's only useful with the settings in view stays in the panel. The panel always starts closed.
