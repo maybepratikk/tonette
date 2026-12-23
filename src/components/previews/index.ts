@@ -4,6 +4,7 @@ import central from "./central.webp";
 import csound from "./csound.webp";
 import geist from "./geist.webp";
 import handbell from "./handbell.webp";
+import josh from "./josh.webp";
 import klatzky from "./klatzky.webp";
 import liquids from "./liquids.webp";
 import next from "./next.webp";
@@ -28,4 +29,23 @@ export const previews = {
   liquids,
 } satisfies Record<string, StaticImageData>;
 
-export type Preview = keyof typeof previews;
+export type Person = {
+  name: string;
+  /** On X, without the @. */
+  handle: string;
+  /** What they say about themselves there. */
+  bio: string;
+  photo: StaticImageData;
+};
+
+/** The people it links to, as X has them. No counts: they'd soon be wrong. */
+export const people = {
+  josh: {
+    name: "Josh Puckett",
+    handle: "joshpuckett",
+    bio: "designer, investor, advisor · co-founder @withgraphical @iterationdesign @upperstudy · interfacecraft.dev · dialkit.dev",
+    photo: josh,
+  },
+} satisfies Record<string, Person>;
+
+export type Preview = keyof typeof previews | keyof typeof people;

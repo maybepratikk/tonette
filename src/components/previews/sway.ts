@@ -1,17 +1,21 @@
 /**
  * How a card held at one edge sways. Its far edge is a weight on a spring to
  * the hand, with air dragging on it: it trails while the hand moves, and
- * swings past and settles once the hand stops.
+ * comes back up once the hand stops. The grip takes out the wobble.
  */
 
 /** From the hand to the weight, in px. */
 const LENGTH = 150;
-/** The spring, for a swing of about half a second. */
-const STIFFNESS = 130;
-/** The air. Low enough to swing past once or twice. */
+/** The spring: back up in about a third of a second. */
+const STIFFNESS = 150;
+/** The air, which is what makes it lean. */
 const DRAG = 7;
+/** How firmly it's held. With the air, just short of no swing past at all. */
+const GRIP = 14;
+/** How soon the hand is where the pointer is, which evens out its jumps. */
+const FOLLOW = 20;
 /** The furthest it leans, in radians. */
-const MOST = 0.21;
+const MOST = 0.16;
 const STEP = 1 / 240;
 
 export type Sway = { hand: number; weight: number; speed: number };
@@ -21,17 +25,18 @@ export function stillAt(x: number): Sway {
   return { hand: x, weight: x, speed: 0 };
 }
 
-/** Moves the hand to `x` over `seconds`, and the weight after it. */
+/** Moves the hand towards `x` for `seconds`, and the weight after it. */
 export function moveHand(sway: Sway, x: number, seconds: number) {
   const steps = Math.max(1, Math.round(seconds / STEP));
   const step = seconds / steps;
-  const from = sway.hand;
-  for (let i = 1; i <= steps; i++) {
-    const hand = from + ((x - from) * i) / steps;
-    sway.speed += ((hand - sway.weight) * STIFFNESS - sway.speed * DRAG) * step;
+  for (let i = 0; i < steps; i++) {
+    const speed = (x - sway.hand) * FOLLOW;
+    sway.hand += speed * step;
+    const pull = (sway.hand - sway.weight) * STIFFNESS;
+    const grip = (speed - sway.speed) * GRIP;
+    sway.speed += (pull + grip - sway.speed * DRAG) * step;
     sway.weight += sway.speed * step;
   }
-  sway.hand = x;
 }
 
 /** How far the weight is to the right of the hand, as an angle in radians. */
@@ -39,6 +44,11 @@ export function lean({ hand, weight }: Sway) {
   return MOST * Math.tanh((weight - hand) / LENGTH / MOST);
 }
 
-export function isStill(sway: Sway) {
-  return Math.abs(sway.weight - sway.hand) < 0.05 && Math.abs(sway.speed) < 1;
+/** Whether the hand has reached `x` and the card hangs still. */
+export function isStill(sway: Sway, x: number) {
+  return (
+    Math.abs(x - sway.hand) < 0.05 &&
+    Math.abs(sway.weight - sway.hand) < 0.05 &&
+    Math.abs(sway.speed) < 1
+  );
 }

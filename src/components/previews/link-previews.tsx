@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { type Preview, previews } from "./index";
+import { people, type Preview, previews } from "./index";
+import { ProfileCard } from "./profile-card";
 import { isStill, lean, moveHand, stillAt } from "./sway";
 
 /** The card, its frame included. */
 const WIDTH = 288;
-const HEIGHT = 185;
+const HEIGHT = 183;
 /** Between the card and the link, and the least to the window's edges. */
 const GAP = 14;
 const EDGE = 12;
@@ -17,7 +18,7 @@ const REST = 70;
 /** Before it closes, to cross from one link to the next. */
 const GRACE = 120;
 
-type Shown = { site: Preview; below: boolean; instant: boolean };
+type Shown = { preview: Preview; below: boolean; instant: boolean };
 
 /**
  * Shows what a link leads to, in a card held at the pointer that sways as the
@@ -82,11 +83,12 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
     const tick = (now: number) => {
       const seconds = Math.min(0.05, (now - last) / 1000);
       last = now;
-      moveHand(sway, inWindow(pointer.x), seconds);
+      const x = inWindow(pointer.x);
+      moveHand(sway, x, seconds);
       y += (toY - y) * (1 - Math.exp(-22 * seconds));
       if (Math.abs(toY - y) < 0.1) y = toY;
       draw();
-      frame = isStill(sway) && y === toY ? 0 : requestAnimationFrame(tick);
+      frame = isStill(sway, x) && y === toY ? 0 : requestAnimationFrame(tick);
     };
 
     const run = () => {
@@ -119,7 +121,7 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
       setIsReady(true);
       setIsOpen(true);
       setShown({
-        site: to.dataset.preview as Preview,
+        preview: to.dataset.preview as Preview,
         below,
         instant: byKeyboard,
       });
@@ -209,6 +211,13 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const layer = (key: string) =>
+    cn(
+      "absolute inset-0 size-full transition-opacity duration-150 ease-out",
+      key !== shown?.preview && "opacity-0",
+      shown?.instant && "transition-none",
+    );
+
   return (
     <div ref={area} className="flex flex-col gap-14">
       {children}
@@ -224,28 +233,32 @@ export function LinkPreviews({ children }: { children: ReactNode }) {
       >
         <div
           className={cn(
-            "size-full rounded-[20px] border border-panel-edge bg-panel p-[5px] transition-[opacity,scale] ease-out",
+            "size-full rounded-[16px] border border-panel-edge bg-panel p-0.5 transition-[opacity,scale] ease-out",
             shown?.below ? "origin-top" : "origin-bottom",
             isOpen ? "duration-200" : "scale-95 opacity-0 duration-120",
             shown?.instant && "transition-none",
           )}
         >
-          <div className="relative size-full overflow-hidden rounded-[14px] bg-control">
-            {isReady &&
-              Object.entries(previews).map(([site, picture]) => (
-                <Image
-                  key={site}
-                  src={picture}
-                  alt=""
-                  unoptimized
-                  loading="eager"
-                  className={cn(
-                    "absolute inset-0 size-full object-cover transition-opacity duration-150 ease-out",
-                    site !== shown?.site && "opacity-0",
-                    shown?.instant && "transition-none",
-                  )}
-                />
-              ))}
+          <div className="relative size-full overflow-hidden rounded-[13px] bg-control">
+            {isReady && (
+              <>
+                {Object.entries(previews).map(([key, picture]) => (
+                  <Image
+                    key={key}
+                    src={picture}
+                    alt=""
+                    unoptimized
+                    loading="eager"
+                    className={cn("object-cover", layer(key))}
+                  />
+                ))}
+                {Object.entries(people).map(([key, person]) => (
+                  <div key={key} className={layer(key)}>
+                    <ProfileCard {...person} />
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
       </div>

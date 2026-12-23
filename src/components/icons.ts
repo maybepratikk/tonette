@@ -34,4 +34,5 @@ export {
   IconVolumeOff,
   IconWifiFull,
   IconWifiNoSignal,
+  IconX,
 } from "central-icons";

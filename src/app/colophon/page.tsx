@@ -64,7 +64,10 @@ export default function Colophon() {
             <To href="https://allo.joshpuckett.me" preview="allo">
               Allo
             </To>{" "}
-            by Josh Puckett
+            by{" "}
+            <To href="https://x.com/joshpuckett" preview="josh">
+              Josh Puckett
+            </To>
             <span className="mt-3.5 block">
               <To href="https://vercel.com/font" preview="geist">
                 Geist Mono
@@ -73,7 +76,7 @@ export default function Colophon() {
             </span>
           </Entry>
           <Entry label="Icons">
-            <To href="https://centralicons.com" preview="central">
+            <To href="https://iconists.co/central" preview="central">
               Central Icons
             </To>
           </Entry>
