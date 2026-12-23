@@ -70,7 +70,7 @@ You need a React app, version 18 or newer. [Without React](docs/using-the-sounds
 
 ## What's new
 
-**0.1.2 · Next, not on npm yet**
+**0.1.2 · 23 December 2026**
 
 - **It says when it's out of date.** A small dot on the panel's button means there's a newer version. One press copies the command that installs it.
 

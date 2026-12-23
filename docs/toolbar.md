@@ -197,7 +197,7 @@ When a newer version is out, the panel's button gets a small dot. Open the panel
 
 The command is for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`. A page isn't allowed to run commands on your computer, so it can't install it for you.
 
-It asks npm once a day, on localhost only. The people who use your app never see it. This comes with version 0.1.2.
+It asks npm once a day, on localhost only. The people who use your app never see it. It needs version 0.1.2 or later.
 
 ## In production
 
