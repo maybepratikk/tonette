@@ -12,6 +12,7 @@ import {
   SRGBColorSpace,
   Vector2,
   WebGLRenderer,
+  type WebGLRenderTarget,
   type Object3D,
 } from "three";
 
@@ -65,10 +66,18 @@ export function studio(
   scene.background = colourOf(
     getComputedStyle(canvas.parentElement!).getPropertyValue("--card"),
   );
-  const maker = new PMREMGenerator(renderer);
-  const room = maker.fromScene(lights(), 0.03);
-  scene.environment = room.texture;
-  maker.dispose();
+  let room: WebGLRenderTarget | undefined;
+  const light = () => {
+    room?.dispose();
+    const maker = new PMREMGenerator(renderer);
+    room = maker.fromScene(lights(), 0.03);
+    scene.environment = room.texture;
+    maker.dispose();
+  };
+  light();
+  // Phones can take the graphics away in the background. The library brings
+  // back everything but what it drew for itself.
+  canvas.addEventListener("webglcontextrestored", light);
 
   const camera = new PerspectiveCamera(fov, 16 / 9, 0.1, 100);
   camera.position.set(from[0], from[1], from[2]);
@@ -118,7 +127,8 @@ export function studio(
         object.geometry.dispose();
         for (const material of [object.material].flat()) material.dispose();
       });
-      room.dispose();
+      canvas.removeEventListener("webglcontextrestored", light);
+      room?.dispose();
       renderer.dispose();
     },
   };

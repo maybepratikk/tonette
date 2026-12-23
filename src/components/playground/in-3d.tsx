@@ -37,7 +37,9 @@ export function In3d<W extends World>({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
+  const [state, setState] = useState<
+    "waiting" | "ready" | "missing" | "failed"
+  >("waiting");
 
   useEffect(() => {
     let gone = false;
@@ -57,9 +59,16 @@ export function In3d<W extends World>({
     };
     const start = async () => {
       asked = true;
+      let make: Awaited<ReturnType<typeof load>>;
       try {
-        const make = await load();
-        if (gone) return;
+        make = await load();
+      } catch {
+        // No connection, or the site has been updated since.
+        setState("missing");
+        return;
+      }
+      if (gone) return;
+      try {
         world.current = make({
           canvas: canvas.current!,
           box: box.current!,
@@ -93,7 +102,12 @@ export function In3d<W extends World>({
     soon.observe(box.current!);
     onScreen.observe(box.current!);
     size.observe(box.current!);
+    // After the world has put itself back together, which is asked first.
+    const restored = () => setTimeout(wake);
+    const drawn = canvas.current!;
+    drawn.addEventListener("webglcontextrestored", restored);
     return () => {
+      drawn.removeEventListener("webglcontextrestored", restored);
       gone = true;
       soon.disconnect();
       onScreen.disconnect();
@@ -119,7 +133,12 @@ export function In3d<W extends World>({
           This one needs WebGL, which is off in this browser.
         </p>
       )}
-      {children}
+      {state === "missing" && (
+        <p className="absolute inset-0 flex items-center justify-center text-body">
+          This one didn’t load. Reload the page to try again.
+        </p>
+      )}
+      {state !== "failed" && state !== "missing" && children}
     </div>
   );
 }

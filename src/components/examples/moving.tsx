@@ -118,6 +118,8 @@ const TIPS = [
 export function Carousel() {
   const [at, setAt] = useState(0);
   const go = (next: number) => {
+    // The arrows aren't `disabled`, which would drop the focus at the end.
+    if (!TIPS[next]) return;
     trigger("swipe", next < at ? down("swipe") : undefined);
     setAt(next);
   };
@@ -143,11 +145,11 @@ export function Carousel() {
         <button
           type="button"
           aria-label="Previous"
-          disabled={at === 0}
+          aria-disabled={at === 0}
           onClick={() => go(at - 1)}
           className={buttonClass(
             "quiet",
-            "w-8 px-0 disabled:text-label pointer-coarse:w-10",
+            "w-8 px-0 aria-disabled:text-label pointer-coarse:w-10",
           )}
         >
           <IconChevronLeftMedium size={18} />
@@ -158,11 +160,11 @@ export function Carousel() {
         <button
           type="button"
           aria-label="Next"
-          disabled={at === TIPS.length - 1}
+          aria-disabled={at === TIPS.length - 1}
           onClick={() => go(at + 1)}
           className={buttonClass(
             "quiet",
-            "w-8 px-0 disabled:text-label pointer-coarse:w-10",
+            "w-8 px-0 aria-disabled:text-label pointer-coarse:w-10",
           )}
         >
           <IconChevronRightMedium size={18} />

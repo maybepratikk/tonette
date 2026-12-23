@@ -151,6 +151,7 @@ export function Cds() {
       aria-label="CDs. The arrow keys go through them, and Enter plays one."
       className={cn(sceneClass, "cursor-pointer touch-pan-y")}
       onPointerDown={(e) => {
+        if (e.button) return;
         const found = under(locate(e));
         press.current = { x: e.clientX, at: found };
         if (e.pointerType !== "mouse") point(found);

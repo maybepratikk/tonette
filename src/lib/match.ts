@@ -88,7 +88,7 @@ export function applyMoves(own: Sounds, moves: Moves): Sounds {
 
   for (const [key, move] of Object.entries(moves) as [keyof Sound, Move][]) {
     const control = controls.get(key);
-    if (!control || move === undefined) continue;
+    if (!control || move === undefined || move === null) continue;
     if (control.kind === "choice") {
       for (const id of soundIds) Object.assign(sounds[id], { [key]: move });
       continue;

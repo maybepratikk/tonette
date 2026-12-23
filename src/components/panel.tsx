@@ -118,7 +118,7 @@ export function Panel() {
         data-moving={moving || undefined}
         className={cn(
           styles.shell,
-          "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[max(66dvh,min(24rem,100dvh-0.5rem))] max-panel:max-w-lg panel:top-4 panel:right-4 panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
+          "fixed z-10 max-panel:inset-x-0 max-panel:bottom-0 max-panel:mx-auto max-panel:h-[max(66dvh,min(24rem,100dvh-0.5rem))] max-panel:max-w-lg panel:top-4 panel:right-[max(1rem,env(safe-area-inset-right))] panel:h-[min(52rem,calc(100dvh-2rem))] panel:w-80",
           !settled && "**:transition-none",
         )}
       >

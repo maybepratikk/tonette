@@ -489,9 +489,13 @@ export function Camera() {
           onPointerDown={(e) => {
             if (e.button) return;
             setDown(true);
-            shoot();
+            if (e.pointerType !== "touch") shoot();
           }}
-          onPointerUp={() => setDown(false)}
+          onPointerUp={(e) => {
+            setDown(false);
+            // A finger may be on its way down the page, which cancels it.
+            if (down && e.pointerType === "touch") shoot();
+          }}
           onPointerLeave={() => setDown(false)}
           onPointerCancel={() => setDown(false)}
           onClick={(e) => {

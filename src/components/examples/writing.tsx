@@ -212,6 +212,8 @@ const WORDS = ["Make", "it", "sound", "right"];
 export function Undo() {
   const [count, setCount] = useState(WORDS.length);
   const go = (next: number) => {
+    // Not `disabled`, which would drop the focus at either end.
+    if (next < 0 || next > WORDS.length) return;
     // Redo is the same two notes, higher.
     trigger("undo", next > count ? up("undo", 2) : undefined);
     setCount(next);
@@ -235,18 +237,18 @@ export function Undo() {
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={count === 0}
+          aria-disabled={count === 0}
           onClick={() => go(count - 1)}
-          className={buttonClass("quiet", "disabled:text-label")}
+          className={buttonClass("quiet", "aria-disabled:text-label")}
         >
           <IconArrowUndoUp size={18} />
           Undo
         </button>
         <button
           type="button"
-          disabled={count === WORDS.length}
+          aria-disabled={count === WORDS.length}
           onClick={() => go(count + 1)}
-          className={buttonClass("quiet", "disabled:text-label")}
+          className={buttonClass("quiet", "aria-disabled:text-label")}
         >
           <IconArrowUndoUp size={18} className="-scale-x-100" />
           Redo

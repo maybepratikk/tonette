@@ -39,7 +39,9 @@ const plain = (text: string) =>
 /** Every element of a page, each after the one it's in. */
 export function elementsOf(html: string) {
   const elements: Element[] = [];
-  const lower = html.toLowerCase();
+  // Turkish İ is the one letter that gets longer in lower case, which would
+  // move everything after it.
+  const lower = html.replaceAll("İ", "I").toLowerCase();
   const open: number[] = [];
   let at = 0;
   while (elements.length < ELEMENTS) {

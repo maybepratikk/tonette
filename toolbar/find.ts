@@ -434,6 +434,10 @@ function siteIsHere({ site, tag }: Where) {
       ));
 }
 
+/** Ids from React and the libraries on it, such as `:r3:` and `radix-_r_3_`. */
+const MADE_UP =
+  /[:«]r[\da-z]{0,3}[:»]|_r_[\da-z]+_|^(radix|headlessui|react-aria|base-ui|mui)-/i;
+
 const textAlone = (element: Element) => textOf(element, 40);
 
 function isOnly(element: Element, { only }: Where) {
@@ -668,6 +672,7 @@ export function pickedFrom(
       elements,
     });
 
+  const everyOne = scopes[0];
   const text = textAlone(element);
   const family = attributed ? allOf(likeIt(element, usual)) : alike;
   const twins = family.filter((other) => textAlone(other) === text);
@@ -678,7 +683,8 @@ export function pickedFrom(
     only: {
       path: location.pathname,
       text,
-      id: element.id,
+      // One made up as the page is drawn is another one next time.
+      id: MADE_UP.test(element.id) ? "" : element.id,
       index: Math.max(twins.indexOf(element), 0),
       same: twins.length > 1,
     },
@@ -692,7 +698,14 @@ export function pickedFrom(
   scopes.push({
     id: "only",
     name,
-    key: mine?.[0] ?? nameFor(words, component ?? word, parts),
+    key:
+      mine?.[0] ??
+      // Not what all of them together are called.
+      nameFor(words, component ?? word, {
+        ...parts,
+        ...(everyOne?.key &&
+          everyOne.part && { [everyOne.key]: everyOne.part }),
+      }),
     part: mine?.[1] ?? {
       label: short(words || name, 14),
       from: now.from,

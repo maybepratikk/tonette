@@ -136,6 +136,8 @@ export function Cradle() {
   const onMove = (e: React.PointerEvent) => {
     const now = swing.current;
     if (now.held?.pointer !== e.pointerId) return;
+    // Let go of where the page couldn't see it.
+    if (!e.buttons) return onUp(e);
     const { x } = locate(e);
     const ball = now.held.ball;
     if (Math.abs(x - now.held.from) > 4) {

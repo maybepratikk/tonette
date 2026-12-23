@@ -320,6 +320,8 @@ export function editBetween(
     return from === 0 ? { plus: to } : { times: to / from };
   const start = toPosition(control, from);
   const end = toPosition(control, to);
+  // Off the slider's end, which no edit can reach.
+  if (start === end) return undefined;
   if (control.follow === "shift") return end - start;
   return end > start ? (end - start) / (1 - start) : end / start - 1;
 }
@@ -366,7 +368,8 @@ export function applyEditsTo(from: Sound, edits: Edits | undefined): Sound {
     keyof Sound,
     Edit,
   ][])
-    if (controls.has(key))
+    // Saved work can have a null in it, from a number that couldn't be saved.
+    if (controls.has(key) && edit !== null)
       Object.assign(sound, { [key]: applyEdit(key, from[key], edit) });
   return sound;
 }

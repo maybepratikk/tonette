@@ -76,8 +76,19 @@ export function MatchSite() {
     if (!focusNext.current) return;
     focusNext.current = false;
     if (done) change.current?.focus({ preventScroll: true });
-    else field.current?.select();
-  }, [done]);
+    else {
+      field.current?.focus();
+      field.current?.select();
+    }
+    // Undoing one match can go back to another.
+  }, [done, match]);
+
+  /** Leaves it as it's matched now. */
+  const keep = () => {
+    focusNext.current = true;
+    setProblem("");
+    setChanging(false);
+  };
 
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -136,8 +147,8 @@ export function MatchSite() {
                 aria-label="Undo the match"
                 title="Undo the match"
                 onClick={() => {
-                  focusNext.current = true;
-                  if (undo()) preview();
+                  focusNext.current = !!undo();
+                  if (focusNext.current) preview();
                 }}
                 className={buttonClass("icon", TOUCH)}
               >
@@ -184,11 +195,7 @@ export function MatchSite() {
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
-              if (e.key === "Escape" && changing && !reading) {
-                focusNext.current = true;
-                setProblem("");
-                return setChanging(false);
-              }
+              if (e.key === "Escape" && changing && !reading) return keep();
               const send = isAddress(text.trim()) || e.metaKey || e.ctrlKey;
               if (e.key !== "Enter" || !send) return;
               e.preventDefault();
@@ -225,6 +232,18 @@ export function MatchSite() {
           </>
         ) : (
           problem || HINT
+        )}
+        {changing && match && !reading && (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={keep}
+              className="relative rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out before:absolute before:-inset-x-1 before:-inset-y-2.5 hover:decoration-foreground"
+            >
+              Keep {match.site ?? "your CSS"}
+            </button>
+          </>
         )}
       </p>
     </div>

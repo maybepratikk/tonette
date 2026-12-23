@@ -82,8 +82,7 @@ export function SliderRow({
     // A second finger waits its turn.
     if (e.button !== 0 || press.current || e.target === field.current) return;
     const touch = e.pointerType === "touch";
-    const onValue =
-      !touch && e.clientX > field.current!.getBoundingClientRect().left;
+    const onValue = e.clientX > field.current!.getBoundingClientRect().left;
     press.current = {
       pointer: e.pointerId,
       x: e.clientX,
@@ -98,6 +97,8 @@ export function SliderRow({
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const now = press.current;
     if (now?.pointer !== e.pointerId) return;
+    // Let go of outside the row, before it was a drag.
+    if (!e.buttons) return onPointerEnd(e);
     if (!now.dragging) {
       const start = e.pointerType === "touch" ? "touch" : "mouse";
       if (Math.abs(e.clientX - now.x) < DRAG_START[start]) return;

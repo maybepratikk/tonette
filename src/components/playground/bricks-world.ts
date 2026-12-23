@@ -85,9 +85,12 @@ export interface BricksWorld extends World {
   take: (i: number) => void;
   /** Moves the one that's up by studs. */
   nudge: (x: number, z: number) => void;
+  isUp: () => boolean;
   turn: () => void;
   /** Puts the one that's up back where it was. */
   cancel: () => void;
+  /** The same as the focus leaves, unless the pointer has one. */
+  leave: () => void;
 }
 
 export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
@@ -381,6 +384,8 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
       return;
     }
     if (e.pointerId !== press.pointer) return;
+    // Let go of where the page couldn't see it.
+    if (!e.buttons) return onUp(e);
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4)
       press.moved = true;
     if (!press.moved) return;
@@ -416,7 +421,11 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
       const [base] = held?.bricks ?? [];
       if (base) moveTo(base.x + x, base.z + z);
     },
+    isUp: () => !!held,
     turn,
     cancel,
+    leave: () => {
+      if (!press) cancel();
+    },
   };
 }

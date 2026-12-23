@@ -142,6 +142,8 @@ const MOST = 9;
 export function Quantity() {
   const [count, setCount] = useState(1);
   const change = (next: number) => {
+    // Not `disabled`, which would drop the focus at either end.
+    if (next < 0 || next > MOST) return;
     setCount(next);
     trigger("step", up("step", next - 3));
   };
@@ -154,9 +156,9 @@ export function Quantity() {
       <button
         type="button"
         aria-label="One less"
-        disabled={count === 0}
+        aria-disabled={count === 0}
         onClick={() => change(count - 1)}
-        className={buttonClass("icon", "disabled:text-label")}
+        className={buttonClass("icon", "aria-disabled:text-label")}
       >
         <IconMinusMedium size={18} />
       </button>
@@ -166,9 +168,9 @@ export function Quantity() {
       <button
         type="button"
         aria-label="One more"
-        disabled={count === MOST}
+        aria-disabled={count === MOST}
         onClick={() => change(count + 1)}
-        className={buttonClass("icon", "disabled:text-label")}
+        className={buttonClass("icon", "aria-disabled:text-label")}
       >
         <IconPlusMedium size={18} />
       </button>

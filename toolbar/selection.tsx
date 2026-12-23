@@ -186,7 +186,12 @@ export function useSelection({
     // Clear of the panel, where that's a sheet over most of the page.
     const { top, bottom } = element.getBoundingClientRect();
     if (covers() && bottom > innerHeight * 0.3)
-      window.scrollBy({ top: top - 72, behavior: "smooth" });
+      window.scrollBy({
+        top: top - 72,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
     take(
       found.scopes.find(({ id }) => id === found.first)!,
       found,

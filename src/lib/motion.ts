@@ -66,19 +66,29 @@ export function motion(settings: Partial<Sound>): Motion {
   return { duration: Math.round(duration), keyframes: frames };
 }
 
-/** Moves an element as this sound would. It stays still for people who asked. */
+const moving = new WeakMap<Element, Animation>();
+
+/**
+ * Moves an element as this sound would, from where its own styles have it. It
+ * stays still for people who asked.
+ */
 export function animate(
   element: Element,
   settings: Partial<Sound>,
 ): Animation | undefined {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { duration, keyframes } = motion(settings);
-  // Pressed again halfway, it carries on from where it is.
-  const { translate, scale } = getComputedStyle(element);
-  const from = { ...keyframes[0] };
-  if (translate !== "none") from.translate = translate;
-  if (scale !== "none") from.scale = scale;
-  return element.animate([from, ...keyframes.slice(1)], { duration });
+  const frames: Keyframe[] = [...keyframes];
+  const last = moving.get(element);
+  if (last?.playState === "running") {
+    // Pressed again halfway, it carries on from where it is.
+    const { translate, scale } = getComputedStyle(element);
+    frames[0] = { ...frames[0], translate, scale, composite: "replace" };
+    last.cancel();
+  }
+  const next = element.animate(frames, { duration, composite: "add" });
+  moving.set(element, next);
+  return next;
 }
 
 /** The movement as CSS, for when there's no script to run it. */
@@ -98,6 +108,7 @@ ${steps.join("\n")}
 @media (prefers-reduced-motion: no-preference) {
   .${name} {
     animation: ${name} ${duration}ms;
+    animation-composition: add;
   }
 }
 `;

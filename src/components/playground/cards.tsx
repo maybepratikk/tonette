@@ -207,7 +207,7 @@ export function Cards() {
       aria-label="Cards. The arrow keys go through the hand, and Enter turns one over."
       className={cn(sceneClass, "touch-pan-y", at !== null && "cursor-pointer")}
       onPointerDown={(e) => {
-        if ((e.target as Element).closest("[data-deck]")) return;
+        if (e.button || (e.target as Element).closest("[data-deck]")) return;
         const found = under(locate(e));
         press.current = { x: e.clientX, at: found };
         if (e.pointerType !== "mouse") point(found);

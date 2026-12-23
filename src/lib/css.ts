@@ -9,6 +9,9 @@ import type { Easing } from "./design";
 /** The longest value worth reading. Longer ones are pictures and fonts. */
 export const LONGEST = 1000;
 
+/** How much of the selectors around nested rules is read, all together. */
+const NESTED = 20_000_000;
+
 /** The window a page is read for: a laptop's. */
 const WIDTH = 1440;
 /** What's inside a container query is rarely as wide as the window. */
@@ -262,6 +265,7 @@ export function rulesOf(text: string) {
   };
   let from = 0;
   let depth = 0;
+  let nested = 0;
   const declare = (end: number) => {
     const rule = open.at(-1);
     if (end - from > LONGEST) return;
@@ -271,11 +275,13 @@ export function rulesOf(text: string) {
       if (names) for (const name of parts(names)) layerOf(name.split(".")[0]);
       return;
     }
-    const colon = css.indexOf(":", from);
-    if (colon < 0 || colon >= end) return;
+    // Only looks as far as the end: the next colon can be a whole file away.
+    const written = css.slice(from, end);
+    const colon = written.indexOf(":");
+    if (colon < 0) return;
     rule.declarations.push([
-      css.slice(from, colon).trim(),
-      css.slice(colon + 1, end).trim(),
+      written.slice(0, colon).trim(),
+      written.slice(colon + 1).trim(),
     ]);
   };
   for (let i = 0; i < css.length; i++) {
@@ -315,15 +321,18 @@ export function rulesOf(text: string) {
           if (/^not\b/.test(query)) rule.off = true;
         } else if (name !== "scope") rule.off = true;
       } else {
+        // Each & and comma repeats all of what's around it.
+        nested += outer.length * written.split(/[&,]/).length;
+        if (nested > NESTED) return rules;
         const all = parts(outer).length > 1 ? `:is(${outer})` : outer;
-        const nested = written.includes("&")
+        const whole = written.includes("&")
           ? written.replace(/&/g, () => all)
           : outer
             ? parts(written)
                 .map((part) => `${all} ${part}`)
                 .join(",")
             : written;
-        rule.selector = nested.slice(0, LONGEST);
+        rule.selector = whole.slice(0, LONGEST);
       }
       rules.push(rule);
       open.push(rule);

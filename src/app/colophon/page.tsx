@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { OutsideLink as To } from "@/components/outside-link";
 import { TextPage } from "@/components/text-page";
+import { pageMetadata } from "@/lib/page-metadata";
 import { author, packageName, site } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `Colophon: ${site.name}`,
+export const metadata = pageMetadata({
+  title: "Colophon",
   description: `Who and what made ${site.name}: the design, the code, the typefaces and the sound research.`,
-  alternates: { canonical: "/colophon" },
-};
+  path: "/colophon",
+});
 
 function Entry({ label, children }: { label: string; children: ReactNode }) {
   return (

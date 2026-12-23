@@ -22,6 +22,15 @@ Choosing a sound for something in your app takes two clicks, and the prompt that
 - Select works with the keyboard: Tab to something and press Enter.
 - The panel's icons are bigger and all drawn to one size.
 
+### Fixed
+
+- A sound with an `attack` or `clickLength` of 0 could go silent, or lose what you had changed in the panel.
+- **Just this one** also works when what you clicked has the same name as its kind.
+- Following the prompt no longer changes a second sound that's made `from` the first.
+- Mute works where the browser blocks storage.
+- An element that's centred or scaled with `translate` or `scale` stays in place as it moves with its sound.
+- A slider lets go when you do, even off its row. On a phone, tap its value to type one.
+
 ## 0.1.0 - 2026-12-23
 
 The first version.

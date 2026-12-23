@@ -19,6 +19,7 @@ import {
   type Material,
 } from "three";
 import type { Start, World } from "@/components/playground/in-3d";
+import { isStill } from "@/components/playground/loop";
 import { studio } from "@/components/playground/studio";
 import { traced } from "@/components/playground/traced";
 import { sound } from "@/lib/playground";
@@ -383,6 +384,8 @@ export function makeBalls({ canvas, box, wake }: Start): BallsWorld {
       return;
     }
     if (e.pointerId !== held.pointer) return;
+    // Let go of where the page couldn't see it.
+    if (!e.buttons) return onUp(e);
     if (Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 4)
       pressed.moved = true;
     if (!pressed.moved) return;
@@ -413,6 +416,8 @@ export function makeBalls({ canvas, box, wake }: Start): BallsWorld {
 
   function toss(name: Ball) {
     const body = all.find((one) => one.name === name)!;
+    // With less motion, only what it sounds like as it lands.
+    if (isStill()) return land(body, 4);
     body.velocity.y = 6.4;
     // A little towards the middle, so it lands where there's room.
     body.velocity.x -= body.at.x * 0.12;

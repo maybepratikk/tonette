@@ -138,6 +138,7 @@ export function Safe() {
   });
   useEffect(() => wake.current(), [wake]);
 
+  const wasOpen = useRef(false);
   const close = () => {
     const now = live.current;
     if (!now.open || !open) return;
@@ -163,7 +164,11 @@ export function Safe() {
       role="group"
       aria-label="A safe"
       className={cn(sceneClass, open && "cursor-pointer")}
-      onClick={close}
+      onPointerDownCapture={() => {
+        wasOpen.current = live.current.open;
+      }}
+      // Not by letting go of the dial that has just opened it.
+      onClick={() => wasOpen.current && close()}
     >
       <Inner ref={inner} className={styles.stage}>
         <Drawing>
@@ -553,6 +558,11 @@ export function Safe() {
             onPointerMove={(e) => {
               const now = live.current;
               if (now.drag?.pointer !== e.pointerId) return;
+              // Let go of where the page couldn't see it.
+              if (!e.buttons) {
+                now.drag = null;
+                return;
+              }
               const angle = angleAt(e);
               const by = ((angle - now.drag.angle + 540) % 360) - 180;
               const time = Math.max(e.timeStamp - now.drag.time, 1) / 1000;

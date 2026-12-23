@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 const TURN = 2 * Math.PI;
 
@@ -64,7 +64,8 @@ export function useLoop(
   });
   const wake = useRef(() => {});
 
-  useEffect(() => {
+  // Stops before its elements are gone, not a moment after.
+  useLayoutEffect(() => {
     let frame = 0;
     let before = 0;
     let seen = false;

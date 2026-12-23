@@ -14,7 +14,13 @@ const ACTIONS = ["Rename", "Duplicate", "Archive"];
 export function Menus() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  /** From inside the menu, which is about to go. */
+  const goBack = () => {
+    if (root.current?.contains(document.activeElement)) button.current?.focus();
+  };
   const toggle = (next: boolean) => {
+    if (!next) goBack();
     setOpen(next);
     trigger("open", next ? undefined : down("open"));
   };
@@ -33,7 +39,9 @@ export function Menus() {
       else close();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      goBack();
+      close();
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -47,6 +55,7 @@ export function Menus() {
     // As tall as the open menu, so nothing moves when it opens.
     <div ref={root} className="flex h-36 w-40 flex-col items-center gap-2">
       <button
+        ref={button}
         type="button"
         aria-expanded={open}
         onClick={() => toggle(!open)}

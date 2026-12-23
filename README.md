@@ -67,7 +67,7 @@ The package has 44 sounds, the code that plays them and the toolbar. The site us
 
 ## Run the site
 
-You need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
+You need [Node.js](https://nodejs.org) 22.13 or later, [pnpm](https://pnpm.io) 11 and a [Central Icons](https://centralicons.com) licence key, set as `CENTRAL_LICENSE_KEY` when you install.
 
 ```bash
 git clone https://github.com/maybepratikk/tonette.git

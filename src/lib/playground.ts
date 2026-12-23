@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Sound } from "@/lib/engine";
 import { originals, type SoundId } from "@/lib/sounds";
+import { claim } from "../../toolbar/listen";
 import { play as playSound } from "../../toolbar/sounds";
 
 /** One sound of an example: one of the 44, with a few settings changed. */
@@ -763,6 +764,8 @@ export function hear() {
 
 /** Changes one setting of the sound in the panel, and plays it. */
 export function edit(key: keyof Sound, value: Sound[keyof Sound] | undefined) {
+  // What it makes is what's heard, not the control as well.
+  claim();
   const now = read();
   const { example, edits } = now;
   const voice = shownIn(now, example);
@@ -781,6 +784,7 @@ export const isEdited = ({ edits }: State, example: ExampleId) =>
 
 /** Puts all of an example's sounds back. */
 export function reset(example: ExampleId) {
+  claim();
   const edits = { ...read().edits };
   delete edits[example];
   set({ edits });

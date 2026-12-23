@@ -1,31 +1,34 @@
-import type { Metadata } from "next";
 import { OutsideLink } from "@/components/outside-link";
 import { TextPage } from "@/components/text-page";
 import { releases } from "@/lib/changelog";
+import { pageMetadata } from "@/lib/page-metadata";
 import { packageName, site } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `Changelog: ${site.name}`,
+export const metadata = pageMetadata({
+  title: "Changelog",
   description: `What's new in each version of ${site.name}'s npm package.`,
-  alternates: { canonical: "/changelog" },
-};
+  path: "/changelog",
+});
 
 const written = new Intl.DateTimeFormat("en-US", {
   dateStyle: "long",
   timeZone: "UTC",
 });
 
-/** Text with `code` in it. */
+/** Text with `code` and **names** in it. */
 function Words({ children }: { children: string }) {
-  return children.split(/`([^`]+)`/).map((words, i) =>
-    i % 2 ? (
+  return children.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((words, i) => {
+    if (!(i % 2)) return words;
+    return words.startsWith("`") ? (
       <code key={i} className="font-mono text-xs text-foreground">
-        {words}
+        {words.slice(1, -1)}
       </code>
     ) : (
-      words
-    ),
-  );
+      <span key={i} className="text-foreground">
+        {words.slice(2, -2)}
+      </span>
+    );
+  });
 }
 
 export default function Changelog() {

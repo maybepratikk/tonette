@@ -181,6 +181,12 @@ export function Playground() {
             <div
               onPointerDownCapture={() => turnTo(id)}
               onFocusCapture={() => turnTo(id)}
+              onKeyDownCapture={(e) => {
+                // The browser's own shortcuts, like Back and Reload.
+                if (e.metaKey || e.ctrlKey || e.altKey) e.stopPropagation();
+                // Held down, a button would be pressed over and over.
+                else if (e.repeat && e.key === "Enter") e.preventDefault();
+              }}
               className="overflow-hidden rounded-3xl bg-card"
             >
               <Scene />

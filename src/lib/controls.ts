@@ -568,8 +568,9 @@ export function snap({ min, max, step }: Slider, value: number) {
 
 /** A slider's position (0 to 1) for a value, and the value for a position. */
 export function toPosition({ min, max, log }: Slider, value: number) {
+  // An app's own code can ask for 0, which has no place on these.
   return log
-    ? Math.log(value / min) / Math.log(max / min)
+    ? Math.log(Math.max(value, min) / min) / Math.log(max / min)
     : (value - min) / (max - min);
 }
 

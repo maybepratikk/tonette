@@ -330,6 +330,11 @@ export function Glasses() {
             onPointerMove={(e) => {
               const from = drag.current;
               if (from?.pointer !== e.pointerId) return;
+              // Let go of where the page couldn't see it.
+              if (!e.buttons) {
+                drag.current = null;
+                return;
+              }
               const { x, y } = locate(e);
               if (from.way === "none") {
                 const [dx, dy] = [Math.abs(x - from.x), Math.abs(y - from.y)];

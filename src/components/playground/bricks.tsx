@@ -27,10 +27,12 @@ const load = async () =>
 export function Bricks() {
   const world = useRef<BricksWorld>(null);
   const onKeyDown = (e: KeyboardEvent) => {
+    // With none up, the arrows scroll the page.
+    if (!world.current?.isUp()) return;
     const arrow = ARROWS[e.key];
-    if (arrow) world.current?.nudge(...arrow);
-    else if (e.key.toLowerCase() === "r") world.current?.turn();
-    else if (e.key === "Escape") world.current?.cancel();
+    if (arrow) world.current.nudge(...arrow);
+    else if (e.key.toLowerCase() === "r") world.current.turn();
+    else if (e.key === "Escape") world.current.cancel();
     else return;
     e.preventDefault();
   };
@@ -48,7 +50,7 @@ export function Bricks() {
           aria-label={name}
           onClick={() => world.current?.take(i)}
           onKeyDown={onKeyDown}
-          onBlur={() => world.current?.cancel()}
+          onBlur={() => world.current?.leave()}
           className="pointer-events-none absolute -top-7 -left-7 size-14 rounded-full focus-visible:halo"
         />
       ))}

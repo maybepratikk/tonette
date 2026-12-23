@@ -84,6 +84,13 @@ const DEMOS: Record<ExampleId, ComponentType> = {
   connection: Connection,
 };
 
+/** On a phone the editor covers most of the page, so this goes above it. */
+function clearOfSheet(example: Element) {
+  if (window.matchMedia("(min-width: 56rem)").matches) return;
+  const { top, bottom } = example.getBoundingClientRect();
+  if (bottom > window.innerHeight * 0.33) window.scrollBy({ top: top - 16 });
+}
+
 /** Everyday parts of an interface, each with a sound to press and edit. */
 export function Examples() {
   const { all, active } = useStudio();
@@ -122,7 +129,10 @@ export function Examples() {
                     data-unpickable=""
                     aria-pressed={open(sound)}
                     aria-label={`Edit ${soundNames[sound]}`}
-                    onClick={() => openEditor(sound)}
+                    onClick={(e) => {
+                      openEditor(sound);
+                      clearOfSheet(e.currentTarget.closest("section")!);
+                    }}
                     className={cn(
                       "relative flex items-center gap-1.5 rounded-md text-[13px]/[21px] transition-colors duration-150 ease-out before:absolute before:-inset-x-1.5 before:-inset-y-2.5 hover:text-foreground",
                       open(sound) ? "text-foreground" : "text-muted-foreground",

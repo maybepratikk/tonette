@@ -45,14 +45,15 @@ export function setPanelSounds(set?: SoundSet) {
 
 const MUTED = "tonette-muted";
 const muteListeners = new Set<() => void>();
+// Until the page is left, where the browser won't keep it.
+let mutedHere = false;
 
 /** Whether this browser asked for silence. */
 export function isMuted() {
   try {
-    return localStorage.getItem(MUTED) !== null;
-  } catch {
-    return false;
-  }
+    if (localStorage.getItem(MUTED) !== null) return true;
+  } catch {}
+  return mutedHere;
 }
 
 /** Mutes the app in this browser until it's turned back on. */
@@ -60,7 +61,10 @@ export function setMuted(muted: boolean) {
   try {
     if (muted) localStorage.setItem(MUTED, "");
     else localStorage.removeItem(MUTED);
-  } catch {}
+    mutedHere = false;
+  } catch {
+    mutedHere = muted;
+  }
   muteListeners.forEach((listener) => listener());
 }
 

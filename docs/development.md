@@ -16,7 +16,7 @@
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 20.9 or later, [pnpm](https://pnpm.io) 11 and a licence key for the [icons](#icons).
+You need [Node.js](https://nodejs.org) 22.13 or later, [pnpm](https://pnpm.io) 11 and a licence key for the [icons](#icons).
 
 ```bash
 pnpm install

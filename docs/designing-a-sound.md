@@ -144,7 +144,7 @@ A real thing that's struck doesn't ring at one pitch. It rings at several, which
 | `wood`    | × 1, 2.57, 4.64, 6.98, 9.72                                                     | An even wooden bar, from [Csound's table](https://csound.com/manual/misc/modalfreq/) |
 | `glass`   | × 1, 2.32, 4.25, 6.63, 9.38                                                     | A wine glass, from the same table                                                    |
 | `metal`   | × 1, 2.03, 3, 4.74, 5.09, 6.05, three of them in pairs that beat                | A handbell, [measured](https://arxiv.org/pdf/1004.0491) by Cha, Buschert and King    |
-| `steel`   | × 1, 1.42, 1.47, 1.79, 1.96, 2.15, 2.25, 2.49, 2.71, each with another close by | A solid ball, from the same table                                                    |
+| `steel`   | × 1, 1.42, 1.47, 1.79, 1.96, 2.15, 2.25, 2.49, 2.71, each with another close by | A solid ball, from Csound's table                                                    |
 | `plastic` | × 1, 1.47, 2.09, 2.56                                                           | A small plate, from Csound's table                                                   |
 
 How long it rings matters even more than the pitches: short is wood or plastic, long is glass or metal. Metal is hollow and sings like a bell. Steel is solid and clacks like a ball bearing. That's still the Decay slider, so a short glass sounds like plastic. With a material on, Wave, Width and Metal do nothing and are hidden.

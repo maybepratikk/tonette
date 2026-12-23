@@ -47,7 +47,7 @@ The server opens addresses that strangers type, so it's careful about where it g
 - It reads at most 8 MB for a page and its stylesheets, and gives up after 8 seconds.
 - It never says why a page couldn't be read, as the reason could describe the network it runs on.
 
-There's no rate limit yet. Add one [before going public](development.md#before-going-public).
+It only answers this site's own page, [ten times a minute](development.md#before-going-public) for each address.
 
 ---
 

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -98,7 +99,11 @@ function Scene({ playing }: { playing: boolean }) {
 
   const { heard, open, pressed, plays } = quiet ? still : story;
   const now = quiet ? still : story;
-  const sound = { ...originals.tap, decay: now.decay, notes: now.notes };
+  // The same one until it changes, as a new one is drawn all over again.
+  const sound = useMemo(
+    () => ({ ...originals.tap, decay: now.decay, notes: now.notes }),
+    [now.decay, now.notes],
+  );
   const levels = useLevels(sound);
   const seconds = length(sound);
   const beside = useSweep(plays, seconds);

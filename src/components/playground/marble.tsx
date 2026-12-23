@@ -396,6 +396,11 @@ export function Marble() {
             onPointerMove={(e) => {
               const from = drag.current;
               if (from?.pointer !== e.pointerId) return;
+              // Let go of where the page couldn't see it.
+              if (!e.buttons) {
+                drag.current = null;
+                return;
+              }
               const by = Math.round((from.y - locate(e).y) / STEP);
               if (by) from.moved = true;
               move(i, from.height + by);

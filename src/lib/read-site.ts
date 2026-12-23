@@ -134,7 +134,8 @@ function get(url: URL, signal: AbortSignal, budget: Budget, redirects = 4) {
 
 /** Each piece of text from one mark to the next other one. */
 function between(text: string, open: string, close: string) {
-  const lower = text.toLowerCase();
+  // İ is longer in lower case, which would move everything after it.
+  const lower = text.replaceAll("İ", "I").toLowerCase();
   const found: string[] = [];
   let from = 0;
   for (;;) {
@@ -160,7 +161,7 @@ export async function readSite(address: string) {
   );
   const links = between(html, "<link", ">")
     .filter((tag) => tag.length < 2000)
-    .filter((tag) => /rel=["']?[^"'>]*stylesheet/i.test(tag))
+    .filter((tag) => /rel=["']?[^"'>]{0,60}stylesheet/i.test(tag))
     .flatMap((tag) => {
       const href = tag.match(/href=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
       const path = href?.[1] ?? href?.[2] ?? href?.[3];

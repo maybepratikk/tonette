@@ -70,6 +70,7 @@ export function SectionNav() {
     window.addEventListener("resize", update);
     window.addEventListener("scrollend", release);
     window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchmove", release, { passive: true });
     window.addEventListener("keydown", release);
     return () => {
       observer.disconnect();
@@ -77,6 +78,7 @@ export function SectionNav() {
       window.removeEventListener("resize", update);
       window.removeEventListener("scrollend", release);
       window.removeEventListener("wheel", release);
+      window.removeEventListener("touchmove", release);
       window.removeEventListener("keydown", release);
     };
   }, []);

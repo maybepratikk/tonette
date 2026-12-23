@@ -30,22 +30,25 @@ export function Notifications() {
   // The ones on their way out, kept until they've faded.
   const [leaving, setLeaving] = useState<number[]>([]);
   const [held, setHeld] = useState(false);
+  const [focused, setFocused] = useState(false);
   const count = useRef(0);
 
   const remove = (ids: number[]) => {
     setLeaving((now) => [...now, ...ids]);
+    // What had the focus goes with it.
+    setFocused(false);
     setTimeout(() => {
       setShown((now) => now.filter((id) => !ids.includes(id)));
       setLeaving((now) => now.filter((id) => !ids.includes(id)));
     }, 200);
   };
 
-  // They all go after a while, unless someone is pointing at them.
+  // They all go after a while, unless someone is at them.
   useEffect(() => {
-    if (held || !shown.length || leaving.length) return;
+    if (held || focused || !shown.length || leaving.length) return;
     const leave = setTimeout(() => remove(shown), 5000);
     return () => clearTimeout(leave);
-  }, [shown, leaving, held]);
+  }, [shown, leaving, held, focused]);
 
   const staying = shown.filter((id) => !leaving.includes(id));
 
@@ -55,6 +58,8 @@ export function Notifications() {
         aria-live="polite"
         onPointerEnter={() => setHeld(true)}
         onPointerLeave={() => setHeld(false)}
+        onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
+        onBlur={() => setFocused(false)}
         className="grid w-full"
       >
         {shown.map((id) => {
@@ -209,6 +214,14 @@ const RINGS = 4;
 
 export function Calls() {
   const [state, setState] = useState<"idle" | "ringing" | "talking">("idle");
+  // What's pressed makes way for the next buttons, so the focus goes to them.
+  const buttons = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    buttons.current?.querySelector<HTMLElement>("button:last-child")?.focus();
+  }, [state]);
 
   useEffect(() => {
     if (state !== "ringing") return;
@@ -235,7 +248,13 @@ export function Calls() {
           {about[state]}
         </span>
       </p>
-      <div className="flex gap-2">
+      <div
+        ref={buttons}
+        onClickCapture={() => {
+          pressed.current = true;
+        }}
+        className="flex gap-2"
+      >
         {state === "ringing" ? (
           <>
             <button

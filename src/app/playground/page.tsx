@@ -1,35 +1,24 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { IconChevronLeftMedium } from "@/components/icons";
 import { Playground, Quiet } from "@/components/playground/playground";
 import { SiteFooter } from "@/components/site-footer";
+import { pageMetadata } from "@/lib/page-metadata";
 import { site } from "@/lib/site";
 
-const title = `Playground: ${site.name}`;
-const description =
-  "CDs, bricks, marbles and more, each with its own sound effects. Play with them, then change how they sound.";
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/playground" },
-  // The picture is opengraph-image.png, beside this.
-  openGraph: {
-    type: "website",
-    url: "/playground",
-    siteName: site.name,
-    title,
-    description,
-    locale: "en_US",
-  },
-};
+export const metadata = pageMetadata({
+  title: "Playground",
+  description:
+    "CDs, bricks, marbles and more, each with its own sound effects. Play with them, then change how they sound.",
+  path: "/playground",
+  ownPicture: true,
+});
 
 // The column is in the middle of the page, and only moves over where the panel
 // would cover it.
 export default function PlaygroundPage() {
   return (
-    <main className="px-4 pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pb-20 max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-panel:pb-[60dvh]">
-      <div className="mx-auto flex max-w-[640px] flex-col gap-20 panel:mr-[max(calc(50%-320px),384px)]">
+    <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-4 pb-20 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-panel:pb-[60dvh]">
+      <div className="mx-auto flex max-w-[640px] flex-col gap-20 panel:mr-[max(calc(50%-320px),calc(368px+max(1rem,env(safe-area-inset-right))))]">
         <header className="flex flex-col gap-1">
           <Link
             href="/"

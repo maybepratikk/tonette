@@ -8,7 +8,7 @@ import { designSound, easings, startingDesign } from "@/lib/design";
 import { animate, motion, motionCss } from "@/lib/motion";
 import { setFrom } from "@/lib/set";
 import { soundNames, type SoundId } from "@/lib/sounds";
-import { playOther, preview, select, useStudio } from "@/lib/store";
+import { current, playOther, preview, select, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 // Sounds that move in ways you can tell apart.
@@ -36,7 +36,10 @@ const ways = [
 
 /** The movement each sound brings with it. */
 export function SoundMotion() {
-  const { sounds, active } = useStudio();
+  const studio = useStudio();
+  const { active } = studio;
+  // One picked on its own can differ from the sound it's one of.
+  const { sound, name } = current(studio);
   const stage = useRef<HTMLButtonElement>(null);
   useMoves(stage);
 
@@ -65,7 +68,7 @@ export function SoundMotion() {
             onClick={preview}
             className="flex h-14 min-w-40 items-center justify-center rounded-full bg-primary px-8 text-sm text-primary-foreground"
           >
-            {soundNames[active]}
+            {name}
           </button>
         </div>
         <div className="flex flex-wrap justify-center gap-1.5 px-6 pb-5">
@@ -89,11 +92,11 @@ export function SoundMotion() {
         </div>
         <div className="flex w-full items-center justify-between gap-4 border-t py-3 pr-3 pl-5">
           <p className="text-xs/[1.5] text-muted-foreground tabular-nums">
-            Moves for {motion(sounds[active]).duration} ms
+            Moves for {motion(sound).duration} ms
           </p>
           <CopyButton
             label="Copy as CSS"
-            text={() => motionCss(active, sounds[active])}
+            text={() => motionCss(active, sound)}
           />
         </div>
       </div>

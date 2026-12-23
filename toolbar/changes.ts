@@ -59,6 +59,8 @@ export function inPanel(given: Given): Work {
     if (name in originals || name === "all") continue;
     const from = (changes[name] as SoundChange | undefined)?.from;
     const sound = (all as Record<string, Sound>)[name];
+    // A name can be there with nothing behind it, for now.
+    if (!sound) continue;
     if (!from) parts[name] = partFrom(name, sound, all);
     else if (from === "none") parts[name] = { label: titled(name), from: null };
     else
@@ -176,7 +178,8 @@ export function newsFor(given: Given, was: Panel, now: Panel): News {
 
   const set = all ? whole(own, all) : own;
   // What the code would play with only that.
-  const there = withChanges({ ...own, ...set }, changes);
+  const played = (words: Changes) => withChanges({ ...own, ...set }, words);
+  const there = played(changes);
   for (const id of soundIds) {
     if (same(there[id], now.sounds[id])) continue;
     const values = difference(set[id], now.sounds[id]);
@@ -207,6 +210,24 @@ export function newsFor(given: Given, was: Panel, now: Panel): News {
         from: part.from,
         ...difference(now.sounds[part.from], sound),
       };
+  }
+  // One the code makes from another moves along with that one, so it needs
+  // words of its own to stay where it is. That can move the next one, and two
+  // that are made from each other only settle once it's all spelled out.
+  for (let round = 0; round <= soundIds.length; round++) {
+    const made = played(withNews(given, news));
+    const off = soundIds.filter((id) => !same(made[id], now.sounds[id]));
+    if (!off.length) break;
+    for (const id of off) {
+      const from = (changes[id] as SoundChange | undefined)?.from as SoundId;
+      if (!round && from in now.sounds) {
+        const values = difference(now.sounds[from], now.sounds[id]);
+        news.sounds[id] = { from, ...values };
+        continue;
+      }
+      const values = difference(set[id], now.sounds[id]);
+      news.sounds[id] = Object.keys(values).length ? values : undefined;
+    }
   }
   return news;
 }
