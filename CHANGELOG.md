@@ -4,6 +4,15 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
+## 0.1.4 - 2026-12-24
+
+What you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of these.
+
+### Fixed
+
+- With your app open in two tabs, pressing something in one no longer puts its older sounds back over what you changed in the other. All your tabs keep the same sounds, and undo works in each.
+- A change you made just before a reload is kept.
+
 ## 0.1.3 - 2026-12-24
 
 Your coding agent knows which sound goes where, and **Select** knows the sounds your code plays.

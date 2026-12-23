@@ -90,6 +90,8 @@ Drag its button anywhere, or drag the open panel by its header. It remembers whe
 
 They're kept in your browser, for one address. So they don't show up in another browser, in a private window, or when your app moves from `localhost:3000` to `localhost:3001`. Put them in your code with **Copy prompt**, and they're there for everyone.
 
+Before 0.1.4, they could also get lost with your app open in two tabs, or in a reload right after a change. [Update Tonette](getting-started.md#updating) if you have an older version.
+
 Two projects that take turns on the same port share what's saved there. Copy the changes of one before you start the other.
 
 ### Copy prompt is greyed out
