@@ -4,6 +4,12 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
+## 0.1.5
+
+### Improved
+
+- You hear about a new version right away. The panel looks for one whenever you open your app, come back to it or open the panel, instead of once a day.
+
 ## 0.1.4 - 2026-12-24
 
 From here on, updating takes one press, and what you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of the bugs below.

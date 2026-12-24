@@ -354,7 +354,7 @@ For video, prototypes and native apps, open a sound in the panel on the [website
 npm install tonette@latest
 ```
 
-Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm once a day, on localhost only.
+Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm when you open your app or come back to it, on localhost only.
 
 With the [update helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
 

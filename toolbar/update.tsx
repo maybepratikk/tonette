@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { copy } from "./copy-prompt";
 import { hasHelper, update } from "./helper";
 
-const COMMAND = `npm install ${packageName}@latest`;
+/** With its number, as pnpm leaves out a version that's less than a day old. */
+const commandFor = (version: string) =>
+  `npm install ${packageName}@${version}`;
 
 const changelog = (version: string) =>
   `https://tonette.maybepratik.com/changelog#v${version}`;
@@ -35,11 +37,13 @@ export function Update({
   /** Whether this page was just updated to the version it has. */
   updated: boolean;
 }) {
-  // Still there while it closes.
-  const [shown, setShown] = useState(version);
-  if (version && version !== shown) setShown(version);
-
   const [state, setState] = useState<State>("out");
+  // Still there while it closes. One that comes out during an update waits.
+  const [shown, setShown] = useState(version);
+  if (version && version !== shown && state !== "updating") {
+    setShown(version);
+    setState("out");
+  }
   const row = useRef<HTMLDivElement>(null);
   const gone = useRef(false);
   useEffect(() => {
@@ -47,9 +51,10 @@ export function Update({
     return () => void (gone.current = true);
   }, []);
 
+  const command = commandFor(shown ?? packageVersion);
   const copyCommand = async () => {
     const root = row.current!.getRootNode() as ShadowRoot;
-    setState((await copy(COMMAND, root)) ? "copied" : "command");
+    setState((await copy(command, root)) ? "copied" : "command");
   };
   const press = async () => {
     if (!hasHelper()) return copyCommand();
@@ -76,7 +81,7 @@ export function Update({
     copied: "Paste in your terminal, then restart",
     command: (
       <code className="font-mono text-xs text-foreground select-all">
-        {COMMAND}
+        {command}
       </code>
     ),
   };
@@ -84,18 +89,18 @@ export function Update({
     out: (
       <Press
         onClick={press}
-        title={hasHelper() ? "Install it and reload" : `Copy ${COMMAND}`}
+        title={hasHelper() ? "Install it and reload" : `Copy ${command}`}
       >
         Update
       </Press>
     ),
     failed: (
-      <Press onClick={copyCommand} title={`Copy ${COMMAND}`}>
+      <Press onClick={copyCommand} title={`Copy ${command}`}>
         Copy command
       </Press>
     ),
     copied: (
-      <Press onClick={copyCommand} title={`Copy ${COMMAND}`}>
+      <Press onClick={copyCommand} title={`Copy ${command}`}>
         Copied
       </Press>
     ),

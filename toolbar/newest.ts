@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { packageName, packageVersion } from "@/lib/site";
 import { after } from "@/lib/version";
 
 const KEPT = "tonette-update";
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 
 interface Kept {
   /** When npm was last asked. */
@@ -14,70 +14,91 @@ interface Kept {
   seen?: string;
 }
 
+// For a browser that keeps nothing.
+let memory: Kept = { at: 0 };
+
 function kept(): Kept {
   try {
     const { at, version, seen } = JSON.parse(localStorage.getItem(KEPT)!);
     return { at: Number(at) || 0, version, seen };
   } catch {
-    return { at: 0 };
+    return memory;
   }
 }
 
 function keep(what: Kept) {
+  memory = what;
   try {
     localStorage.setItem(KEPT, JSON.stringify(what));
   } catch {}
 }
 
 /**
- * The newest version, from npm. It's asked once a day at most, also when it
+ * The newest version, from npm. It's asked once a minute at most, also when it
  * didn't answer, and it's told nothing about the app.
  */
 async function newest() {
   const last = kept();
   const since = Date.now() - last.at;
-  if (since >= 0 && since < DAY) return last;
-  const now: Kept = { ...last, at: Date.now() };
+  if (since >= 0 && since < MINUTE) return last;
   // Before it answers, so that a page that reloads a lot doesn't ask again.
-  keep(now);
+  keep({ ...last, at: Date.now() });
   const answer = await fetch(
     `https://registry.npmjs.org/${packageName}/latest`,
     {
+      // Not what the browser kept from before a release.
+      cache: "no-cache",
       credentials: "omit",
       referrerPolicy: "no-referrer",
       signal: AbortSignal.timeout(8000),
     },
   );
-  now.version = (await answer.json()).version;
+  const { version } = await answer.json();
+  // The panel may have been opened in the meantime.
+  const now = { ...kept(), version };
   keep(now);
   return now;
 }
 
 /**
  * The version that's out after this one, if any, and whether it's news: until
- * someone has had the panel open with it.
+ * someone has had the panel open with it. It looks whenever someone comes to
+ * the page or opens the panel, so that they hear about a release at once.
  */
 export function useNewest(open: boolean) {
   const [version, setVersion] = useState<string>();
   const [seen, setSeen] = useState<string>();
-  useEffect(() => {
-    let gone = false;
-    // The app goes first.
-    const soon = setTimeout(async () => {
-      try {
-        const { version, seen } = await newest();
-        if (gone || !after(version, packageVersion)) return;
-        setVersion(version);
-        setSeen(seen);
-      } catch {
-        // Offline, or not allowed. It's only a notice.
-      }
-    }, 2000);
-    return () => {
-      gone = true;
-      clearTimeout(soon);
-    };
+  const look = useCallback(async () => {
+    if (document.hidden) return;
+    try {
+      const { version, seen } = await newest();
+      if (!after(version, packageVersion)) return;
+      setVersion(version);
+      setSeen(seen);
+    } catch {
+      // Offline, or not allowed. It's only a notice.
+    }
   }, []);
+  useEffect(() => {
+    // The app goes first.
+    const soon = setTimeout(look, 2000);
+    // For a page that's never left.
+    const later = setInterval(look, 10 * MINUTE);
+    document.addEventListener("visibilitychange", look);
+    window.addEventListener("focus", look);
+    return () => {
+      clearTimeout(soon);
+      clearInterval(later);
+      document.removeEventListener("visibilitychange", look);
+      window.removeEventListener("focus", look);
+    };
+  }, [look]);
+  useEffect(() => {
+    if (!open) return;
+    // Once it has opened.
+    const soon = setTimeout(look, 300);
+    return () => clearTimeout(soon);
+  }, [open, look]);
   if (open && version !== seen) setSeen(version);
   useEffect(() => {
     if (open && version) keep({ ...kept(), seen: version });
