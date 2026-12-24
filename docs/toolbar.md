@@ -90,7 +90,7 @@ Links and typing are silent unless you ask for them:
 
 ## Change one thing in your app
 
-Press **Select**, then click something in your app: a switch, a card, a tile. Your app doesn't notice the click. Press Escape to stop. With the keyboard, Tab to it and press Enter.
+Press **Select**, then click something in your app: a switch, a card, a tile. Your app doesn't notice the click. Press Escape to stop. With the keyboard, Tab to it and press Enter. Escape in the panel closes it.
 
 <p align="center">
   <img src="images/select.png" alt="The same settings page after picking a switch. All three have an outline, and the panel says Switch, with a choice of all 3 or just this one, and its sound." width="960">
@@ -247,7 +247,7 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
-It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only answers pages on your own computer, and can only do two things: install a newer version of Tonette, and [save your changes](#keep-your-changes) in your project's code.
+It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only answers your own app's page, and can only do two things: install a newer version of Tonette, and [save your changes](#keep-your-changes) in your project's code.
 
 Without the helper, **Update** copies the command. Paste it in your project's terminal, then restart your dev server. It's for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`.
 

@@ -106,7 +106,7 @@ Save needs [the helper](toolbar.md#update-it) in your Next.js or Vite config. If
 
 ### Save leaves something for my agent
 
-It only writes where it's certain, so nothing in your code ends up wrong. **Copy prompt** has what's left. If it says that your code has changed, reload the page. [The toolbar](toolbar.md#keep-your-changes) says what it leaves out.
+It only writes where it's certain, so nothing in your code ends up wrong. **Copy prompt** has what's left. If it says that your code has changed, reload the page. If it names a file that has an error, fix that first, then save again. [The toolbar](toolbar.md#keep-your-changes) says what it leaves out.
 
 ### Save or Copy prompt is greyed out
 
