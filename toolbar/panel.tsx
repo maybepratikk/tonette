@@ -16,7 +16,7 @@ import { AllSounds, Group, Setting } from "@/components/panel-settings";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
 import type { Changes, Given } from "@/lib/changes";
-import type { Sound } from "@/lib/engine";
+import { isReal, type Sound } from "@/lib/engine";
 import { isOutcome, plain } from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
@@ -54,11 +54,13 @@ import { Update } from "./update";
 /** All of the panel's CSS. The build puts it here. */
 declare const PANEL_CSS: string;
 
-/** The settings that say most about a sound: its body, or only its click. */
+/** The settings that say most about a sound, by what it's made of. */
 const mainOf = (sound: Sound): (keyof Sound)[] =>
-  sound.tone > 0
-    ? ["pitch", "decay", "volume", "click", "room"]
-    : ["clickTone", "clickLength", "volume", "click", "room"];
+  isReal(sound)
+    ? ["pitch", "decay", "volume", "strike", "room"]
+    : sound.tone > 0
+      ? ["pitch", "decay", "volume", "click", "room"]
+      : ["clickTone", "clickLength", "volume", "click", "room"];
 
 /** A setting on its own, so its label can't lean on its group's name. */
 function main(key: keyof Sound): Control {
@@ -70,6 +72,15 @@ function OneSound({ settled }: { settled: boolean }) {
   const { sound } = current(useStudio());
   const [more, setMore] = useState(false);
   const keys = mainOf(sound);
+  // Something real has no use for some of the groups.
+  const rest = groups
+    .map((group) => ({
+      ...group,
+      controls: group.controls.filter(({ key }) => !keys.includes(key)),
+    }))
+    .filter(({ controls }) =>
+      controls.some(({ when }) => !when || when(sound)),
+    );
   return (
     <div>
       <div className="flex flex-col gap-1.5">
@@ -97,17 +108,15 @@ function OneSound({ settled }: { settled: boolean }) {
       </button>
       <Collapse open={more}>
         <div className="flex flex-col gap-5 pt-3">
-          {groups.map(({ id, name, controls }) => (
+          {rest.map(({ id, name, controls }) => (
             <Group key={id} name={name}>
-              {controls
-                .filter(({ key }) => !keys.includes(key))
-                .map((control) => (
-                  <Setting
-                    key={control.key}
-                    control={control}
-                    settled={settled}
-                  />
-                ))}
+              {controls.map((control) => (
+                <Setting
+                  key={control.key}
+                  control={control}
+                  settled={settled}
+                />
+              ))}
             </Group>
           ))}
         </div>

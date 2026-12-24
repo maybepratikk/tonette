@@ -1,4 +1,5 @@
 import {
+  isReal,
   play as playSound,
   wake,
   type PlayOptions as EngineOptions,
@@ -20,6 +21,13 @@ export interface PlayOptions extends EngineOptions {
   on?: Element | null;
 }
 
+/** Loads what plays real things, which only an app that has some needs. */
+function getReal(some: (Partial<Sound> | undefined)[]) {
+  const real = some.filter((sound) => sound && isReal(sound));
+  if (real.length && typeof window !== "undefined")
+    void import("@/lib/struck/real").then(({ prepare }) => prepare(real));
+}
+
 let sounds: SoundSet = originals;
 // What the app has, and what the panel has instead while it's there.
 let apps: SoundSet | undefined;
@@ -36,6 +44,7 @@ export const isKnown = (name: string) =>
 export function setSounds(set?: SoundSet) {
   apps = set;
   sounds = { ...originals, ...(panels ?? apps) };
+  getReal(Object.values(sounds));
 }
 
 /** Plays the panel's from now on, whatever the app has, or stops doing so. */
@@ -116,6 +125,8 @@ export function play(
   if (isMuted()) return () => {};
   const settings = typeof sound === "string" ? sounds[sound] : sound;
   if (!settings) return () => {};
+  // One made from settings isn't in any set.
+  if (typeof sound !== "string") getReal([settings]);
   if (on) animate(on, settings);
   if (typeof sound === "string")
     playListeners.forEach((listener) => listener(sound as string, by));

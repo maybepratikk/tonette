@@ -1,5 +1,5 @@
 import { controls } from "./controls";
-import type { Sound } from "./engine";
+import { unnamed, type Sound } from "./engine";
 import { applyMoves, moveTo, QUICK, type Moves, type Sounds } from "./match";
 import {
   applyEdits,
@@ -272,6 +272,6 @@ export function applyOwn(
 ): Sounds {
   const sounds = applyEdits(set, edits);
   for (const id of soundIds)
-    if (detached[id]) sounds[id] = { ...sounds[id], ...detached[id] };
+    if (detached[id]) sounds[id] = unnamed({ ...sounds[id], ...detached[id] });
   return sounds;
 }

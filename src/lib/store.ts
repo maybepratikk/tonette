@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { play as playSound, type PlayOptions, type Sound } from "./engine";
+import { prepare } from "./struck/real";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
 import { designSound, startingDesign } from "./design";
@@ -354,6 +355,9 @@ export const undo = () => step("past", "future");
 
 /** Brings back the last change undone. Gives its name, if there was one. */
 export const redo = () => step("future", "past");
+
+// Any of them can be one of something real here.
+prepare();
 
 /** What the sounds here go through. */
 interface Player {

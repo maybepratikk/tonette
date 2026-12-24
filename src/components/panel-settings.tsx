@@ -9,8 +9,9 @@ import { SliderRow } from "@/components/slider-row";
 import { groups, type Control } from "@/lib/controls";
 import type { Sound } from "@/lib/engine";
 import { same } from "@/lib/saved";
-import { mixControls, setFrom } from "@/lib/set";
-import { presets, soundIds } from "@/lib/sounds";
+import { mixControls } from "@/lib/set";
+import { soundIds } from "@/lib/sounds";
+import { setNamed, setNames } from "@/lib/struck/sets";
 import {
   applyPreset,
   clearEdits,
@@ -82,10 +83,7 @@ function Row({ settled, children }: { settled: boolean; children: ReactNode }) {
   );
 }
 
-const characters = presets.map(({ name, sound }) => ({
-  name,
-  base: setFrom(sound),
-}));
+const characters = setNames.map((name) => ({ name, base: setNamed(name)! }));
 
 /** Ready-made characters, and the sliders that change every sound. */
 export function AllSounds({ settled }: { settled: boolean }) {
@@ -208,7 +206,11 @@ export function Setting({
 
 /** Every setting of the panel's sound. */
 export function OneSound({ settled }: { settled: boolean }) {
-  return groups.map(({ id, name, controls }) => (
+  const { sound } = current(useStudio());
+  const used = groups.filter(({ controls }) =>
+    controls.some(({ when }) => !when || when(sound)),
+  );
+  return used.map(({ id, name, controls }) => (
     <Group key={id} name={name}>
       {controls.map((control) => (
         <Setting key={control.key} control={control} settled={settled} />

@@ -58,7 +58,7 @@ const topics: {
       {
         ask: "Do I need to know about sound?",
         answer:
-          "No. Pick one of the eight presets, and stop there if you like it. All 44 share one scale and one beat, so they already go together.",
+          "No. Pick one of the nine presets, and stop there if you like it. All 44 share one scale and one beat, so they already go together.",
       },
       {
         ask: "How is it different from other sound libraries?",

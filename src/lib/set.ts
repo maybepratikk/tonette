@@ -390,6 +390,8 @@ export function withValues(
 ): Edits | undefined {
   const next = { ...edits };
   for (const key of Object.keys(values) as (keyof Sound)[]) {
+    // What it's named after isn't on a slider.
+    if (!controls.has(key)) continue;
     const edit = editBetween(key, set[key], values[key]!);
     if (edit === undefined) delete next[key];
     else next[key] = edit;

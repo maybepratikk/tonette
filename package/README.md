@@ -197,6 +197,8 @@ const changes: Changes = {
 <Sounds changes={changes} />;
 ```
 
+The presets are Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, and Keys, which sounds like a real keyboard.
+
 What you leave out stays as it is. Keep the object outside your component, so it isn't a new one on every render.
 
 ## Save changes from the panel

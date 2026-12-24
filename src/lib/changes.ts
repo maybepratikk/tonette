@@ -1,4 +1,4 @@
-import { defaults, type Sound } from "./engine";
+import { defaults, unnamed, type Sound } from "./engine";
 import type { SoundId } from "./sounds";
 
 // What an app's code says about its sounds, as short as the change was: "Glass,
@@ -7,7 +7,15 @@ import type { SoundId } from "./sounds";
 // loaded for an app that changes the whole set.
 
 export type PresetName =
-  "Wood" | "Glass" | "Bubble" | "Soft" | "Bell" | "Arcade" | "Switch" | "Air";
+  | "Wood"
+  | "Glass"
+  | "Bubble"
+  | "Soft"
+  | "Bell"
+  | "Arcade"
+  | "Switch"
+  | "Air"
+  | "Keys";
 
 /** What's changed about all the sounds together. */
 export interface WholeChange {
@@ -59,7 +67,7 @@ export function withChanges(
         : from && !asked.includes(from)
           ? make(from, [...asked, name])
           : (own ?? set.tap);
-    return { ...start, ...values };
+    return unnamed({ ...start, ...values });
   };
   const names = Object.keys({ ...set, ...changes });
   return Object.fromEntries(

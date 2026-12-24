@@ -167,7 +167,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 <td width="50%" valign="top">
 <img src="docs/images/features/one-move.svg" alt="Eight presets, Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, with Glass chosen">
 <h3>One move changes them all</h3>
-<p>Eight presets give the whole set a character, and five sliders move it together. Each sound moves from where it is, so Success still rises and Failure still falls.</p>
+<p>Nine presets give the whole set a character, and five sliders move it together. Each sound moves from where it is, so Success still rises and Failure still falls.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/features/into-your-code.svg" alt="A short list of changes, All sounds Glass pitch plus 2, Tap decay 90, Every Tile play Select, with a button that says Copy prompt">

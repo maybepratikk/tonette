@@ -149,6 +149,7 @@ src/
     family.ts                links the sounds, detaches settings and links them again
     tune.ts                  puts a set on one scale and one beat
     ranges.ts                the slider ranges that tuning needs
+    struck/                  the preset that works out what's really struck
     match.ts                 gives every sound a preset's character
     limits.ts                how loud and long each sound can be
     check.ts                 finds problems in the set, and fixes them

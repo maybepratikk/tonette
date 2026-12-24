@@ -85,18 +85,21 @@ Linked changes move the whole set, so it stays in tune. Something you detach can
 
 A preset gives all 44 sounds one character. They still keep what makes them different: Success still rises, and Failure still falls.
 
-| Preset | Character                                                        |
-| ------ | ---------------------------------------------------------------- |
-| Wood   | A block and a hard stick: a dull knock, over at once             |
-| Glass  | A fingernail on a wine glass: high, clean and slow to fade       |
-| Bubble | One note that keeps rising as it fades                           |
-| Soft   | A felt mallet: only the lowest pitch rings                       |
-| Bell   | A handbell: many pitches that shimmer and settle into a hum      |
-| Arcade | An old console: a thin pulse wave and fast jumps of an octave    |
-| Switch | A key that touches, then lands, on something that rings a little |
-| Air    | Something passing by: it swells, then goes, with no click        |
+| Preset | Character                                                          |
+| ------ | ------------------------------------------------------------------ |
+| Wood   | A block and a hard stick: a dull knock, over at once               |
+| Glass  | A fingernail on a wine glass: high, clean and slow to fade         |
+| Bubble | One note that keeps rising as it fades                             |
+| Soft   | A felt mallet: only the lowest pitch rings                         |
+| Bell   | A handbell: many pitches that shimmer and settle into a hum        |
+| Arcade | An old console: a thin pulse wave and fast jumps of an octave      |
+| Switch | A key that touches, then lands, on something that rings a little   |
+| Air    | Something passing by: it swells, then goes, with no click          |
+| Keys   | A good keyboard: the cap, the case it lands in and the way back up |
 
 Wood, Glass, Soft, Bell and Switch use a [material](#materials). They are as long as an interface can take, so a bell here is a bell with a hand on it.
+
+Keys is worked out from what really happens when a key is pressed, and it's a little different on every press. It has fewer settings, as its material is what it is: Strike, Pitch, Decay, Gap and what comes after, like the filter and the room. [Realistic sounds](realistic-sounds.md) explains how it works.
 
 Picking a preset puts the five sliders back in the middle and takes off your linked changes. What you detached stays as it is, and a sound you linked again keeps its difference.
 

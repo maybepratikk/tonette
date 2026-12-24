@@ -11,6 +11,7 @@ What you change in the panel is in your code with one press, and the panel is no
 ### Added
 
 - **Save** puts what you changed in your code, with one press and no agent. It takes the helper from 0.1.4 in your Next.js or Vite config, changes nothing else in your files, and leaves out what it isn't certain about. Copy prompt is still there for that.
+- **Keys**, a new preset that sounds like a real keyboard. Instead of a wave it works out what happens when a key is pressed, lands and comes back up, so no two presses are quite the same. The sliders move it like any other preset, and only an app that uses it loads the 5 KB it takes. The sounds you have now stay exactly as they are.
 - The panel without React. `start()` from `tonette/vanilla` is one line in a Vue or Svelte app, or any other that Vite builds, and `tonette/plain` is the same for a page that nothing builds.
 
 ### Improved

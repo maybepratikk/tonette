@@ -2,14 +2,18 @@ import type { StaticImageData } from "next/image";
 import allo from "./allo.webp";
 import central from "./central.webp";
 import csound from "./csound.webp";
+import plastic from "./plastic.webp";
+import foley from "./foley.webp";
 import geist from "./geist.webp";
 import handbell from "./handbell.webp";
 import josh from "./josh.webp";
+import keystrokes from "./keystrokes.webp";
 import klatzky from "./klatzky.webp";
 import liquids from "./liquids.webp";
 import next from "./next.webp";
 import paper from "./paper.webp";
 import pratik from "./pratik.webp";
+import switches from "./switches.webp";
 import tailwind from "./tailwind.webp";
 import vercel from "./vercel.webp";
 
@@ -26,6 +30,10 @@ export const previews = {
   handbell,
   klatzky,
   liquids,
+  foley,
+  keystrokes,
+  switches,
+  plastic,
 } satisfies Record<string, StaticImageData>;
 
 export type Person = {

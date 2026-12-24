@@ -1,4 +1,4 @@
-import type { Sound } from "./engine";
+import { isReal, unnamed, type Sound } from "./engine";
 import type { Sounds } from "./match";
 import { applyEditsTo, withValues, type Edits } from "./set";
 import { originals, soundIds, type SoundId } from "./sounds";
@@ -108,10 +108,11 @@ export const isOutcome = ({ from, where }: Part) =>
   !!where?.asks && !!from && CAN_FAIL.includes(from);
 
 /** What a part plays. */
-export const partSound = (sounds: Sounds, part: Part): Sound => ({
-  ...applyEditsTo(sounds[part.from ?? "tap"], part.edits),
-  ...part.detached,
-});
+export const partSound = (sounds: Sounds, part: Part): Sound =>
+  unnamed({
+    ...applyEditsTo(sounds[part.from ?? "tap"], part.edits),
+    ...part.detached,
+  });
 
 /** A sound someone's code has under a name of its own, as a part. */
 export function partFrom(name: string, sound: Sound, sounds: Sounds): Part {
@@ -135,11 +136,13 @@ export function howItDiffers(
   const keys = Object.keys(to) as (keyof Sound)[];
   // Between two steps of a slider there's no edit that lands on it.
   const off = keys.filter((key) => made[key] !== to[key]);
+  const detached: Partial<Sound> = {
+    ...Object.fromEntries(off.map((key) => [key, to[key]])),
+    ...(isReal(from) && !to.real && { real: "none" }),
+  };
   return {
     ...(edits && { edits }),
-    ...(off.length && {
-      detached: Object.fromEntries(off.map((key) => [key, to[key]])),
-    }),
+    ...(Object.keys(detached).length && { detached }),
   };
 }
 
