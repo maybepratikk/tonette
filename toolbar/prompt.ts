@@ -39,8 +39,16 @@ export interface Saving {
   now: Panel;
 }
 
+/**
+ * Whether what's on the page can tell that the code has it. After an undo it
+ * can't by itself: when the element isn't there, another one like it can have
+ * what this is going back to.
+ */
+const canTell = ({ where }: Part) => where!.handed !== false;
+
 /** Whether the elements here already have it. */
 function isInCode(key: string, part: Part, parts: Parts) {
+  if (!canTell(part)) return false;
   const { call } = part.where!;
   const all = allOf(part.where!);
   const name = nameInCode(key, part);
@@ -77,7 +85,7 @@ function isInCode(key: string, part: Part, parts: Parts) {
 export const inCode = (parts: Parts, was: Panel, now: Panel) =>
   Object.entries(parts)
     .filter(([key, part]) => {
-      if (!part.where) return false;
+      if (!part.where || !canTell(part)) return false;
       const isOnHover = part.hover !== undefined;
       if (isOnHover && !hoverIsInCode(key, part, parts, now.pointing))
         return false;
@@ -115,7 +123,8 @@ export const toMark = ({
       part,
       sound: isChanged(part) && !isInCode(key, part, parts),
       hover:
-        part.hover !== undefined && !hoverIsInCode(key, part, parts, pointing),
+        part.hover !== undefined &&
+        !(canTell(part) && hoverIsInCode(key, part, parts, pointing)),
     }))
     .filter(({ sound, hover }) => sound || hover);
 

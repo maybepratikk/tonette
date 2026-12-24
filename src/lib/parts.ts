@@ -51,6 +51,11 @@ export interface Where {
   named?: boolean;
   /** What it plays while its code says nothing about it. Left out, it did. */
   unsaid?: SoundId | null;
+  /**
+   * Whether what's changed since it was last in the code is written by now, or
+   * given to an agent. Left out, it never was in there.
+   */
+  handed?: boolean;
   /** What a page that plays its own sounds says it plays. */
   told?: SoundId;
 

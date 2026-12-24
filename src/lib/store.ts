@@ -766,6 +766,7 @@ export function adopt(key: string) {
     ...where,
     was: part.from,
     named: own || undefined,
+    handed: false,
     ...(where.attribute?.[0] === "data-sound" && {
       attribute: ["data-sound", said],
     }),

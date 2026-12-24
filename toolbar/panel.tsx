@@ -26,7 +26,6 @@ import {
 import { isReal, type Sound } from "@/lib/engine";
 import {
   changedOnly,
-  hasOwn,
   isOutcome,
   nameInCode,
   plain,
@@ -41,6 +40,7 @@ import {
   forget,
   hear,
   pick,
+  learn,
   savedAs,
   select,
   startFrom,
@@ -63,7 +63,7 @@ import { useNewest } from "./newest";
 import { Outlines } from "./outlines";
 import { hovers } from "./pointing";
 import { allFound } from "./place";
-import { inCode, isDone, promptFor } from "./prompt";
+import { inCode, isDone, promptFor, toMark } from "./prompt";
 import { saveAll } from "./save";
 import { setPanelHover, type Options } from "./listen";
 import { ROW, usePlaying, useSelection } from "./selection";
@@ -366,12 +366,13 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const saved = await saveAll({ given, was: starting(), now });
     if (saved.changes) saveIn(saved.changes, hoverFrom(now));
     // It's certain that these are there, wherever they are on the page by now.
-    // One with a sound of its own also needs that to have arrived.
     for (const key of saved.marked) {
       const part = now.parts?.[key];
-      if (part)
-        awaited.current.set(key, { part, until: Date.now() + ARRIVED - 500 });
-      if (part && !hasOwn(part) && read().parts?.[key] === part) adopt(key);
+      if (!part?.where) continue;
+      const handed = { ...part, where: { ...part.where, handed: true } };
+      const until = Date.now() + ARRIVED - 500;
+      awaited.current.set(key, { part: handed, until });
+      if (read().parts?.[key] === part) adopt(key);
     }
     // The page won't load again for it.
     if (!saved.wrote) savingNow(false);
@@ -543,7 +544,16 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 empty={done}
                 at={`${studio.past.length} ${studio.future.length}`}
                 justSaved={isSaved}
-                text={() => promptFor({ given, was: starting(), now: studio })}
+                text={() => {
+                  const text = promptFor({
+                    given,
+                    was: starting(),
+                    now: studio,
+                  });
+                  for (const { key } of toMark(studio))
+                    learn(key, { handed: true });
+                  return text;
+                }}
               >
                 {selection.button}
                 <button
@@ -574,6 +584,13 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
 // The app's sounds when they were last seen, to tell when they've changed.
 const CODE = "tonette-code";
 
+/** No changes and an empty list of them are the same. */
+function spelledOut(given: string) {
+  const it = JSON.parse(given);
+  const [sounds, changes = {}, hover = false] = Array.isArray(it) ? it : [it];
+  return [sounds, changes, hover];
+}
+
 /** Remembers what the code has, and gives whether that's something new. */
 function remember({ sounds = {}, changes, hover }: Given) {
   // Only what there is, as an earlier version wrote it.
@@ -588,7 +605,7 @@ function remember({ sounds = {}, changes, hover }: Given) {
     const last = localStorage.getItem(CODE) ?? "{}";
     localStorage.setItem(CODE, now);
     // What's saved can be in another order than it was worked out in.
-    return last !== now && !same(JSON.parse(last), JSON.parse(now));
+    return last !== now && !same(spelledOut(last), spelledOut(now));
   } catch {
     return false;
   }

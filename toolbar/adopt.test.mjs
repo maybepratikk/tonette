@@ -77,3 +77,18 @@ test("a new part doesn't take the name of one that undo knows", () => {
   undo();
   assert.equal(read().parts.go.from, "tap");
 });
+
+test("what's undone is only in the code once it's handed over", () => {
+  const { adopt, learn, pick, playInstead, read, undo } = store;
+  const where = { was: "tap", by: "source", classes: [], tag: "button" };
+  const part = { label: "Go", from: "tap", before: { from: "tap" }, where };
+  const handed = () => read().parts.later.where.handed;
+  pick("later", part);
+  playInstead("like");
+  assert.equal(handed(), undefined);
+  adopt("later");
+  undo();
+  assert.equal(handed(), false);
+  learn("later", { handed: true });
+  assert.equal(handed(), true);
+});
