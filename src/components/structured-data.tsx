@@ -1,4 +1,4 @@
-import { site } from "@/lib/site";
+import { author, packageName, repo, site } from "@/lib/site";
 import { siteUrl } from "@/lib/site-url";
 
 const url = new URL("/", siteUrl).href;
@@ -25,6 +25,11 @@ const data = {
       applicationCategory: "DesignApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires JavaScript and Web Audio",
+      author: { "@type": "Person", name: author.name, url: author.href },
+      sameAs: [
+        `https://github.com/${repo}`,
+        `https://www.npmjs.com/package/${packageName}`,
+      ],
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
       featureList: [
         "44 UI sound effects for buttons, switches, typing, menus, alerts and more",

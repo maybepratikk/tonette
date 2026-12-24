@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { guides, site } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "Docs",
+  title: "Docs for UI sounds in React",
   description: `How to add UI sound effects to your React app with ${site.name}: install it, tune the sounds, play them from your code and let people mute them.`,
   path: "/docs",
 });

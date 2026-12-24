@@ -15,6 +15,7 @@ import { SoundMotion } from "@/components/sound-motion";
 import { Star } from "@/components/star";
 import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
+import { Tested } from "@/components/tested";
 import { Entry } from "@/components/text";
 import { groups } from "@/lib/controls";
 import { downloads, stars } from "@/lib/counts";
@@ -56,13 +57,15 @@ export default async function Home() {
                   <Star stars={await stars()} />
                 </div>
               </div>
+              <p className="text-sm/[1.5]">
+                UI sound effects for websites and apps
+              </p>
               <p className="text-body text-pretty">
-                Design UI sound effects for your website or app. Press anything
-                below to hear it and change it, and the others move with it, so
-                they stay one set. Then install it, and tune the sounds in your
-                own app, on localhost. There are no audio files: every sound is
-                made by code as it plays. Or hear them on CDs, bricks and
-                marbles in the{" "}
+                Design a set of your own. Press anything below to hear it and
+                change it, and the others move with it, so they stay one set.
+                Then install it, and tune the sounds in your own app, on
+                localhost. There are no audio files: every sound is made by code
+                as it plays. Or hear them on CDs, bricks and marbles in the{" "}
                 <Link href="/playground" className={textLinkClass}>
                   playground
                 </Link>
@@ -81,6 +84,8 @@ export default async function Home() {
           <HowItWorks />
 
           <Install />
+
+          <Tested />
 
           <section
             id="reference"
