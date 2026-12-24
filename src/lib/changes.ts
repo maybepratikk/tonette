@@ -47,8 +47,24 @@ export interface Given {
   sounds?: Record<string, Partial<Sound> | undefined>;
   changes?: Changes;
   /** Whether pointing at a button or a link sounds. */
-  hover?: boolean;
+  hover?: Hover;
 }
+
+/**
+ * Whether pointing at something sounds, or that it does but for these: things
+ * by the sound they play, as in `{ tap: false }`.
+ */
+export type Hover = boolean | { [name: string]: boolean };
+
+/** The same for what the panel has: whether it's on, and what differs. */
+export const hoverFrom = ({
+  hover,
+  pointing,
+}: {
+  hover?: boolean;
+  pointing?: { [name: string]: boolean };
+}): Hover =>
+  !!hover && (pointing && Object.keys(pointing).length ? pointing : true);
 
 /** Makes no sound at all. */
 export const silence: Sound = { ...defaults, volume: 0 };

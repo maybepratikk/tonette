@@ -19,7 +19,15 @@ import {
   type Family,
   type Links,
 } from "./family";
-import { hasOwn, howItDiffers, partSound, plain, type Part } from "./parts";
+import { hoverFrom } from "./changes";
+import {
+  hasOwn,
+  howItDiffers,
+  isChanged,
+  partSound,
+  plain,
+  type Part,
+} from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
   applyMix,
@@ -238,6 +246,7 @@ const workOf = ({
   match,
   parts,
   hover,
+  pointing,
 }: Work): Work => ({
   base,
   mix,
@@ -247,12 +256,13 @@ const workOf = ({
   match,
   parts,
   hover,
+  pointing,
 });
 
 const sameSet = (a: Work, b: Work) =>
   same(
-    [a.base, a.mix, a.links, a.detached, a.match, a.parts, a.hover],
-    [b.base, b.mix, b.links, b.detached, b.match, b.parts, b.hover],
+    [a.base, a.mix, a.links, a.detached, a.match, a.parts, a.hover, a.pointing],
+    [b.base, b.mix, b.links, b.detached, b.match, b.parts, b.hover, b.pointing],
   );
 
 /**
@@ -598,6 +608,58 @@ export function editAll(key: keyof Mix, value: number) {
 export const turnHover = (on: boolean) =>
   change({ hover: on || undefined }, { label: "hover sounds", about: "all" });
 
+/** The same for a kind of thing, by the sound it plays. Undefined is as usual. */
+export function turnHoverOf(name: string, to: boolean | undefined) {
+  const pointing = { ...get().pointing };
+  if (to === undefined) delete pointing[name];
+  else pointing[name] = to;
+  const isSound = name in soundNames;
+  change(
+    { pointing: Object.keys(pointing).length ? pointing : undefined },
+    {
+      label: `${isSound ? soundNames[name as SoundId] : (get().parts?.[name]?.label ?? name)} hover sound`,
+      ...(isSound ? { about: name as SoundId } : { part: name }),
+    },
+  );
+}
+
+/** And for a part of the app. */
+export function turnHoverOn(key: string, part: Part, to: boolean | undefined) {
+  const parts = { ...get().parts };
+  const next = { ...part, ...parts[key], hover: to };
+  parts[key] = next;
+  // Back to how it was, there's nothing to say about it.
+  if (to === undefined && !isChanged(next) && !initial.parts?.[key])
+    delete parts[key];
+  change(
+    { parts: Object.keys(parts).length ? parts : undefined },
+    { label: `${part.label} hover sound`, part: key },
+  );
+}
+
+/**
+ * Has a part that only differs on hover play what the others like it do by
+ * now. Not a change.
+ */
+export function keepUp(key: string, like: Part) {
+  const { parts } = get();
+  const part = parts?.[key];
+  if (!part || isChanged(part)) return;
+  const { from, edits, detached } = like;
+  set({
+    parts: {
+      ...parts,
+      [key]: {
+        ...part,
+        from,
+        edits,
+        detached,
+        before: { from, edits, detached },
+      },
+    },
+  });
+}
+
 /** Starts the set again from a preset. How single sounds differ stays. */
 export function applyPreset(base: Sounds, name: string) {
   change(
@@ -695,7 +757,11 @@ export function adopt(key: string) {
     }),
   };
   const later = (step: Step): Step => {
-    const before = step.parts?.[key] ?? plain(part);
+    const there = step.parts?.[key] ?? plain(part);
+    const before =
+      part.hover === undefined || there.hover !== undefined
+        ? there
+        : { ...there, hover: !part.hover };
     // By its name in the code, or by where it is if it has none there.
     return {
       ...step,
@@ -707,7 +773,12 @@ export function adopt(key: string) {
   };
   const rest = { ...parts };
   delete rest[key];
-  if (own) rest[key] = initial.parts?.[key] ?? { ...part, where: undefined };
+  if (own)
+    rest[key] = initial.parts?.[key] ?? {
+      ...part,
+      where: undefined,
+      hover: undefined,
+    };
   set({
     parts: Object.keys(rest).length ? rest : undefined,
     past: past.map(later),
@@ -781,8 +852,8 @@ export function startFrom(work: Work, changed: boolean) {
   if (
     changed &&
     !same(
-      [get().sounds, get().parts, get().hover],
-      [initial.sounds, initial.parts, initial.hover],
+      [get().sounds, get().parts, hoverFrom(get())],
+      [initial.sounds, initial.parts, hoverFrom(initial)],
     )
   )
     change(workOf(initial), { label: "sounds from your code", about: "all" });

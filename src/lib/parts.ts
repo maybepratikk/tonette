@@ -70,6 +70,8 @@ export interface Part {
   edits?: Edits;
   /** The settings it has to itself. */
   detached?: Partial<Sound>;
+  /** Whether pointing at it sounds, where that isn't as it would be. */
+  hover?: boolean;
   /** What it played before it was changed. */
   before?: Pick<Part, "from" | "edits" | "detached">;
   /** Where it is, for one that isn't in the code yet. */
@@ -90,6 +92,18 @@ export const plain = ({ label, from, before, where }: Part): Part => ({
 /** Whether it has settings of its own, and not only another sound. */
 export const hasOwn = ({ edits, detached }: Part) =>
   Object.keys({ ...edits, ...detached }).length > 0;
+
+/** Whether it plays anything else than it would, and not only on hover. */
+export const isChanged = (part: Part) =>
+  !part.where || hasOwn(part) || part.from !== part.where.was;
+
+/** What a part's data-sound has to be. */
+export const nameInCode = (key: string, part: Part) =>
+  part.from === null ? "none" : hasOwn(part) || !part.where ? key : part.from;
+
+/** Only the parts that do. */
+export const changedOnly = (parts: Parts): Parts =>
+  Object.fromEntries(Object.entries(parts).filter(([, one]) => isChanged(one)));
 
 /** The sounds for something that can also fail. */
 const CAN_FAIL: SoundId[] = [

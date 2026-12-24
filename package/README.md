@@ -172,6 +172,8 @@ It goes by roles and states, like `role="switch"` and `aria-expanded`, so it wor
 
 `hover` is one very quiet Tick for buttons, links, tabs and menu items, when a mouse stops on them. It's silent until the first press on the page, as browsers want it, and it's never there for touch, for the keyboard or for what's disabled. The panel has a switch for it. For another sound, put one called `hover` in `sounds`.
 
+To leave something out, put `data-hover-sound="off"` on that element. For everything that plays a sound, name it: `<Sounds hover={{ tap: false }} />` is for all plain buttons. `"on"` and `true` do the opposite.
+
 An element can have another sound, or none:
 
 ```tsx
@@ -206,7 +208,7 @@ What you leave out stays as it is. Keep the object outside your component, so it
 
 ## Save changes from the panel
 
-With the [helper](#use-it) in your config, press **Save** and it's done. It writes `changes`, and `data-sound` on the elements you picked, and touches nothing else. What it can't be certain about, like one item of a list or sounds that your code works out, it leaves as it is and says so. **Copy prompt** then has just that.
+With the [helper](#use-it) in your config, press **Save** and it's done. It writes `changes`, `hover`, and `data-sound` and `data-hover-sound` on the elements you picked, and touches nothing else. What it can't be certain about, like one item of a list or sounds that your code works out, it leaves as it is and says so. **Copy prompt** then has just that.
 
 The rest of this is for whoever puts a copied list in the code. A line about sounds is an entry in `changes`, and a line about something on the page is a `data-sound` on it:
 
@@ -250,10 +252,12 @@ const changes: Changes = {
 - If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`, or `start({ changes })` [without React](#without-react). Keep its other props, also `sounds`: `changes` go on top.
 - **Move with Tap to** goes in `with`: Tap gets that setting, and all the others move as far.
 - **Hover sounds: on** is `<Sounds hover />`, or `start({ hover: true })`. **Off** takes it out.
+- **Hover sounds of everything that plays Tap: off** is `<Sounds hover={{ tap: false }} />`, and **on** is `true` there. Others that are there stay. **Back to normal** takes that name out, and with none left it's `hover` again.
+- **Hover sound off** or **on** for something on the page is `data-hover-sound="off"` or `"on"` on it, in the same place as its `data-sound` would be. **Back to normal** takes it out. Its `data-sound` stays as it is.
 - For all sounds, `pitch` is in semitones and the rest in per cent. For one sound it's the setting itself, like `pitch` in Hz. Either way, the number is the one in the line.
 - A sound of its own starts from the other one as it is with everything else in the list.
 - Copy names and numbers exactly. All 44 [names](#where-each-sound-goes) are in small letters in code.
-- **Every** goes in the component itself, on the element people press. **The 3 buttons like** goes where all of them are made. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` on to its element. If a list makes it, give it to that item only, by its id or name. **Just** wins over a line for all of them.
+- **Every** goes in the component itself, on the element people press. **The 3 buttons like** goes where all of them are made. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` or `data-hover-sound` on to its element. If a list makes it, give it to that item only, by its id or name. **Just** wins over a line for all of them.
 - **When it plays** is about the `play()` in that element's code. Change the name there and in its `data-plays`, and leave its `data-sound`. If other elements use the same code, pass the name in, so only this one changes. **Silent** takes that `play()` out, and its name from `data-plays`, which stays there even when it's empty.
 - **Once it has worked** is about the result, so it's never on the press. Play the line's sound with `play()` where the code knows it worked, and `failure` where it knows it didn't, and name both in `data-plays`. Add `data-sound="none"` if the result comes at once, as with copying. One that takes a moment, like a save, keeps its tap.
 - If nothing there can fail, leave the Failure out: it's only a `data-sound`.

@@ -29,6 +29,8 @@ export interface Work extends Family {
   parts?: Parts;
   /** Whether pointing at something sounds there. Left out when it doesn't. */
   hover?: boolean;
+  /** The kinds of things that differ in that, by the sound they play. */
+  pointing?: { [name: string]: boolean };
 }
 
 export interface Match {
@@ -78,6 +80,7 @@ export const pack = ({
   match,
   parts,
   hover,
+  pointing,
   ...family
 }: Work): Saved => ({
   base: Object.fromEntries(
@@ -92,6 +95,7 @@ export const pack = ({
   match,
   parts,
   hover,
+  pointing,
   links: family.links,
   edits: family.edits,
   detached: family.detached,
@@ -269,5 +273,6 @@ export function unpack(saved: Saved | Apart | Before): Work {
     match: saved.match,
     parts: saved.parts,
     hover: saved.hover,
+    pointing: saved.pointing,
   };
 }

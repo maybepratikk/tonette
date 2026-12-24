@@ -1,3 +1,4 @@
+import type { Hover } from "@/lib/changes";
 import { down, up, type SoundId } from "@/lib/sounds";
 import {
   getReady,
@@ -18,7 +19,7 @@ export interface Options {
   /** Typing in a field sounds. Off unless asked for. */
   typing?: boolean;
   /** Pointing at a button or a link sounds. Off unless asked for. */
-  hover?: boolean;
+  hover?: Hover;
 }
 
 export const KINDS = {
@@ -73,6 +74,26 @@ let action: Action | null = null;
 /** Undefined for what only has a sound because the code gives it one. */
 export const kindOf = (control: Element) =>
   (Object.keys(KINDS) as Kind[]).find((kind) => control.matches(KINDS[kind]));
+
+/** The sound a control makes by itself, by what it is. */
+export function usualKind(
+  element: Element,
+  { links, typing }: Options = {},
+): SoundId | null {
+  const kind = kindOf(element);
+  if (kind === "toggle" || kind === "check") return kind;
+  if (kind === "choice" || kind === "option" || kind === "native")
+    return "select";
+  if (kind === "slider") return "tick";
+  if (kind === "link") return links ? "tap" : null;
+  if (typing && !kind && element.matches(FIELD)) return "type";
+  if (kind !== "button") return null;
+  if (element.hasAttribute("aria-pressed")) return "toggle";
+  const popup = element.getAttribute("aria-haspopup") ?? "false";
+  if (popup !== "false") return popup === "dialog" ? "dialog" : "open";
+  if (element.matches("summary, [aria-expanded]")) return "expand";
+  return "tap";
+}
 
 /** The sound an element is given, whatever it would play by itself. */
 export const givenTo = (element: Element) => element.getAttribute("data-sound");
@@ -242,20 +263,39 @@ function targetOf(event: Event) {
 
 // ---- Pointing ----
 
-/** What sounds when it's pointed at. */
+/** What sounds when it's pointed at, unless someone says otherwise. */
 const POINTED = `${KINDS.button}, ${KINDS.link}, ${KINDS.option}, [role=tab], [role^=menuitem]`;
 /** How long the mouse is on something that it doesn't only pass, in ms. */
 const STAYS = 45;
 
-function soundsOnHover(control: Element) {
-  const kind = kindOf(control);
-  return (
-    control.matches(POINTED) &&
-    kind !== "toggle" &&
-    // One that's silent, unless only its press is.
-    (nameOf(control) !== NONE || control.hasAttribute("data-plays"))
-  );
+/** Whether it does by itself, with this as the sound it's given. */
+export const hoversItself = (control: Element, given: string | null) =>
+  control.matches(POINTED) &&
+  kindOf(control) !== "toggle" &&
+  // One that's silent, unless only its press is.
+  (given !== NONE || control.hasAttribute("data-plays"));
+
+/** What an element says about it, on or off. */
+export const HOVER = "data-hover-sound";
+export function hoverSaid(control: Element) {
+  const said = control.getAttribute(HOVER);
+  return said === null ? undefined : !/^(off|none|false)$/.test(said);
 }
+
+/** The same without that, going by the sound it plays. */
+export function hoversAs(control: Element, hover: Hover, given: string | null) {
+  const name = given ?? usualKind(control, { links: linked });
+  const said = typeof hover === "object" && name !== null && name !== NONE;
+  return (said ? hover[name] : undefined) ?? hoversItself(control, given);
+}
+
+/** Whether something can sound when it's pointed at: a control, as a mouse finds it. */
+export const canHover = (element: Element) => controlAt(element) === element;
+
+const soundsOnHover = (control: Element) =>
+  panels
+    ? panels(control)
+    : (hoverSaid(control) ?? hoversAs(control, apps, givenTo(control)));
 
 function hover() {
   let over: Element | null = null;
@@ -305,18 +345,22 @@ function hover() {
 }
 
 // What the app asks for, and what the panel has instead while it's there.
-let apps = false;
-let panels: boolean | undefined;
+let apps: Hover = false;
+let linked: boolean | undefined;
+let panels: false | ((control: Element) => boolean) | undefined;
 let stopHover: (() => void) | undefined;
 function updateHover() {
-  if ((panels ?? apps) === !!stopHover) return;
+  if (!!(panels ?? apps) === !!stopHover) return;
   if (stopHover) stopHover();
   stopHover = stopHover ? undefined : hover();
 }
 
-/** Has pointing sound or not, whatever the app asks for, or leaves it to that. */
-export function setPanelHover(on?: boolean) {
-  panels = on;
+/**
+ * Has pointing sound at what this says, or not at all, whatever the app asks
+ * for. Without it that's what goes.
+ */
+export function setPanelHover(what?: typeof panels) {
+  panels = what;
   updateHover();
 }
 
@@ -520,7 +564,8 @@ export function listen(options: Options = {}) {
   window.addEventListener("click", onClick, early);
   window.addEventListener("input", onInput, early);
   window.addEventListener("change", onChange, early);
-  apps = !!options.hover;
+  apps = options.hover ?? false;
+  linked = options.links;
   updateHover();
 
   return () => {

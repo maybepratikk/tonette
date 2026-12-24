@@ -13,6 +13,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { dirname, join, relative } from "node:path";
 import type * as Tree from "@babel/types";
+import type { Hover } from "@/lib/changes";
 import {
   savedChanges,
   type Mark,
@@ -23,6 +24,7 @@ import {
 import { packageName, site } from "@/lib/site";
 import {
   Broken,
+  print,
   read,
   same,
   styleOf,
@@ -155,7 +157,7 @@ function add({ file, node }: Start, added: Added[], plan: Plan) {
 }
 
 /** Whether pointing at something sounds, and where that's written. */
-function hoverIn({ node }: Start): { on: boolean; at?: Node; value?: Node } {
+function hoverIn({ node }: Start): { now: Hover; at?: Node; value?: Node } {
   const isTag = node.type === "JSXOpeningElement";
   const all = isTag
     ? node.attributes
@@ -170,18 +172,31 @@ function hoverIn({ node }: Start): { on: boolean; at?: Node; value?: Node } {
           ? each.key.value
           : (each.key as Tree.Identifier).name) === "hover"),
   ) as (Node & (Tree.JSXAttribute | Tree.ObjectProperty))[];
-  if (!found.length) return { on: false };
+  if (!found.length) return { now: false };
   const [at] = found;
   if (found.length > 1) throw new Unclear("It's there twice.");
-  if (at.type === "JSXAttribute" && !at.value) return { on: true, at };
+  if (at.type === "JSXAttribute" && !at.value) return { now: true, at };
   const value =
     at.type === "JSXAttribute"
       ? at.value?.type === "JSXExpressionContainer" && at.value.expression
       : at.value;
-  if (!value || value.type !== "BooleanLiteral")
-    throw new Unclear("It's worked out there.");
-  return { on: value.value, at, value: value as Node };
+  if (!value) throw new Unclear("It's worked out there.");
+  const now: unknown = valueOf(value);
+  if (!isHover(now)) throw new Unclear("It's something else.");
+  return { now, at, value: value as Node };
 }
+
+/** On, off, or on with some that differ, which none do in an empty one. */
+const isHover = (value: unknown): value is Hover =>
+  typeof value === "boolean" ||
+  (!!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([name, on]) => isName(name) && typeof on === "boolean",
+    ));
+const simply = (hover: Hover) =>
+  typeof hover === "object" && !Object.keys(hover).length ? true : hover;
 
 /** Turns that on or off. Gives what's still to be put in, if it isn't there. */
 function turnHover(
@@ -189,14 +204,23 @@ function turnHover(
   { given, next }: NonNullable<SaveRequest["hover"]>,
   plan: Plan,
 ): Added[] {
-  const { on, at, value } = hoverIn(start);
-  if (on !== given) throw new Different();
-  if (on === next) return [];
-  if (!at) return [["hover", "true"]];
+  const { now, at, value } = hoverIn(start);
+  if (!same(simply(now) as never, simply(given) as never))
+    throw new Different();
+  if (same(simply(now) as never, simply(next) as never)) return [];
   const { file } = start;
-  if (value)
+  const said = print(next as never, styleOf(file.text));
+  if (!at) return [["hover", said]];
+  const isTag = at.type === "JSXAttribute";
+  if (value && !(isTag && next === true && typeof now === "object"))
+    plan.edit(file, [{ start: value.start, end: value.end, text: said }]);
+  else if (next)
     plan.edit(file, [
-      { start: value.start, end: value.end, text: String(next) },
+      {
+        start: at.start,
+        end: at.end,
+        text: next === true ? "hover" : `hover={${said}}`,
+      },
     ]);
   else {
     const [gap] = file.text.slice(0, at.start).match(/\s*$/)!;
@@ -393,7 +417,7 @@ const isFunction = (node: Node): node is Node & Tree.Function =>
   /^(Arrow)?Function(Declaration|Expression)$/.test(node.type);
 
 /** Whether a component got this from whoever uses it: `props`, or `...rest`. */
-function isGiven(name: string, around: Node[]) {
+function isGiven(name: string, around: Node[], attributes: string[]) {
   const [props] = (around.findLast(isFunction) as Tree.Function | undefined)
     ?.params ?? [undefined];
   if (props?.type === "Identifier") return props.name === name;
@@ -408,7 +432,7 @@ function isGiven(name: string, around: Node[]) {
       (each) =>
         each.type === "ObjectProperty" &&
         each.key.type === "StringLiteral" &&
-        each.key.value === "data-sound",
+        attributes.includes(each.key.value),
     )
   );
 }
@@ -458,7 +482,10 @@ function fits(tag: Opening, attributes: Mark["attributes"]) {
       return value.split(/\s+/).every((one) => !one || has.includes(one));
     }
     return (
-      name === "data-sound" || !SAME.test(name) || attributes[name] === value
+      name === "data-sound" ||
+      name === "data-hover-sound" ||
+      !SAME.test(name) ||
+      attributes[name] === value
     );
   });
 }
@@ -477,6 +504,16 @@ function isWithin(around: Node[], component: string | undefined) {
 }
 
 function putMark(project: Project, mark: Mark, plan: Plan) {
+  const wanted: [name: string, value: string | undefined][] = [];
+  if (mark.name) wanted.push(["data-sound", mark.name]);
+  if (mark.hover)
+    wanted.push([
+      "data-hover-sound",
+      mark.hover === "none" ? undefined : mark.hover,
+    ]);
+  const names = wanted.map(([name]) => name);
+  const isWanted = (each: Tree.Node) =>
+    each.type === "JSXAttribute" && names.includes(String(each.name.name));
   const { file, node, around } = tagAt(project, mark, mark.tag);
   const element = around.at(-1) as Tree.JSXElement & Node;
   if (!isWithin(around, mark.within)) throw new Unclear("It's another one.");
@@ -502,37 +539,42 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
         (each) =>
           each.type === "JSXSpreadAttribute" &&
           each.argument.type === "Identifier" &&
-          isGiven(each.argument.name, around),
+          isGiven(each.argument.name, around, names),
       );
-    const isSet = inner.attributes.some(
-      (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
-    );
+    const isSet = inner.attributes.some(isWanted);
     if (!isPassed || isSet) throw new Unclear("It may not be handed on.");
   }
 
-  const there = node.attributes.find(
-    (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
-  ) as (Tree.JSXAttribute & Node) | undefined;
-  const said = JSON.stringify(mark.name);
-  if (there) {
-    if (there.value?.type !== "StringLiteral")
-      throw new Unclear("It's worked out there.");
-    // The page would have it, so something keeps it from getting there.
-    if (there.value.value === mark.name) throw new Unclear("It's there.");
-    return plan.edit(file, [
-      { start: there.value.start!, end: there.value.end!, text: said },
-    ]);
-  }
-  const at = node.typeParameters?.end ?? node.name.end!;
-  const first = node.attributes[0] as Node | undefined;
-  const gap = first ? file.text.slice(at, first.start) : "";
-  plan.edit(file, [
-    {
+  const edits = wanted.map(([name, value]): Edit => {
+    const there = node.attributes.find(
+      (each) => each.type === "JSXAttribute" && each.name.name === name,
+    ) as (Tree.JSXAttribute & Node) | undefined;
+    if (there) {
+      if (there.value?.type !== "StringLiteral")
+        throw new Unclear("It's worked out there.");
+      // The page would have it, so something keeps it from getting there.
+      if (there.value.value === value) throw new Unclear("It's there.");
+      if (value !== undefined)
+        return {
+          start: there.value.start!,
+          end: there.value.end!,
+          text: JSON.stringify(value),
+        };
+      const [gap] = file.text.slice(0, there.start).match(/\s*$/)!;
+      return { start: there.start - gap.length, end: there.end, text: "" };
+    }
+    // It comes from somewhere else.
+    if (value === undefined) throw new Unclear("It isn't there.");
+    const at = node.typeParameters?.end ?? node.name.end!;
+    const first = node.attributes[0] as Node | undefined;
+    const gap = first ? file.text.slice(at, first.start) : "";
+    return {
       start: at,
       end: at,
-      text: `${/^\s*\n\s*$/.test(gap) ? gap : " "}data-sound=${said}`,
-    },
-  ]);
+      text: `${/^\s*\n\s*$/.test(gap) ? gap : " "}${name}=${JSON.stringify(value)}`,
+    };
+  });
+  plan.edit(file, edits);
 }
 
 // ---- All of it ----
@@ -632,14 +674,16 @@ export function asked(from: unknown): SaveRequest | undefined {
     !areValues(next) ||
     !Array.isArray(marks) ||
     marks.length > 200 ||
-    (hover !== undefined &&
-      (typeof hover?.given !== "boolean" || typeof hover.next !== "boolean"))
+    (hover !== undefined && (!isHover(hover?.given) || !isHover(hover.next)))
   )
     return undefined;
   const isRight = marks.every(
     (mark: Partial<Mark> | null) =>
       isName(mark?.key) &&
-      isName(mark.name) &&
+      (mark.name === undefined
+        ? mark.hover !== undefined
+        : isName(mark.name)) &&
+      (mark.hover === undefined || /^(on|off|none)$/.test(mark.hover)) &&
       isPlace(mark.place) &&
       isTime(mark.made) &&
       isTagName(mark.tag) &&

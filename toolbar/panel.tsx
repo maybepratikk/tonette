@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,9 +17,14 @@ import { AllSounds, Group, Setting } from "@/components/panel-settings";
 import { SwitchTrack } from "@/components/switch";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
-import type { Changes, Given } from "@/lib/changes";
+import {
+  hoverFrom,
+  type Changes,
+  type Given,
+  type Hover as Hovering,
+} from "@/lib/changes";
 import { isReal, type Sound } from "@/lib/engine";
-import { isOutcome, plain } from "@/lib/parts";
+import { changedOnly, isOutcome, nameInCode, plain } from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
@@ -47,7 +53,8 @@ import { Keep } from "./keep";
 import { MissingSounds, useMissing, type Missing } from "./missing";
 import { useNewest } from "./newest";
 import { Outlines } from "./outlines";
-import { inCode, isDone, nameInCode, promptFor } from "./prompt";
+import { hovers } from "./pointing";
+import { inCode, isDone, promptFor } from "./prompt";
 import { saveAll } from "./save";
 import { setPanelHover, type Options } from "./listen";
 import { ROW, usePlaying, useSelection } from "./selection";
@@ -239,11 +246,17 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   const { known, follow } = selection;
   const used = useInUse(given, options, open);
   usePlaying(known, given);
-  const missing = useMissing(open && all, known, heard);
+  const changed = useMemo(() => changedOnly(known), [known]);
+  const missing = useMissing(open && all, changed, heard);
   const [pointed, setPointed] = useState<Missing>();
   // Still open for the next one.
   const [listing, setListing] = useState(false);
-  useEffect(() => setPanelHover(!!studio.hover), [studio.hover]);
+  const { hover, pointing, parts } = studio;
+  useEffect(
+    () =>
+      setPanelHover(!!hover && ((one) => hovers(one, parts ?? {}, pointing))),
+    [hover, pointing, parts],
+  );
   useEffect(() => () => setPanelHover(), []);
 
   // The app's own `play` has what's changed for the one that was pressed.
@@ -293,14 +306,14 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
       onPlay((name, by) => {
         setPlayed((count) => count + 1);
         if (follow(name, by === undefined ? lastHeard() : by)) return;
-        const key = (by && partOf(by, known)) ?? name;
+        const key = (by && partOf(by, changed)) ?? name;
         const part = Object.hasOwn(known, key) ? known[key] : undefined;
         const id = part ? (part.from ?? "tap") : (name as SoundId);
         if (open && all) hear(id);
         else if (part) pick(key, plain(part));
         else if (!alone || id !== active) select(id);
       }),
-    [open, all, active, alone, known, follow],
+    [open, all, active, alone, known, changed, follow],
   );
 
   // Whether the code has it all depends on the page too, so it looks again
@@ -331,7 +344,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const saving = { given, was: starting(), now: studio };
     savingNow(true);
     const saved = await saveAll(saving);
-    if (saved.changes) saveIn(saved.changes, studio.hover);
+    if (saved.changes) saveIn(saved.changes, hoverFrom(studio));
     // The page won't load again for it.
     if (!saved.wrote) savingNow(false);
     setSettling((count) => count + 1);
@@ -554,7 +567,7 @@ function remember({ sounds = {}, changes, hover }: Given) {
 }
 
 /** Goes on from what's in the code now, with nothing in the panel changed. */
-function saveIn(changes: Changes, hover: boolean | undefined) {
+function saveIn(changes: Changes, hover: Hovering) {
   const given = { ...shown!.given, changes, hover };
   remember(given);
   savedAs(inPanel(given));

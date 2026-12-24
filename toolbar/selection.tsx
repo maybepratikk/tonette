@@ -7,9 +7,12 @@ import {
 } from "@/components/icons";
 import { Segmented } from "@/components/segmented";
 import { SoundMenu } from "@/components/sound-menu";
+import { SwitchTrack } from "@/components/switch";
 import { soundGroups } from "@/lib/examples";
 import {
+  changedOnly,
   hasOwn,
+  isChanged,
   isOutcome,
   partSound,
   plain,
@@ -19,6 +22,7 @@ import {
 import { soundNames, type SoundId } from "@/lib/sounds";
 import {
   hearFirst,
+  keepUp,
   learn,
   pick,
   playInstead,
@@ -26,6 +30,8 @@ import {
   preview,
   read,
   select,
+  turnHoverOf,
+  turnHoverOn,
   useStudio,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -46,10 +52,17 @@ import {
 } from "./find";
 import type { Heard } from "./heard";
 import { isFine, type Missing } from "./missing";
-import { givenTo, setNames, type Options } from "./listen";
+import {
+  canHover,
+  givenTo,
+  hoversItself,
+  setNames,
+  type Options,
+} from "./listen";
 import { Outlines } from "./outlines";
 import { Picker } from "./picker";
-import { NONE, setPanelSounds } from "./sounds";
+import { hovers, without } from "./pointing";
+import { NONE, playHover, setPanelSounds } from "./sounds";
 import { sourceOf } from "./source";
 
 // Select: click a thing, choose its sound. The toolbar has it in people's apps
@@ -60,7 +73,7 @@ const gently = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 const NO_PARTS: Parts = {};
 
-const without = (all: Element[], next: Element[]) =>
+const unlessSame = (all: Element[], next: Element[]) =>
   all.length === next.length && all.every((one, i) => one === next[i])
     ? all
     : next;
@@ -74,8 +87,10 @@ export function usePlaying(known: Parts, given?: unknown) {
       partSound(sounds, part),
     ]);
     setPanelSounds({ ...sounds, ...Object.fromEntries(own) });
+    // One that only differs on hover plays what it would without that.
+    const changed = changedOnly(known);
     setNames((element) => {
-      const key = partOf(element, known);
+      const key = partOf(element, changed);
       if (!key || playsItself(element)) return givenTo(element);
       const part = known[key];
       // Its code has it by now, for when it's known to have worked.
@@ -115,6 +130,7 @@ export function useSelection({
   const studio = useStudio();
   const { all, active, alone, picked: on } = studio;
   const parts = studio.parts ?? NO_PARTS;
+  const { hover, pointing } = studio;
   // With the one it's on, which may not have changed yet.
   const known = useMemo(
     () => (on ? { [on.key]: on.part, ...parts } : parts),
@@ -137,6 +153,7 @@ export function useSelection({
     // One of them starts out as they all are by now.
     const whole = from.scopes.find(({ id }) => id === "all")?.key;
     const now = whole && parts[whole];
+    if (scope.id === "only" && now && isChanged(now)) keepUp(scope.key!, now);
     if (scope.id === "only" && now && !(scope.key! in parts)) {
       const { from, edits, detached } = now;
       Object.assign(scope.part!, { from, edits, detached });
@@ -191,7 +208,7 @@ export function useSelection({
           select("all");
           return;
         }
-        setElements((now) => without(now, next));
+        setElements((now) => unlessSame(now, next));
         setCount(
           !scope || !everyOne || scope === everyOne
             ? next.length
@@ -242,9 +259,8 @@ export function useSelection({
       sourceOf(found.origin.inside),
       sourceOf(found.origin.site ?? found.origin.file),
     ]).then(([inside, used]) => {
-      for (const { id, key, part } of found.plays.flatMap(
-        ({ scopes }) => scopes,
-      )) {
+      const scopes = found.plays.flatMap(({ scopes }) => scopes);
+      for (const { id, key, part } of new Set([...scopes, ...found.scopes])) {
         if (!part?.where) continue;
         const where =
           id === "all" && inside
@@ -307,6 +323,10 @@ export function useSelection({
     return true;
   };
 
+  // Pointing at it sounds once, whatever its press and its code play.
+  const pointedAt = playing?.call
+    ? taken!.scopes.find(({ id }) => id === "only")
+    : (scope ?? (part?.where?.call ? undefined : on));
   const plays = playsNow(studio);
   const unsure = !!scope && plays === null && !!taken?.heard?.unsure;
   const adjusted = part ? hasOwn(part) : plays === undefined;
@@ -438,6 +458,14 @@ export function useSelection({
                 )
           }
         />
+        {hover && pointedAt && (
+          <HoverRow
+            element={taken?.element.isConnected ? taken.element : elements[0]}
+            of={pointedAt}
+            parts={parts}
+            pointing={pointing}
+          />
+        )}
         <Row
           label="Adjust"
           open={adjusting && plays !== null}
@@ -505,6 +533,58 @@ function Row({
           open && "rotate-180",
         )}
       />
+    </button>
+  );
+}
+
+/** Whether pointing at it sounds, for all of them or only this one. */
+function HoverRow({
+  element,
+  of: { key, part, sound },
+  parts,
+  pointing,
+}: {
+  /** One of them. */
+  element: Element | undefined;
+  of: Pick<Scope, "key" | "part" | "sound">;
+  parts: Parts;
+  pointing: { [name: string]: boolean } | undefined;
+}) {
+  // What the code calls it, for a kind of thing or a sound of the app's own.
+  const name = sound ?? (part?.where ? undefined : key);
+  const [on, usual] = useMemo(() => {
+    if (!element || !canHover(element)) return [];
+    if (name !== undefined) {
+      const usual = hoversItself(element, sound ? null : name);
+      return [pointing?.[name] ?? usual, usual];
+    }
+    // All of them don't go by one that differs.
+    const rest = Object.fromEntries(
+      Object.entries(without(parts, key!)).filter(
+        ([, { where }]) => part!.where!.only || !where?.only,
+      ),
+    );
+    const usual = hovers(element, rest, pointing);
+    return [parts[key!]?.hover ?? usual, usual];
+  }, [element, name, sound, key, part, parts, pointing]);
+  if (on === undefined) return null;
+  const turn = () => {
+    const to = !on === usual ? undefined : !on;
+    if (name !== undefined) turnHoverOf(name, to);
+    else turnHoverOn(key!, plain(part!), to);
+    if (!on) playHover();
+  };
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      title="A very quiet sound as you point at it"
+      onClick={turn}
+      className={cn(ROW, "group/switch shrink-0 hover:bg-control-hover")}
+    >
+      Hover sound
+      <SwitchTrack on={on} />
     </button>
   );
 }

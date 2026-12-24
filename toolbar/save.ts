@@ -1,10 +1,12 @@
-import type { Changes } from "@/lib/changes";
-import { isOutcome, type Part, type Parts } from "@/lib/parts";
+import { hoverFrom, type Changes } from "@/lib/changes";
+import { changedOnly, isOutcome, nameInCode } from "@/lib/parts";
+import { same } from "@/lib/saved";
 import { savedChanges, type Mark, type Reason } from "@/lib/saving";
-import { newsFor, withNews } from "./changes";
+import { newsFor, withNews, type Panel } from "./changes";
 import { allOf, everything, originOf, partOf, steady, textOf } from "./find";
 import { saveWith } from "./helper";
-import { nameInCode, toMark, type Saving } from "./prompt";
+import { hoverHere, hoverInCode } from "./pointing";
+import { toMark, type Saving, type Todo } from "./prompt";
 import { lookAgain, madeAt, sourceOf } from "./source";
 
 // Has the helper in the app's dev server put what's changed in the code.
@@ -20,22 +22,34 @@ async function placeOf(sites: (string | undefined)[]) {
 
 /** What has to change in the code for a part, or nothing if that's a guess. */
 async function markFor(
-  key: string,
-  part: Part,
-  parts: Parts,
+  { key, part, sound, hover }: Todo,
+  { parts = {}, pointing }: Panel,
 ): Promise<Mark | undefined> {
   const where = part.where!;
   // Its code plays that one, at a time only the code can tell.
-  if (where.call || isOutcome(part)) return undefined;
-  const here = allOf(where).filter((el) => partOf(el, parts) === key);
+  if (where.call || (sound && isOutcome(part))) return undefined;
+  const changed = changedOnly(parts);
+  const playing = allOf(where).filter((el) => partOf(el, changed) === key);
+  const pointed = hover ? hoverHere(key, part, parts) : [];
+  const here = sound ? playing : pointed;
   if (!here.length) return undefined;
+  // It's one place in the code, for both or for neither.
+  if (
+    sound &&
+    hover &&
+    (pointed.length !== here.length || pointed.some((el, i) => el !== here[i]))
+  )
+    return undefined;
+  const needs = pointed.map((el) => hoverInCode(el, key, parts, pointing));
+  if (new Set(needs).size > 1) return undefined;
   const origins = here.map(originOf);
   const [{ component, owner, site }] = origins;
   const tag = here[0].localName;
   if (here.some(({ localName }) => localName !== tag)) return undefined;
   const mark = {
     key,
-    name: nameInCode(key, part),
+    ...(sound && { name: nameInCode(key, part) }),
+    ...(hover && { hover: needs[0] ?? ("none" as const) }),
     only: !!where.only,
     text: textOf(here[0], 200),
     attributes: Object.fromEntries(
@@ -82,25 +96,22 @@ export interface Saved {
 }
 
 export async function saveAll({ given, was, now }: Saving): Promise<Saved> {
-  const { parts = {} } = now;
   const news = newsFor(given, was, now);
-  const wanted = toMark(parts);
+  const wanted = toMark(now);
   lookAgain();
-  const marks = await Promise.all(
-    wanted.map(([key, part]) => markFor(key, part, parts)),
-  );
+  const marks = await Promise.all(wanted.map((todo) => markFor(todo, now)));
   const request = {
     given: given.changes ?? {},
     next: withNews(given, news),
     marks: marks.filter((mark) => !!mark),
-    ...(was.hover !== now.hover && {
-      hover: { given: !!was.hover, next: !!now.hover },
+    ...(!same(hoverFrom(was), hoverFrom(now)) && {
+      hover: { given: hoverFrom(was), next: hoverFrom(now) },
     }),
   };
   const without = (kept: string[]) =>
     savedChanges(
       request,
-      wanted.map(([key]) => key).filter((key) => !kept.includes(key)),
+      wanted.map(({ key }) => key).filter((key) => !kept.includes(key)),
     );
   try {
     const answer = await saveWith({

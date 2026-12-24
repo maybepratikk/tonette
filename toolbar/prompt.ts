@@ -1,8 +1,16 @@
-import type { Given, SoundChange, WholeChange } from "@/lib/changes";
+import {
+  hoverFrom,
+  type Given,
+  type SoundChange,
+  type WholeChange,
+} from "@/lib/changes";
 import type { Sound } from "@/lib/engine";
 import {
+  changedOnly,
   hasOwn,
+  isChanged,
   isOutcome,
+  nameInCode,
   partSound,
   type Part,
   type Parts,
@@ -14,6 +22,7 @@ import { newsFor, type Panel } from "./changes";
 import { allOf, partOf } from "./find";
 import { declared } from "./heard";
 import { givenTo } from "./listen";
+import { hoverHere, hoverInCode, hoverIsInCode } from "./pointing";
 import { NONE } from "./sounds";
 
 // What someone gives their agent to put the changes in the code: a short list,
@@ -29,10 +38,6 @@ export interface Saving {
   was: Panel;
   now: Panel;
 }
-
-/** What a part's data-sound has to be. */
-export const nameInCode = (key: string, part: Part) =>
-  part.from === null ? NONE : hasOwn(part) || !part.where ? key : part.from;
 
 /** Whether the elements here already have it. */
 function isInCode(key: string, part: Part, parts: Parts) {
@@ -53,7 +58,8 @@ function isInCode(key: string, part: Part, parts: Parts) {
       })
     );
   // One of them can be a part of its own.
-  const here = all.filter((element) => partOf(element, parts) === key);
+  const changed = { ...changedOnly(parts), [key]: part };
+  const here = all.filter((element) => partOf(element, changed) === key);
   return (
     here.length > 0 &&
     here.every(
@@ -71,7 +77,12 @@ function isInCode(key: string, part: Part, parts: Parts) {
 export const inCode = (parts: Parts, was: Panel, now: Panel) =>
   Object.entries(parts)
     .filter(([key, part]) => {
-      if (!part.where || !isInCode(key, part, parts)) return false;
+      if (!part.where) return false;
+      const isOnHover = part.hover !== undefined;
+      if (isOnHover && !hoverIsInCode(key, part, parts, now.pointing))
+        return false;
+      if (isOnHover && !isChanged(part)) return true;
+      if (!isInCode(key, part, parts)) return false;
       const there = was.parts?.[key];
       return (
         !hasOwn(part) ||
@@ -82,14 +93,31 @@ export const inCode = (parts: Parts, was: Panel, now: Panel) =>
     })
     .map(([key]) => key);
 
+/** What has to change on a part's elements. */
+export interface Todo {
+  key: string;
+  part: Part;
+  /** Its sound. */
+  sound: boolean;
+  /** Whether pointing at it sounds. */
+  hover: boolean;
+}
+
 /** The parts whose elements have to change. */
-export const toMark = (parts: Parts = {}) =>
-  Object.entries(parts).filter(
-    ([key, part]) =>
-      part.where &&
-      (hasOwn(part) || part.from !== part.where.was) &&
-      !isInCode(key, part, parts),
-  );
+export const toMark = ({
+  parts = {},
+  pointing,
+}: Pick<Panel, "parts" | "pointing">): Todo[] =>
+  Object.entries(parts)
+    .filter(([, { where }]) => where)
+    .map(([key, part]) => ({
+      key,
+      part,
+      sound: isChanged(part) && !isInCode(key, part, parts),
+      hover:
+        part.hover !== undefined && !hoverIsInCode(key, part, parts, pointing),
+    }))
+    .filter(({ sound, hover }) => sound || hover);
 
 /** Whether the code has all of it, so there's nothing to copy. */
 export function isDone({ was, now }: Pick<Saving, "was" | "now">) {
@@ -105,18 +133,24 @@ export function isDone({ was, now }: Pick<Saving, "was" | "now">) {
   return (
     same(was.sounds, now.sounds) &&
     same(plays(was), plays(now)) &&
-    was.hover === now.hover &&
-    !toMark(now.parts).length
+    same(hoverFrom(was), hoverFrom(now)) &&
+    !toMark(now).length
   );
 }
 
 // ---- In words ----
+
+const NORMAL = "back to normal";
 
 /** A, B and C */
 const listed = (words: string[]) =>
   words.length > 1
     ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
     : words.join();
+
+/** A, B or C */
+const either = (words: string[]) =>
+  listed(words).replace(/ and (?=[^,]*$)/, " or ");
 
 /** As the panel shows it, and as the code has it where that isn't the same. */
 const called = (id: string) => {
@@ -132,7 +166,7 @@ const settings = (values: Partial<Sound>, sign = " ") =>
   Object.entries(values).map(([key, value]) => `${key}${sign}${value}`);
 
 function aboutAll(all: WholeChange | undefined) {
-  if (!all) return "back to normal";
+  if (!all) return NORMAL;
   const { preset, with: along = {}, ...mix } = all;
   const moved = Object.entries(along).map(
     ([id, values]) => `with ${called(id)} to ${settings(values!).join(", ")}`,
@@ -157,7 +191,7 @@ function madeFrom({ from, ...values }: SoundChange) {
 }
 
 function aboutOne(change: SoundChange | undefined) {
-  if (!change) return "back to normal";
+  if (!change) return NORMAL;
   if (change.from) return `same as ${madeFrom(change)}`;
   return settings(change).join(", ");
 }
@@ -223,7 +257,7 @@ const WHEN = "once it has worked, and Failure if it hasn't";
 function lines({ given, was, now }: Saving) {
   const { all, sounds } = newsFor(given, was, now);
   const parts = now.parts ?? {};
-  const marks = toMark(parts);
+  const marks = toMark(now);
   const said = new Map<string, string[]>();
   const say = (who: string, what: string) =>
     said.set(what, [...(said.get(what) ?? []), who]);
@@ -231,10 +265,33 @@ function lines({ given, was, now }: Saving) {
   const first = all ? [`All sounds: ${aboutAll(all.now)}`] : [];
   if (was.hover !== now.hover)
     first.push(`Hover sounds: ${now.hover ? "on" : "off"}`);
+  if (now.hover) {
+    const { pointing: before = {} } = was.hover ? was : {};
+    const { pointing: next = {} } = now;
+    const kinds = new Map<string, string[]>();
+    for (const name of Object.keys({ ...before, ...next })) {
+      if (before[name] === next[name]) continue;
+      const to = name in next ? (next[name] ? "on" : "off") : NORMAL;
+      kinds.set(to, [...(kinds.get(to) ?? []), calledInCode(name)]);
+    }
+    for (const [to, names] of kinds)
+      first.push(
+        `Hover sounds of everything that plays ${either(names)}: ${to}`,
+      );
+  }
   for (const id of soundIds)
     if (id in sounds) say(called(id), aboutOne(sounds[id]));
   const named = Object.keys(sounds).filter((name) => !(name in soundNames));
-  for (const [key, part] of marks)
+  for (const { key, part, sound, hover } of marks) {
+    if (hover) {
+      const [one] = hoverHere(key, part, parts);
+      const need = one && hoverInCode(one, key, parts, now.pointing);
+      say(
+        element(part),
+        `hover sound ${need === null ? NORMAL : part.hover ? "on" : "off"}`,
+      );
+    }
+    if (!sound) continue;
     say(
       element(part),
       part.from === null
@@ -243,8 +300,9 @@ function lines({ given, was, now }: Saving) {
           ? `a sound of its own called ${key}${key in sounds ? `, ${madeFrom(sounds[key]!)}` : ""}${isOutcome(part) ? `, to play ${WHEN}` : ""}`
           : `play ${called(part.from)}${isOutcome(part) ? ` ${WHEN}` : ""}`,
     );
+  }
   for (const key of named)
-    if (!marks.some(([marked]) => marked === key))
+    if (!marks.some((marked) => marked.key === key && marked.sound))
       say(`The sound called ${key}`, madeFrom(sounds[key]!));
   // Only the first of them starts the line.
   const inLine = (who: string, i: number) =>

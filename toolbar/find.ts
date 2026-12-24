@@ -1,13 +1,21 @@
-import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
+import {
+  changedOnly,
+  nameFor,
+  type Part,
+  type Parts,
+  type Where,
+} from "@/lib/parts";
 import { soundGroups } from "@/lib/examples";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
 import {
   ANY,
   FIELD,
   givenTo,
+  hoverSaid,
   kindOf,
   KINDS,
   OURS as SILENT,
+  usualKind,
   type Kind,
   type Options,
 } from "./listen";
@@ -379,26 +387,6 @@ export const usualOf = (element: Element, options?: Options) =>
 export const playsItself = (element: Element) =>
   givenTo(element) === NONE && !!toldOf(element);
 
-/** The same, only by what it is. */
-export function usualKind(
-  element: Element,
-  { links, typing }: Options = {},
-): SoundId | null {
-  const kind = kindOf(element);
-  if (kind === "toggle" || kind === "check") return kind;
-  if (kind === "choice" || kind === "option" || kind === "native")
-    return "select";
-  if (kind === "slider") return "tick";
-  if (kind === "link") return links ? "tap" : null;
-  if (typing && !kind && element.matches(FIELD)) return "type";
-  if (kind !== "button") return null;
-  if (element.hasAttribute("aria-pressed")) return "toggle";
-  const popup = element.getAttribute("aria-haspopup") ?? "false";
-  if (popup !== "false") return popup === "dialog" ? "dialog" : "open";
-  if (element.matches("summary, [aria-expanded]")) return "expand";
-  return "tap";
-}
-
 const classesOf = (element: Element) => [...element.classList];
 const insideOf = (element: Element) =>
   [...element.children].map(({ localName }) => localName).join(" ");
@@ -562,6 +550,8 @@ function selectorOf(element: Element) {
   }
   return steps.join(" > ");
 }
+
+export { usualKind };
 
 // ---- Everything like it ----
 
@@ -776,6 +766,8 @@ export interface Picked {
   word: string;
   /** Usually one. The first is what to show. */
   plays: Plays[];
+  /** What it can be taken as, whether or not its press is one of those. */
+  scopes: Scope[];
   first: number;
   heard?: Heard;
   /** Nothing says what it does yet, only that it's pressed. */
@@ -891,6 +883,7 @@ export function pickedFrom(
         ? (given as SoundId)
         : usualOf(element, options);
   const own = Object.entries(parts);
+  const changed = changedOnly(parts);
   const mine = own.find(
     ([, { where }]) => where?.only && !where.call && isPart(element, where),
   );
@@ -942,7 +935,7 @@ export function pickedFrom(
           (el) =>
             usualOf(el, options) === usual &&
             !givenTo(el) &&
-            !partOf(el, parts),
+            !partOf(el, changed),
         ),
     });
   else if (theirs || component || count > 1)
@@ -1057,18 +1050,25 @@ export function pickedFrom(
     ];
   });
   for (const { scopes } of played) settle(element, scopes[1].part!.where!);
+  // Its code says something about it that it doesn't about the others.
+  const said = hoverSaid(element);
+  const isApart =
+    said !== undefined &&
+    !!everyOne?.elements().some((one) => hoverSaid(one) !== said);
   const press: Plays = {
     name: usual ? soundNames[usual] : "Press",
     scopes,
     // With nothing beside it to choose from, every button in the app would
     // change with this one, and nobody could tell.
     first:
-      mine || (asks && everyOne?.sound && shown(everyOne.elements()).length < 2)
+      mine ||
+      isApart ||
+      (asks && everyOne?.sound && shown(everyOne.elements()).length < 2)
         ? "only"
         : scopes[0].id,
   };
   // What's silent, or claimed by the code, isn't one of its sounds.
   const isSilent = !(mine ?? theirs)?.[1].from && (!usual || heard?.instead);
   const plays = played.length && isSilent ? played : [press, ...played];
-  return { element, origin, word, plays, first: 0, heard, asks };
+  return { element, origin, word, plays, scopes, first: 0, heard, asks };
 }

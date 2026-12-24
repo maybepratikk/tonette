@@ -1,4 +1,4 @@
-import type { Changes } from "./changes";
+import type { Changes, Hover } from "./changes";
 
 // What the panel and the helper in the app's dev server say to each other when
 // someone presses Save.
@@ -15,12 +15,14 @@ interface Tag {
   tag: string;
 }
 
-/** An element whose `data-sound` has to change. */
+/** An element whose `data-sound` or `data-hover-sound` has to change. */
 export interface Mark extends Tag {
   /** The part it's for. */
   key: string;
-  /** The value it gets. */
-  name: string;
+  /** The value it gets. Left out, that stays as it is. */
+  name?: string;
+  /** The same for its `data-hover-sound`. None takes it out. */
+  hover?: "on" | "off" | "none";
   /** The component whose code that's in, where it has a name. */
   within?: string;
   /** Whether it's for only one of them. */
@@ -42,7 +44,7 @@ export interface SaveRequest {
   next: Changes;
   marks: Mark[];
   /** Whether pointing at something sounds, once that's to change. */
-  hover?: { given: boolean; next: boolean };
+  hover?: { given: Hover; next: Hover };
 }
 
 /**

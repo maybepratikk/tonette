@@ -198,8 +198,10 @@ export interface Options {
   /**
    * Pointing at a button, a link, a tab or a menu item sounds, very quietly.
    * Off unless asked for. A sound of your own called \`hover\` replaces it.
+   * \`{ tap: false }\` turns it on, but not for what plays Tap. One element has
+   * \`data-hover-sound="off"\`, or "on".
    */
-  hover?: boolean;
+  hover?: boolean | { [sound: string]: boolean };
 }
 
 /** The package's own sounds, by name. */

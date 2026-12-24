@@ -56,7 +56,7 @@ To change the whole set or one sound, say what's different. The panel's Save but
 
 Not everyone wants sounds. \`<SoundSettings />\` gives a React app a switch and a volume slider for its settings page, and \`soundSettings(element)\` from \`${packageName}/vanilla\` does the same without React. \`useMuted\` and \`setMuted(true)\` are for a control of your own. The browser remembers what people choose.
 
-Nothing plays on hover. \`<Sounds hover />\` turns on one very quiet sound for it, only for an app whose owner asks for it.
+Nothing plays on hover. \`<Sounds hover />\` turns on one very quiet sound for it, only for an app whose owner asks for it. \`data-hover-sound="off"\` leaves one element out.
 
 ## The 44 sounds
 

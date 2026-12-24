@@ -102,6 +102,19 @@ It's one very quiet sound, the same for buttons, links, tabs and menu items. It 
 
 It's the Tick of your set. For another one, put a sound called `hover` in `sounds`. An element with `data-sound="none"` stays silent here too. This needs version 0.1.5 or later.
 
+### Not on this one
+
+While hover sounds are on, everything you [select](#change-one-thing-in-your-app) has a **Hover sound** switch of its own. Turn it off for all of them or **Just this one**. Its other sound stays as it is. A switch or a checkbox has none by itself, so there you can turn it on.
+
+**Save** puts it in your code. By hand, it's on the element, or on `<Sounds />` for everything that plays a sound, like all buttons that tap:
+
+```tsx
+<button data-hover-sound="off">Archive</button>
+<Sounds hover={{ tap: false }} />
+```
+
+`data-hover-sound="on"` is for one that should have it when the others like it don't. It's about that element, not what's inside it.
+
 ## Change one thing in your app
 
 Press **Select**, then click something in your app: a switch, a card, a tile. Your app doesn't notice the click. Press Escape to stop. With the keyboard, Tab to it and press Enter. Escape in the panel closes it.
@@ -115,6 +128,8 @@ The panel then has its name and three rows:
 - **All 3** or **Just this one**: what your choice is for. Everything it's for has an outline. When there's only one, there's nothing to choose.
 - **Sound**: silent, or one of a few that suit it. You hear each one as you point at it. **More sounds** has the rest.
 - **Adjust**: the sliders, when a sound is nearly right. It's then "Tap, adjusted".
+
+With [hover sounds](#hover-sounds) on, there's a switch for that too.
 
 What you change here is only for what you selected, so nothing else moves with it. **All sounds** takes you back. So does leaving the page it was on, and your change stays.
 

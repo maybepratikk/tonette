@@ -901,3 +901,89 @@ test("hover sounds: with changes that are there already", () => {
     undefined,
   );
 });
+
+test("hover sounds: some kinds of things that differ", () => {
+  const some = { tap: false };
+  const turn = (tag, given, next) => {
+    const app = project({
+      "app/layout.tsx": `import { Sounds } from "tonette";\n\nexport default () => ${tag};\n`,
+    });
+    const hover = { given, next };
+    const said = save(app.root, { given: {}, next: {}, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return said.why ?? app.read("app/layout.tsx").match(/<Sounds[^]*?\/>/)[0];
+  };
+  const tag = "<Sounds hover={{ tap: false }} />";
+  assert.equal(turn("<Sounds />", false, some), tag);
+  assert.equal(turn("<Sounds hover />", true, some), tag);
+  assert.equal(turn("<Sounds hover={true} links />", true, some).length, 39);
+  assert.equal(turn(tag, some, true), "<Sounds hover />");
+  assert.equal(turn(tag, some, false), "<Sounds hover={false} />");
+  assert.equal(
+    turn(tag, some, { tap: false, "my-tile": true }),
+    `<Sounds hover={{ tap: false, "my-tile": true }} />`,
+  );
+  assert.equal(turn(tag, true, false), "different");
+  assert.equal(turn("<Sounds hover={{ ...some }} />", some, true), "unclear");
+  assert.equal(turn("<Sounds hover={{ tap: 1 }} />", some, true), "unclear");
+  assert.equal(turn("<Sounds hover={{}} />", true, some), tag);
+
+  const app = project({
+    "src/main.ts": `import { start } from "tonette/vanilla";\n\nstart({ hover: true });\n`,
+  });
+  save(app.root, {
+    given: {},
+    next: {},
+    marks: [],
+    hover: { given: true, next: some },
+  });
+  assert.match(
+    app.read("src/main.ts"),
+    /start\(\{ hover: \{ tap: false \} \}\)/,
+  );
+});
+
+test("an element's own hover sound: off, on and as it was", () => {
+  const app = page();
+  const mark = (hover, more) =>
+    at(`<button className="a"`, {
+      ...just("Save it"),
+      name: undefined,
+      hover,
+      ...more,
+    });
+  const with_ = (said) =>
+    PAGE.replace(`<button className="a"`, `<button${said} className="a"`);
+  const put = (...marks) => app.save({}, {}, marks).marks.length;
+  assert.equal(put(mark("off")), 1);
+  assert.equal(app.read("src/page.tsx"), with_(` data-hover-sound="off"`));
+  assert.equal(put(mark("on")), 1);
+  assert.equal(app.read("src/page.tsx"), with_(` data-hover-sound="on"`));
+  assert.equal(put(mark("none")), 1);
+  assert.equal(app.read("src/page.tsx"), PAGE);
+  // It isn't written there, so what says it is somewhere else.
+  assert.equal(put(mark("none")), 0);
+  // Both at once, or neither.
+  assert.equal(put(mark("off", { name: "copy" })), 1);
+  assert.equal(
+    app.read("src/page.tsx"),
+    with_(` data-sound="copy" data-hover-sound="off"`),
+  );
+  assert.equal(put(mark("on", { name: "copy" })), 0);
+  assert.equal(
+    app.read("src/page.tsx"),
+    with_(` data-sound="copy" data-hover-sound="off"`),
+  );
+});
+
+test("what may be asked about hover sounds", () => {
+  const mark = at("<Fancy", { name: undefined });
+  const ask = (more, hover) =>
+    asked({ given: {}, next: {}, marks: [{ ...mark, ...more }], hover });
+  assert.ok(ask({ hover: "off" }));
+  assert.equal(ask({}), undefined);
+  assert.equal(ask({ hover: `off" onClick="x` }), undefined);
+  assert.ok(ask({ hover: "on" }, { given: true, next: { tap: false } }));
+  for (const next of [{ tap: "x" }, { "a b": true }, [true], null, "on"])
+    assert.equal(ask({ hover: "on" }, { given: true, next }), undefined);
+});

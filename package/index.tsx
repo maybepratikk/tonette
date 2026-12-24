@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { Changes } from "@/lib/changes";
 import { listen, type Options } from "../toolbar/listen";
 import {
@@ -35,7 +41,22 @@ export interface SoundsProps extends Options {
  * Put it in the layout once. The app then sounds, and during development it
  * has the panel to change how.
  */
-export function Sounds({ sounds, changes, links, typing, hover }: SoundsProps) {
+export function Sounds({
+  sounds,
+  changes,
+  links,
+  typing,
+  hover: given,
+}: SoundsProps) {
+  // One that's written right there is a new one every time.
+  const said = typeof given === "object" ? JSON.stringify(given) : given;
+  const hover = useMemo(
+    () =>
+      typeof said === "string"
+        ? (JSON.parse(said) as Exclude<typeof given, string>)
+        : said,
+    [said],
+  );
   useEffect(() => listen({ links, typing, hover }), [links, typing, hover]);
   useEffect(() => give({ sounds, changes }), [sounds, changes]);
   useEffect(() => {

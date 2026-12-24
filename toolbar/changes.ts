@@ -77,7 +77,11 @@ export function inPanel(given: Given): Work {
     edits,
     detached,
     parts: Object.keys(parts).length ? parts : undefined,
-    hover: hover || undefined,
+    hover: !!hover || undefined,
+    pointing:
+      typeof hover === "object" && Object.keys(hover).length
+        ? hover
+        : undefined,
   };
 }
 
