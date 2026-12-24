@@ -123,9 +123,9 @@ src/
   app/
     page.tsx                 the site
     icon.svg, favicon.ico    the logo in the tab, with apple-icon.png for phones
-    opengraph-image.png      the picture when someone shares a link
+    opengraph-image.png      the picture when someone shares a link to any page
     robots.ts, sitemap.ts    what search engines may read, and where it is
-    playground/              the playground, with its own picture for sharing
+    playground/              the playground
     docs/, faq/, compare/    the pages for people who use the package, or might
     changelog/, colophon/    what's new, and who made it
     not-found.tsx            the 404 page

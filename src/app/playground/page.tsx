@@ -10,7 +10,6 @@ export const metadata = pageMetadata({
   description:
     "CDs, bricks, marbles and more, each with its own sound effects. Play with them, then change how they sound.",
   path: "/playground",
-  ownPicture: true,
 });
 
 // The column is in the middle of the page, and only moves over where the panel

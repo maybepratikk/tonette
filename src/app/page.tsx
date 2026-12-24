@@ -5,6 +5,7 @@ import { Downloads } from "@/components/downloads";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
+import { MeltedName } from "@/components/melted-name";
 import { PageSounds } from "@/components/page-sounds";
 import { textLinkClass } from "@/components/outside-link";
 import { Panel } from "@/components/panel";
@@ -19,7 +20,6 @@ import { groups } from "@/lib/controls";
 import { downloads, stars } from "@/lib/counts";
 import { exampleGroups } from "@/lib/examples";
 import { mixControls } from "@/lib/set";
-import { site } from "@/lib/site";
 
 /** What the contents menu lists. */
 const sections: Section[] = [
@@ -50,7 +50,7 @@ export default async function Home() {
           <header id="introduction" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
               <div className="flex h-6.5 items-baseline justify-between gap-4">
-                <h1 className="text-title">{site.name}</h1>
+                <MeltedName />
                 <div className="flex items-center gap-3.5">
                   {downloaded && <Downloads {...downloaded} />}
                   <Star stars={await stars()} />
