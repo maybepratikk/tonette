@@ -145,10 +145,6 @@ export default function Compare() {
             It runs in a browser. For anything else, save a sound as a WAV file
             on the homepage.
           </Entry>
-          <Entry label="The panel without React">
-            Without it you get the sounds, and what plays them, but tune them in
-            code.
-          </Entry>
           <Entry label="A long history">
             The first version is from December 2026. Until 1.0, a new middle
             number can change how something works or sounds.

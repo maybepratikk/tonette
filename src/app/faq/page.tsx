@@ -33,7 +33,7 @@ const topics: {
       {
         ask: "What is Tonette?",
         answer:
-          "44 interface sounds for your React app, and a panel to tune them in. You add one line, and buttons, switches, tabs, menus and dialogs sound by themselves.",
+          "44 interface sounds for your web app, and a panel to tune them in. You add one line, and buttons, switches, tabs, menus and dialogs sound by themselves.",
       },
       {
         ask: "Is it free?",
@@ -45,8 +45,8 @@ const topics: {
         answer: (
           <>
             If it’s made with React 18 or newer, yes. It’s tested with Next.js
-            and Vite. <To href="/docs#without-react">Without React</To> you get
-            the same sounds, but not the panel.
+            and Vite. Vue, Svelte and plain pages work too, with{" "}
+            <To href="/docs#without-react">a line of their own</To>.
           </>
         ),
       },
@@ -115,8 +115,10 @@ const topics: {
         ask: "How do I keep what I changed?",
         answer: (
           <>
-            Press <New>Copy prompt</New> and paste it to your coding agent.
-            Until it’s in your code, it’s only in your own browser.
+            Press <New>Save</New>, and it’s in your code. That takes the{" "}
+            <To href="/docs#by-hand">two lines in your config</To>. Without
+            them, press <New>Copy prompt</New> and paste it to your coding
+            agent.
           </>
         ),
       },

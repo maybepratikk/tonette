@@ -16,7 +16,7 @@ From nothing to an app with its own sounds. Installing takes a minute. The rest 
 
 ## What you need
 
-- An app with **React 18 or newer**, such as one made with Next.js or Vite. For anything else, there's [a version without React](using-the-sounds.md#without-react).
+- An app with **React 18 or newer**, such as one made with Next.js or Vite. For Vue, Svelte or a plain page, there's [a line without React](using-the-sounds.md#without-react).
 - **Headphones or speakers.** The sounds are quiet on purpose.
 
 You don't need an account, a key or this repository.
@@ -44,7 +44,7 @@ yarn add tonette
 bun add tonette
 ```
 
-pnpm waits a day before it takes a new version. To have the newest one sooner, name it: `pnpm add tonette@0.1.4`.
+pnpm waits a day before it takes a new version. To have the newest one sooner, name it: `pnpm add tonette@0.1.5`.
 
 Then add `<Sounds />` once, in the file that wraps every page:
 
@@ -76,7 +76,7 @@ export default function RootLayout({
 }
 ```
 
-With Next.js or Vite, add [the helper](toolbar.md#update-it) to your config as well. It's one line, and **Update** in the panel then installs a newer version by itself.
+With Next.js or Vite, add [the helper](toolbar.md#update-it) to your config as well. It's one line. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version.
 
 And with Vite, like this:
 
@@ -119,7 +119,9 @@ Everything can be undone, so try things. [The toolbar](toolbar.md) has all of it
 
 ## 4. Put it in your code
 
-What you change stays in your browser until it's in your code. Press **Copy prompt** and paste the result to your coding agent. It's a short list:
+What you change stays in your browser until it's in your code. With [the helper](toolbar.md#update-it) in your config, press **Save** and you're done. [It says](toolbar.md#keep-your-changes) if there's something it can't be certain about.
+
+Without it, press **Copy prompt** and paste the result to your coding agent. It's a short list:
 
 ```text
 Save these Tonette sound changes in my app:
@@ -167,7 +169,7 @@ There's nothing to switch off. Your production build keeps the sounds and leaves
 
 Before you ship:
 
-- [ ] What you like is in your code, and **Copy prompt** is greyed out.
+- [ ] What you like is in your code, and **Save** or **Copy prompt** is greyed out.
 - [ ] There's a way to mute it.
 - [ ] You've used the app for a few minutes with the sound on. What you hear most should be what you notice least.
 

@@ -7,7 +7,7 @@
   </a>
 </h1>
 
-<p align="center"><b>Interface sounds for your React app, from one line of code. Tune them while you use it.</b></p>
+<p align="center"><b>Interface sounds for your web app, from one line of code. Tune them while you use it.</b></p>
 
 <p align="center">
   <a href="https://tonette.maybepratik.com"><b>Hear all 44 sounds</b></a> ·
@@ -35,7 +35,7 @@ Buttons tap, switches click lower as they turn off, menus slide open. Tonette gi
 
 ## Quick start
 
-You need a React app, version 18 or newer. [Without React](docs/using-the-sounds.md#without-react) works too.
+This is for React 18 or newer. Vue, Svelte and plain pages take [one line of their own](docs/using-the-sounds.md#without-react).
 
 ```bash
 npm install tonette
@@ -49,7 +49,7 @@ import { Sounds } from "tonette";
 
 Add `<Sounds />` once, to the file that wraps every page. Start your app and press something. It has a sound.
 
-With Next.js or Vite, add its helper to your config too. **Update** in the panel then installs a newer version in one press:
+With Next.js or Vite, add its helper to your config too. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version, in one press each:
 
 ```ts
 // next.config.ts
@@ -71,14 +71,14 @@ Give your coding agent this line, in your project, if you'd rather it do the ins
 Install tonette, set it up in my app and give each moment its own sound, as its README says: npm install tonette
 ```
 
-On localhost, open the button at the bottom right to change a sound: pick a preset, or move a slider while you listen. Press **Copy prompt** in the panel and paste the result to your agent. Your sounds are now in your code.
+On localhost, open the button at the bottom right to change a sound: pick a preset, or move a slider while you listen. Then press **Save**, and your sounds are in your code. Without the helper, press **Copy prompt** and paste the result to your agent.
 
 | To                                   | Write                                                                             |
 | ------------------------------------ | --------------------------------------------------------------------------------- |
 | Play what can't be seen from outside | `play("success")`                                                                 |
 | Give one element another sound       | `<button data-sound="delete">`                                                    |
 | Keep an element silent               | `<button data-sound="none">`                                                      |
-| Use it without React                 | `import { listen, play } from "tonette/vanilla"`                                  |
+| Use it without React                 | `import { start } from "tonette/vanilla"`, then `start()`                         |
 | Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
 [Getting started](docs/getting-started.md) has the exact file for Next.js and Vite, and each step in more detail.
@@ -92,6 +92,12 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 - **It's early.** See [what has been tested](#project-status).
 
 ## What's new
+
+**0.1.5 · 24 December 2026**
+
+- **Save, with no agent.** Press **Save** in the panel and what you changed is in your code. It takes the [helper](docs/toolbar.md#update-it) from 0.1.4, changes nothing else in your files, and [says so](docs/toolbar.md#keep-your-changes) when it isn't certain about something.
+- **The panel in Vue, Svelte and plain pages.** [One line](docs/using-the-sounds.md#without-react) where your app starts, and no React of your own.
+- **You hear about a new version right away.** The panel used to look once a day. Now it looks whenever you open your app or come back to it.
 
 **0.1.4 · 24 December 2026**
 
@@ -166,7 +172,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 <td width="50%" valign="top">
 <img src="docs/images/features/into-your-code.svg" alt="A short list of changes, All sounds Glass pitch plus 2, Tap decay 90, Every Tile play Select, with a button that says Copy prompt">
 <h3>Straight into your code</h3>
-<p><b>Copy prompt</b> lists what you changed in a few plain lines, with exact values. Your agent puts them in your code, or you do. There's no account and nothing to sync.</p>
+<p><b>Save</b> puts what you changed in your own files. <b>Copy prompt</b> lists it in a few plain lines instead, for your agent. There's no account and nothing to sync.</p>
 </td>
 </tr>
 <tr>
@@ -212,12 +218,12 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 | Play what can't be seen from outside | `play("success")`                                   |
 | Give one element another sound       | `<button data-sound="delete">`                      |
 | Keep an element silent               | `<button data-sound="none">`                        |
-| Use it without React                 | `import { listen, play } from "tonette/vanilla"`    |
+| Use it without React                 | `start()` from `tonette/vanilla`                    |
 | Change the whole set                 | `<Sounds changes={{ all: { preset: "Glass" } }} />` |
 | Sound for links or typing too        | `<Sounds links typing />`                           |
 | Let people mute it                   | `const [muted, setMuted] = useMuted()`              |
 
-On localhost, the panel changes the sounds while you listen. **Copy prompt** lists what you changed, for a coding agent or for you. On the [website](https://tonette.maybepratik.com), **WAV** saves a sound as a file, with what you changed there.
+On localhost, the panel changes the sounds while you listen. **Save** puts what you changed in your code, and **Copy prompt** lists it for a coding agent. On the [website](https://tonette.maybepratik.com), **WAV** saves a sound as a file, with what you changed there.
 
 [The toolbar](docs/toolbar.md) covers the panel, and [Using the sounds](docs/using-the-sounds.md) the code.
 
@@ -233,7 +239,7 @@ On localhost, the panel changes the sounds while you listen. **Copy prompt** lis
 
 ## Privacy
 
-A live app sends nothing anywhere. On localhost, the panel asks npm once a day whether there's a newer version, and that's all. The website counts visits and what's pressed with Google Analytics, and never sends what you type or paste. [Privacy](docs/privacy.md) lists what's stored, where, and how to clear it.
+A live app sends nothing anywhere. On localhost, the panel asks npm whether there's a newer version, and that's all. The website counts visits and what's pressed with Google Analytics, and never sends what you type or paste. [Privacy](docs/privacy.md) lists what's stored, where, and how to clear it.
 
 ## Get help
 
@@ -286,6 +292,8 @@ Tonette is new. Here's what has been tested so far:
 | Next.js 16, App Router and Pages Router, React 19.3 | ✅ Tested |
 | Vite 8, React 19.3                                  | ✅ Tested |
 | React 18                                            | ✅ Tested |
+| Vue 3.5 and Svelte 5, with Vite 8                   | ✅ Tested |
+| Plain pages, and Vite without a framework           | ✅ Tested |
 | Production builds, with the panel left out          | ✅ Tested |
 | Chrome, Safari and Firefox                          | ✅ Tested |
 | Real phones                                         | ✅ Tested |

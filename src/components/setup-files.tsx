@@ -15,7 +15,7 @@ const LINES = [
   { code: "  <Sounds />", isNew: true },
   { code: "</body>" },
 ];
-/** The same for its helper, which installs an update when you ask for it. */
+/** The same for its helper, which saves changes and installs updates. */
 const HELPER = [
   { code: `import { withTonette } from "${packageName}/next";`, isNew: true },
   { code: "" },
@@ -80,7 +80,7 @@ export function SetupFiles({
       />
       <InFile
         name="next.config.ts"
-        or="for updates"
+        or="for Save and updates"
         lines={HELPER}
         onCopied={() => onCopied("helper")}
       />

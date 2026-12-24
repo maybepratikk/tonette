@@ -100,19 +100,31 @@ Anything you leave out uses its default. [Designing a sound](designing-a-sound.m
 
 ## Without React
 
-`tonette/vanilla` has everything but the panel, `<Sounds />` and `useMuted`, and it doesn't need React:
+`tonette/vanilla` needs no React. In a Vue or Svelte app, or any other that Vite builds, add this to the file that starts it, like `src/main.ts`:
 
 ```ts
-import { listen, setSounds } from "tonette/vanilla";
-import { sounds } from "./sounds";
+import { start } from "tonette/vanilla";
 
-setSounds(sounds);
-listen();
+start();
 ```
 
-Run it once in the browser, as the page loads. `listen` is what makes buttons, switches and menus sound by themselves. It takes `links` and `typing`, like `<Sounds />` does, and gives you a function that stops it. Leave it out if you only want `play`.
+That does what `<Sounds />` does: buttons, switches and menus sound by themselves, and [the panel](toolbar.md) is there on localhost. It takes `changes`, `sounds`, `links` and `typing`, and gives you a function that stops it. Add [the helper](toolbar.md#update-it) to your Vite config for **Save** and **Update**.
 
-It also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
+A page that nothing builds can take it from a CDN:
+
+```html
+<script type="module">
+  import { start } from "https://unpkg.com/tonette@0.1.5/plain.js";
+
+  start();
+</script>
+```
+
+Your panel is there on localhost, and nobody else gets it. There's no dev server to save with, so it has **Copy prompt**.
+
+`tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`. For the sounds without the panel, `setSounds` takes your settings and `listen` has controls sound by themselves. Leave `listen` out if you only want `play`.
+
+The panel without React needs version 0.1.5 or later. It's tested with Vue 3.5 and Svelte 5 on Vite, and on plain pages. Nuxt, SvelteKit and Astro haven't been tried yet.
 
 In a React server component, read `sounds` or call `motionCss` from here as well. What comes from `tonette` itself only works in the browser.
 
