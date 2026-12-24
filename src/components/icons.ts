@@ -18,6 +18,7 @@ export {
   IconCupHot,
   IconDotGrid2x3,
   IconExclamationTriangle,
+  IconGithub,
   IconHeart,
   IconLock,
   IconMinusMedium,
