@@ -328,7 +328,7 @@ They take settings, like `sounds.tap`. `animate` and `motionCss` respect reduced
 
 ## Without React
 
-`tonette/vanilla` needs no React. In an app that Vite or another bundler builds, call `start` once, in the file that starts it:
+`tonette/vanilla` needs no React. In a Vue or Svelte app, or any other that Vite builds, call `start` once, in the file that starts it:
 
 ```ts
 // src/main.ts
@@ -337,7 +337,7 @@ import { start } from "tonette/vanilla";
 start();
 ```
 
-That's `<Sounds />` for everything else: buttons, switches and the like sound by themselves, and the panel is there in development. It takes `changes`, `sounds`, `links` and `typing`, and gives you a function that stops it. With `tonette()` in the [Vite config](#use-it), Save and Update work too. **Save** puts what's for all of a sound in `start({ changes })`. What's for a single element stays in the prompt.
+That's `<Sounds />` for everything else: buttons, switches and the like sound by themselves, and the panel is there in development. It takes `changes`, `sounds`, `links` and `typing`, and gives you a function that stops it. With `tonette()` in the [Vite config](#use-it), Save and Update work too. **Save** puts what's for all of a sound in `start({ changes })`. What's for a single element stays in the prompt, with the file it's in for Vue and Svelte.
 
 On a page that nothing builds, take it from `tonette/plain`, or straight from a CDN. The panel is only there on localhost:
 

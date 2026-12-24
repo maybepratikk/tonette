@@ -14,10 +14,10 @@ import {
 import type { Heard } from "./heard";
 import { NONE } from "./sounds";
 
-// Finds the part of an app someone points at, and everything like it. React
-// says during development which component made an element. How differs by
-// version, and any of it can be missing, so it falls back on attributes, and
-// last on how things are built.
+// Finds the part of an app someone points at, and everything like it. React,
+// Vue and Svelte say during development which component made an element. How
+// differs by version, and any of it can be missing, so it falls back on
+// attributes, and last on how things are built.
 
 /** What isn't there to be picked: the panel itself, wherever it is. */
 const OURS = `${SILENT}, [data-unpickable]`;
@@ -157,6 +157,8 @@ export interface Origin {
   owner?: string;
   /** Where it's used. */
   site?: string;
+  /** Only the file it's used in, where nothing says the line. */
+  file?: string;
 }
 
 /** The components with nothing but this element in them, from the inside. */
@@ -183,10 +185,82 @@ function wholes(fiber: Node) {
   return { found, owner };
 }
 
+interface VueInstance {
+  type: { name?: string; __name?: string; __file?: string };
+  parent: VueInstance | null;
+  subTree?: { el?: unknown };
+}
+interface SvelteMeta {
+  loc?: { file: string; line: number; column: number };
+  parent?: {
+    type: string;
+    file: string;
+    line: number;
+    column: number;
+    componentTag?: string;
+  } | null;
+}
+type Made = Element & {
+  __vueParentComponent?: VueInstance;
+  __vnode?: { props?: Record<string, unknown> | null };
+  __svelte_meta?: SvelteMeta;
+};
+
+const isComponentName = (name: string | undefined) =>
+  !!name && /^[A-Z][\w$]*$/.test(name);
+/** App, for src/App.vue. */
+const nameOfFile = (file: string | undefined) =>
+  file?.match(/([^/\\]+)\.\w+$/)?.[1];
+
+/** What Vue says, which has the file and not the line. */
+function vueOrigin(element: Element, instance: VueInstance): Origin {
+  const inside = instance.type.__file;
+  const name = instance.type.name ?? instance.type.__name ?? nameOfFile(inside);
+  const { parent } = instance;
+  if (
+    !parent ||
+    instance.subTree?.el !== element ||
+    !isComponentName(name) ||
+    isLibrary(inside)
+  )
+    return { owner: name, file: inside };
+  const file = parent.type.__file;
+  return { component: name, inside, owner: nameOfFile(file), file };
+}
+
+/** What Svelte says. */
+function svelteOrigin(element: Element, { loc, parent }: SvelteMeta): Origin {
+  if (!loc) return {};
+  const site = `${loc.file}:${loc.line}:${loc.column + 1}`;
+  // Whether it's all there is in the component.
+  const isAlone = [
+    element.previousElementSibling,
+    element.nextElementSibling,
+  ].every((other) => (other as Made)?.__svelte_meta?.parent !== parent);
+  if (
+    parent?.type !== "component" ||
+    !isAlone ||
+    !isComponentName(parent.componentTag) ||
+    isLibrary(site)
+  )
+    return { site, owner: nameOfFile(loc.file) };
+  return {
+    component: parent.componentTag,
+    inside: site,
+    owner: nameOfFile(parent.file),
+    site: `${parent.file}:${parent.line}:${parent.column + 1}`,
+  };
+}
+
 /** Which component an element is, and where it's written. */
 export function originOf(element: Element): Origin {
   const fiber = fiberOf(element);
-  if (!fiber) return {};
+  if (!fiber) {
+    const { __vueParentComponent: vue, __svelte_meta: svelte } =
+      element as Made;
+    if (vue) return vueOrigin(element, vue);
+    return svelte ? svelteOrigin(element, svelte) : {};
+  }
   const origin: Origin = {};
   const { found, owner: rest } = wholes(fiber);
   let site = siteOf(fiber);
@@ -213,15 +287,16 @@ export function originOf(element: Element): Origin {
 function isComponent(element: Element, component: string) {
   const fiber = fiberOf(element);
   return (
-    !!fiber &&
-    wholes(fiber).found.some((node) => nameOf(node) === component) &&
+    (!fiber ||
+      wholes(fiber).found.some((node) => nameOf(node) === component)) &&
     originOf(element).component === component
   );
 }
 
-/** What React gave an element, with the functions on it. */
+/** What React or Vue gave an element, with the functions on it. */
 export const propsOf = (element: Element) =>
-  read<Record<string, unknown>>(element, "__reactProps$");
+  read<Record<string, unknown>>(element, "__reactProps$") ??
+  (element as Made).__vnode?.props;
 
 /** Whether the app does something when it's pressed. */
 export function isPressed(element: Element) {

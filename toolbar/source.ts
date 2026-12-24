@@ -156,7 +156,8 @@ async function askNext(file: string, line: number, column: number) {
 
 async function find(site: string): Promise<string | undefined> {
   const [, file, line, column] = site.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
-  if (!file) return undefined;
+  // Vue only says the file.
+  if (!file) return /\.vue$/.test(site) ? inProject(site) : undefined;
   // What ran on the server is only known there.
   if (file.startsWith("about://React/")) {
     const place = [Number(line), Number(column)] as const;

@@ -238,7 +238,7 @@ export function useSelection({
     // The files it's in take a moment to look up.
     void Promise.all([
       sourceOf(found.origin.inside),
-      sourceOf(found.origin.site),
+      sourceOf(found.origin.site ?? found.origin.file),
     ]).then(([inside, used]) => {
       for (const { id, key, part } of found.plays.flatMap(
         ({ scopes }) => scopes,
