@@ -4,26 +4,6 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
-## 0.1.5
-
-### Added
-
-- **Save** puts what you changed in your code, with one press and no agent. It takes the helper from 0.1.4 in your Next.js or Vite config, changes nothing else in your files, and leaves out what it isn't certain about. Copy prompt is still there for that.
-- The panel without React. `start()` from `tonette/vanilla` is one line in a Vue or Svelte app, or any other that Vite builds, and `tonette/plain` is the same for a page that nothing builds.
-
-### Improved
-
-- You hear about a new version right away. The panel looks for one whenever you open your app, come back to it or open the panel, instead of once a day.
-- With a mouse or the keyboard, the first sound after a page loads comes as fast as the ones after it. On a touch screen it still takes a moment, as browsers wait for the finger to lift.
-- Many sounds at the same moment no longer add up until they're distorted. Up to three sound as they always have.
-- **Select** is easier to aim: just beside a link in a list is the link. Links made with Next.js's `<Link>` are called Link, and Save can give them a sound, also inside a component of your own.
-- Escape closes the panel when you're in it.
-- The helper only does something for a page that has your app's key, and only your app's page is given it.
-
-### Fixed
-
-- **Update** no longer says that it failed when pnpm installed the new version and only left out another package's build script.
-
 ## 0.1.4 - 2026-12-24
 
 From here on, updating takes one press, and what you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of the bugs below.
