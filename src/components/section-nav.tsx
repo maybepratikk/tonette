@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Collapse } from "@/components/collapse";
 import { Links, Pages } from "@/components/links";
-import { exampleGroups } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -11,27 +10,18 @@ interface Item {
   title: string;
 }
 
-const sections: (Item & { items: readonly Item[] })[] = [
-  { id: "introduction", title: "Introduction", items: [] },
-  ...exampleGroups.map(({ id, title, examples }) => ({
-    id,
-    title,
-    items: examples,
-  })),
-  { id: "motion", title: "Sound and motion", items: [] },
-  { id: "check", title: "Sound checker", items: [] },
-  { id: "how", title: "How it works", items: [] },
-  { id: "install", title: "Install", items: [] },
-  { id: "reference", title: "Reference", items: [] },
-];
+/** A section of the page, and the parts of it that show while you're there. */
+export interface Section extends Item {
+  items?: readonly Item[];
+  /** Always lit, with a line drawn under it by hand. Only for Install. */
+  lit?: boolean;
+}
 
-// Where you can be: an example, or a section without any.
-const places = sections.flatMap(({ id, items }) =>
-  items.length ? items.map((item) => item.id) : id,
-);
-
-// The one that's always lit, with a line drawn under it by hand.
-const LIT = "install";
+/** Where you can be: a part of a section, or a section without any. */
+const placesIn = (sections: readonly Section[]) =>
+  sections.flatMap(({ id, items }) =>
+    items?.length ? items.map((item) => item.id) : id,
+  );
 
 // A link's height inside a section, in pixels: the marker moves by it.
 const ROW = 24;
@@ -54,37 +44,65 @@ function Underlined({ children }: { children: string }) {
   );
 }
 
+/** Where the menu starts: 96px down, or higher where it needs the room. */
+const TOPS = {
+  roomy: "[--top:clamp(16px,calc(100dvh-540px),96px)]",
+  crowded:
+    "[--top:clamp(16px,calc(100dvh-606px),96px)] tall:[--top:clamp(16px,calc(100dvh-764px),96px)] taller:[--top:clamp(16px,calc(100dvh-844px),96px)]",
+};
+
 /**
- * The contents, left of the column on wide screens. Every section is always
- * there, and the one you're in opens to its examples, so it never outgrows
- * the window. The other pages come under them where there's room, and where
- * there's more, the links too.
+ * The contents, left of the column on wide screens, then the other pages and
+ * the links. Every section is always there, and the one you're in opens to its
+ * parts, so it never outgrows the window.
  */
 export function SectionNav({
+  sections,
+  menu,
+  path,
   version,
   stars,
 }: {
+  sections: readonly Section[];
+  /**
+   * Whether there's always room for all of it. The home page's contents are so
+   * long that the other pages, and then the links, need a higher window.
+   */
+  menu: "roomy" | "crowded";
+  /** The page it's on. */
+  path?: string;
   version: string;
   stars?: string;
 }) {
-  const [current, setCurrent] = useState(places[0]);
+  const crowded = menu === "crowded";
+  // As high as the contents' own rows: there's no room for more on an iPad.
+  const row = crowded && "[&_a]:h-6.5";
+  const [current, setCurrent] = useState(() => placesIn(sections)[0]);
   // On the way to a pressed link, the sections passed don't open and close.
   const travelling = useRef(false);
 
   useEffect(() => {
+    const places = placesIn(sections);
+    if (!places.length) return;
     // You're at the last one whose top has passed a line a quarter of the way
-    // down the screen.
+    // down the screen. It's no lower than that on a tall one, as a pressed
+    // section stops 96px down, and a short one has the next right under it.
+    // The last few may never get that far, as the page ends first: they take
+    // turns on the way there, 64px apart.
     const update = () => {
       if (travelling.current) return;
-      const line = window.innerHeight / 4;
-      const passed = places.filter((id) => {
-        const top = document.getElementById(id)?.getBoundingClientRect().top;
-        return top !== undefined && top <= line;
+      const { innerHeight, scrollY } = window;
+      const line = Math.min(innerHeight / 4, 160);
+      let latest = document.documentElement.scrollHeight - innerHeight - 2;
+      const here = places.findLast((id) => {
+        const place = document.getElementById(id);
+        if (!place) return false;
+        const { top } = place.getBoundingClientRect();
+        const from = Math.min(scrollY + top - line, latest);
+        latest = from - 64;
+        return scrollY >= from;
       });
-      const end =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2;
-      setCurrent((end ? places : passed).at(-1) ?? places[0]);
+      setCurrent((scrollY > 0 && here) || places[0]);
     };
     // Scrolling by hand takes over from a pressed link.
     const release = () => {
@@ -108,7 +126,7 @@ export function SectionNav({
       window.removeEventListener("touchmove", release);
       window.removeEventListener("keydown", release);
     };
-  }, []);
+  }, [sections]);
 
   const go = (e: React.MouseEvent, place: string, target: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -124,77 +142,89 @@ export function SectionNav({
   return (
     <div
       data-menu
-      className="fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col text-[13px]/[1.5] [--top:clamp(16px,calc(100dvh-606px),96px)] nav:flex tall:[--top:clamp(16px,calc(100dvh-686px),96px)] taller:[--top:clamp(16px,calc(100dvh-766px),96px)]"
+      className={cn(
+        "fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col gap-7 text-[13px]/[1.5] nav:flex",
+        TOPS[menu],
+      )}
     >
-      <nav
-        aria-label="Contents"
-        className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
-      >
-        <ul>
-          {sections.map(({ id, title, items }) => {
-            const at = items.findIndex((item) => item.id === current);
-            const here = at >= 0 || id === current;
-            return (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  aria-current={id === current ? "location" : undefined}
-                  onClick={(e) => go(e, items[0]?.id ?? id, id)}
-                  className={cn(
-                    "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
-                    here || id === LIT
-                      ? "text-foreground"
-                      : "text-muted-foreground",
+      {sections.length > 0 && (
+        <nav
+          aria-label="Contents"
+          className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
+        >
+          <ul>
+            {sections.map(({ id, title, items = [], lit }) => {
+              const at = items.findIndex((item) => item.id === current);
+              const here = at >= 0 || id === current;
+              return (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    aria-current={id === current ? "location" : undefined}
+                    onClick={(e) => go(e, items[0]?.id ?? id, id)}
+                    className={cn(
+                      "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
+                      here || lit ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {lit ? <Underlined>{title}</Underlined> : title}
+                  </a>
+                  {items.length > 0 && (
+                    <Collapse open={at >= 0}>
+                      <ul className="relative mt-0.5 mb-2 border-l">
+                        <span
+                          aria-hidden
+                          className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
+                          style={{
+                            height: ROW,
+                            translate: `0 ${Math.max(at, 0) * ROW}px`,
+                          }}
+                        />
+                        {items.map((item) => (
+                          <li key={item.id}>
+                            <a
+                              href={`#${item.id}`}
+                              aria-current={
+                                item.id === current ? "location" : undefined
+                              }
+                              onClick={(e) => go(e, item.id, item.id)}
+                              style={{ height: ROW }}
+                              className={cn(
+                                "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
+                                item.id === current
+                                  ? "text-foreground"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {item.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </Collapse>
                   )}
-                >
-                  {id === LIT ? <Underlined>{title}</Underlined> : title}
-                </a>
-                {items.length > 0 && (
-                  <Collapse open={at >= 0}>
-                    <ul className="relative mt-0.5 mb-2 border-l">
-                      <span
-                        aria-hidden
-                        className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
-                        style={{
-                          height: ROW,
-                          translate: `0 ${Math.max(at, 0) * ROW}px`,
-                        }}
-                      />
-                      {items.map((item) => (
-                        <li key={item.id}>
-                          <a
-                            href={`#${item.id}`}
-                            aria-current={
-                              item.id === current ? "location" : undefined
-                            }
-                            onClick={(e) => go(e, item.id, item.id)}
-                            style={{ height: ROW }}
-                            className={cn(
-                              "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
-                              item.id === current
-                                ? "text-foreground"
-                                : "text-muted-foreground",
-                            )}
-                          >
-                            {item.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </Collapse>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
       <Pages
         version={version}
-        className="hidden shrink-0 flex-col px-2 pt-7 tall:flex"
+        path={path}
+        className={cn(
+          "shrink-0 flex-col px-2",
+          crowded && "hidden tall:flex",
+          row,
+        )}
       />
       <Links
         stars={stars}
-        className="hidden shrink-0 flex-col px-2 pt-7 taller:flex"
+        className={cn(
+          "shrink-0 flex-col px-2",
+          crowded && "hidden taller:flex",
+          row,
+        )}
       />
     </div>
   );

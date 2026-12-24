@@ -12,9 +12,15 @@ export const author = { name: "Pratik", href: "https://maybepratik.com" };
 /** Where the code is, on GitHub. */
 export const repo = "maybepratikk/tonette";
 
+/** Where the guides are: they're in the repository, a file each. */
+export const guides = `https://github.com/${repo}/blob/main`;
+
 /** This site's other pages, in a group of their own under the contents. */
 export const pages = [
+  { label: "Docs", href: "/docs" },
   { label: "Playground", href: "/playground" },
+  { label: "Compare", href: "/compare" },
+  { label: "FAQ", href: "/faq" },
   { label: "Changelog", href: "/changelog" },
   { label: "Colophon", href: "/colophon" },
 ];

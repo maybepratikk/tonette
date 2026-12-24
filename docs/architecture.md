@@ -25,8 +25,11 @@ Tonette is a site and an npm package. The sounds are edited and played in the br
 
 | Route          | What it does                                                             |
 | -------------- | ------------------------------------------------------------------------ |
-| `/`            | The whole site                                                           |
+| `/`            | The sounds, the panel and how to install it                              |
+| `/docs`        | What most people need to use the package, with links to these guides     |
 | `/playground`  | Ten things to play with, each with its own sounds and a panel for them   |
+| `/compare`     | Other ways to give an app its sounds, and when to pick one of those      |
+| `/faq`         | Short answers to what people ask                                         |
 | `/changelog`   | What's new in each version, from `CHANGELOG.md`                          |
 | `/colophon`    | Who and what made it                                                     |
 | `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
@@ -121,7 +124,8 @@ src/
     opengraph-image.png      the picture when someone shares a link
     robots.ts, sitemap.ts    what search engines may read, and where it is
     playground/              the playground, with its own picture for sharing
-    changelog/, colophon/    the two pages of text
+    docs/, faq/, compare/    the pages for people who use the package, or might
+    changelog/, colophon/    what's new, and who made it
     not-found.tsx            the 404 page
     llms.txt/route.ts        what this is, for language models
     design/route.ts          reads the design of a site

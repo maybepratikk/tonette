@@ -8,25 +8,33 @@ import { MatchSite } from "@/components/match-site";
 import { PageSounds } from "@/components/page-sounds";
 import { textLinkClass } from "@/components/outside-link";
 import { Panel } from "@/components/panel";
-import { SectionNav } from "@/components/section-nav";
+import { SectionNav, type Section } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
 import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
+import { Entry } from "@/components/text";
 import { latest } from "@/lib/changelog";
 import { groups } from "@/lib/controls";
 import { downloads, stars } from "@/lib/counts";
+import { exampleGroups } from "@/lib/examples";
 import { mixControls } from "@/lib/set";
 import { site } from "@/lib/site";
 
-function Entry({ label, about }: { label: string; about: string }) {
-  return (
-    <div className="grid grid-cols-[116px_1fr] gap-x-4">
-      <dt className="text-foreground">{label}</dt>
-      <dd className="text-pretty">{about}</dd>
-    </div>
-  );
-}
+/** What the contents menu lists. */
+const sections: Section[] = [
+  { id: "introduction", title: "Introduction" },
+  ...exampleGroups.map(({ id, title, examples }) => ({
+    id,
+    title,
+    items: examples.map(({ id, title }) => ({ id, title })),
+  })),
+  { id: "motion", title: "Sound and motion" },
+  { id: "check", title: "Sound checker" },
+  { id: "how", title: "How it works" },
+  { id: "install", title: "Install", lit: true },
+  { id: "reference", title: "Reference" },
+];
 
 // One 480px column, set like a page of documentation, with the panel floating
 // on its right. From the nav breakpoint the column sits in the middle of the
@@ -36,7 +44,12 @@ export default async function Home() {
   const downloaded = await downloads();
   return (
     <>
-      <SectionNav version={latest()} stars={await stars()} />
+      <SectionNav
+        sections={sections}
+        menu="crowded"
+        version={latest()}
+        stars={await stars()}
+      />
       <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-[max(1rem,env(safe-area-inset-right))] pb-40 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[calc(368px+max(1rem,env(safe-area-inset-right)))]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
           <header id="introduction" className="flex flex-col gap-5">
@@ -100,7 +113,9 @@ export default async function Home() {
               </p>
               <dl className="flex flex-col gap-2 text-body">
                 {mixControls.map(({ key, label, about }) => (
-                  <Entry key={key} label={label} about={about} />
+                  <Entry key={key} label={label}>
+                    {about}
+                  </Entry>
                 ))}
               </dl>
             </div>
@@ -130,14 +145,16 @@ export default async function Home() {
                 </h3>
                 <dl className="flex flex-col gap-2 text-body">
                   {controls.map(({ key, label, about }) => (
-                    <Entry key={key} label={label} about={about} />
+                    <Entry key={key} label={label}>
+                      {about}
+                    </Entry>
                   ))}
                 </dl>
               </div>
             ))}
           </section>
 
-          <SiteFooter underContents />
+          <SiteFooter menu="crowded" />
         </div>
       </main>
       <Panel />

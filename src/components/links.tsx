@@ -9,16 +9,27 @@ export const linkClass =
 /** The other pages of this site, and the version that's out by the changelog. */
 export function Pages({
   version,
+  path,
   className,
 }: {
   version: string;
+  /** The page it's on, which is lit. */
+  path?: string;
   className?: string;
 }) {
   return (
     <ul className={cn("flex", className)}>
       {pages.map(({ label, href }) => (
         <li key={label}>
-          <Link href={href} className={cn(linkClass, "gap-1.5")}>
+          <Link
+            href={href}
+            aria-current={href === path ? "page" : undefined}
+            className={cn(
+              linkClass,
+              "gap-1.5",
+              href === path && "text-foreground",
+            )}
+          >
             {label}
             {href === "/changelog" && (
               <span className="rounded-full bg-card px-1.5 text-[11px]/[1.6] tabular-nums">
