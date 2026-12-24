@@ -25,7 +25,7 @@ import type { Heard } from "./heard";
 import { IconChevronDownMedium } from "./icons";
 import { ANY, FIELD, givenTo, OURS } from "./listen";
 import { promptForMissing } from "./prompt";
-import { ROW } from "./selection";
+import { gently, ROW } from "./selection";
 import { onPlay } from "./sounds";
 import { sourceOf } from "./source";
 
@@ -69,6 +69,21 @@ export interface Missing {
 }
 
 const NOTHING: Missing[] = [];
+
+/** Once it's open, as before that there's no knowing how tall it is. */
+const OPENED = 270;
+
+/** Scrolls the panel to all of something, or as far as its top stays there. */
+function showAll(element: HTMLElement) {
+  let pane = element.parentElement;
+  while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY))
+    pane = pane.parentElement;
+  if (!pane) return;
+  const { top, bottom } = pane.getBoundingClientRect();
+  const it = element.getBoundingClientRect();
+  const by = Math.min(it.bottom - bottom, it.top - top);
+  if (by > 0) pane.scrollBy({ top: by, behavior: gently() });
+}
 
 const KEY = "tonette-fine";
 let fine: string[] | undefined;
@@ -255,6 +270,7 @@ export function MissingSounds({
   const [kept, setKept] = useState(all);
   if (all.length && all !== kept) setKept(all);
   const isNone = !all.length;
+  const whole = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   // The files take a moment to look up, and copying can't wait for that.
@@ -276,13 +292,17 @@ export function MissingSounds({
   const more = kept.length - MOST;
   return (
     // Always there, so that nothing moves once it has looked.
-    <div>
+    <div ref={whole}>
       <button
         type="button"
         disabled={isNone}
         aria-expanded={open && !isNone}
         title="Parts of this page whose sound doesn’t say what they do, or that have none"
-        onClick={onToggle}
+        onClick={() => {
+          onToggle();
+          if (!open)
+            setTimeout(() => whole.current && showAll(whole.current), OPENED);
+        }}
         className={cn(ROW, "enabled:hover:bg-control-hover")}
       >
         Missing sounds

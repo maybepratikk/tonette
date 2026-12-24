@@ -24,7 +24,14 @@ import {
   type Hover as Hovering,
 } from "@/lib/changes";
 import { isReal, type Sound } from "@/lib/engine";
-import { changedOnly, hasOwn, isOutcome, nameInCode, plain } from "@/lib/parts";
+import {
+  changedOnly,
+  hasOwn,
+  isOutcome,
+  nameInCode,
+  plain,
+  type Part,
+} from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
@@ -71,6 +78,9 @@ import {
   setMuted,
 } from "./sounds";
 import { Update } from "./update";
+
+/** The most the page takes to have what was saved. */
+const ARRIVED = 6000;
 
 /** All of the panel's CSS. The build puts it here. */
 declare const PANEL_CSS: string;
@@ -265,7 +275,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   useEffect(() => watch(), []);
   useEffect(() => {
     for (const [key, part] of Object.entries(known))
-      if (part.where?.call) expect(part.where, nameInCode(key, part));
+      if (part.where?.call) expect(part.where, nameInCode(key, part)!);
     const tell = (name: string) => {
       const element = leadsTo(name);
       const key = element && callOf(element, name, known);
@@ -321,9 +331,16 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   // Whether the code has it all depends on the page too, so it looks again
   // when someone comes back to the panel.
   const [done, setDone] = useState(true);
+  // Until the page has what was saved, it still shows what was there before.
+  // Someone can go back to that by then, and it isn't in the code any more.
+  const awaited = useRef(new Map<string, { part: Part; until: number }>());
   const check = useCallback(() => {
+    for (const [key, { part, until }] of awaited.current) {
+      const isThere = inCode({ [key]: part }, starting(), studio).length > 0;
+      if (isThere || Date.now() > until) awaited.current.delete(key);
+    }
     for (const key of inCode(studio.parts ?? {}, starting(), studio))
-      adopt(key);
+      if (!awaited.current.has(key)) adopt(key);
     setDone(isDone({ was: starting(), now: studio }));
   }, [studio]);
   useEffect(() => {
@@ -352,6 +369,8 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     // One with a sound of its own also needs that to have arrived.
     for (const key of saved.marked) {
       const part = now.parts?.[key];
+      if (part)
+        awaited.current.set(key, { part, until: Date.now() + ARRIVED - 500 });
       if (part && !hasOwn(part) && read().parts?.[key] === part) adopt(key);
     }
     // The page won't load again for it.
@@ -366,7 +385,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const enough = setTimeout(() => {
       clearInterval(every);
       savingNow(false);
-    }, 6000);
+    }, ARRIVED);
     return () => {
       clearInterval(every);
       clearTimeout(enough);

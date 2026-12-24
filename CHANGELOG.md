@@ -21,7 +21,7 @@ What you change in the panel is in your code with one press, and the panel is no
 
 - You hear about a new version right away. The panel looks for one whenever you open your app, come back to it or open the panel, instead of once a day.
 - With a mouse or the keyboard, the first sound after a page loads comes as fast as the ones after it. On a touch screen it still takes a moment, as browsers wait for the finger to lift.
-- Many sounds at the same moment no longer add up until they're distorted. Up to three sound as they always have.
+- Many sounds at the same moment add up to far less, so they rarely distort. Up to three sound as they always have.
 - **Select** is easier to aim: just beside a link in a list is the link. Links made with Next.js's `<Link>` are called Link, and Save can give them a sound, also inside a component of your own.
 - Escape closes the panel when you're in it.
 - The helper only does something for a page that has your app's key, and only your app's page is given it.

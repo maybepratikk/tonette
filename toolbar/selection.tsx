@@ -14,6 +14,7 @@ import {
   hasOwn,
   isChanged,
   isOutcome,
+  nameInCode,
   partSound,
   plain,
   type Part,
@@ -71,7 +72,7 @@ import { sourceOf } from "./source";
 // and the site's own panel on its page.
 
 const LOOK = 500;
-const gently = () =>
+export const gently = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 const NO_PARTS: Parts = {};
 
@@ -95,6 +96,7 @@ export function usePlaying(known: Parts, given?: unknown) {
       const key = partOf(element, changed);
       if (!key || playsItself(element)) return givenTo(element);
       const part = known[key];
+      if (nameInCode(key, part) === null) return null;
       // Its code has it by now, for when it's known to have worked.
       const said = element.getAttribute("data-plays")?.split(/\s+/);
       if (isOutcome(part) && said?.includes(hasOwn(part) ? key : part.from!))

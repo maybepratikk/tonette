@@ -740,6 +740,7 @@ export function describe(
     classes: classesOf(element),
     inside: insideOf(element),
     was,
+    ...(givenTo(element) === null && { unsaid: was }),
     told: toldOf(element),
     text: textOf(element),
     selector: selectorOf(element),

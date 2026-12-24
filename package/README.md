@@ -254,6 +254,7 @@ const changes: Changes = {
 - **Hover sounds: on** is `<Sounds hover />`, or `start({ hover: true })`. **Off** takes it out.
 - **Hover sounds of everything that plays Tap: off** is `<Sounds hover={{ tap: false }} />`, and **on** is `true` there. That's instead of plain `hover`, as it's on for everything else. Others that are there stay. **Back to normal** takes that name out, and with none left it's `hover` again.
 - **Hover sound off** or **on** for something on the page is `data-hover-sound="off"` or `"on"` on it, in the same place as its `data-sound` would be. **Back to normal** takes it out. Its `data-sound` stays as it is.
+- **Sound back to normal** for something on the page takes its `data-sound` out.
 - For all sounds, `pitch` is in semitones and the rest in per cent. For one sound it's the setting itself, like `pitch` in Hz. Either way, the number is the one in the line.
 - A sound of its own starts from the other one as it is with everything else in the list.
 - Copy names and numbers exactly. All 44 [names](#where-each-sound-goes) are in small letters in code.

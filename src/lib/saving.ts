@@ -50,8 +50,8 @@ export function idOf(text: string) {
 export interface Mark extends Place {
   /** The part it's for. */
   key: string;
-  /** The value it gets. Left out, that stays as it is. */
-  name?: string;
+  /** The value it gets. Null takes it out. Left out, that stays as it is. */
+  name?: string | null;
   /** The same for its `data-hover-sound`. None takes it out. */
   hover?: "on" | "off" | "none";
   /** Whether it's for only one of them. */

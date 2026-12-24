@@ -523,7 +523,8 @@ function isWithin(around: Node[], component: string | undefined) {
 
 function putMark(project: Project, mark: Mark, plan: Plan) {
   const wanted: [name: string, value: string | undefined][] = [];
-  if (mark.name) wanted.push(["data-sound", mark.name]);
+  if (mark.name !== undefined)
+    wanted.push(["data-sound", mark.name ?? undefined]);
   if (mark.hover)
     wanted.push([
       "data-hover-sound",
@@ -701,7 +702,7 @@ export function asked(from: unknown): SaveRequest | undefined {
       isName(mark?.key) &&
       (mark.name === undefined
         ? mark.hover !== undefined
-        : isName(mark.name)) &&
+        : mark.name === null || isName(mark.name)) &&
       (mark.hover === undefined || /^(on|off|none)$/.test(mark.hover)) &&
       isPlace(mark.place) &&
       isMade(mark) &&

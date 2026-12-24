@@ -53,7 +53,7 @@ function isInCode(key: string, part: Part, parts: Parts) {
         return (
           !!said &&
           !said.includes(call) &&
-          (name === NONE || said.includes(name))
+          (!name || name === NONE || said.includes(name))
         );
       })
     );
@@ -65,7 +65,7 @@ function isInCode(key: string, part: Part, parts: Parts) {
     here.every(
       (element) =>
         givenTo(element) === name ||
-        (isOutcome(part) && !!declared(element)?.includes(name)),
+        (isOutcome(part) && !!name && !!declared(element)?.includes(name)),
     )
   );
 }
@@ -124,6 +124,8 @@ export function isDone({ was, now }: Pick<Saving, "was" | "now">) {
   const plays = ({ sounds, parts = {} }: Panel) =>
     Object.fromEntries(
       Object.entries(parts)
+        // One that nothing uses any more can stay in the code.
+        .filter(([key]) => key in (now.parts ?? {}))
         .filter(([, part]) => hasOwn(part) || !part.where)
         .map(([key, part]) => [
           key,
@@ -294,11 +296,13 @@ function lines({ given, was, now }: Saving) {
     if (!sound) continue;
     say(
       element(part),
-      part.from === null
-        ? "silent"
-        : hasOwn(part)
-          ? `a sound of its own called ${key}${key in sounds ? `, ${madeFrom(sounds[key]!)}` : ""}${isOutcome(part) ? `, to play ${WHEN}` : ""}`
-          : `play ${called(part.from)}${isOutcome(part) ? ` ${WHEN}` : ""}`,
+      nameInCode(key, part) === null
+        ? `sound ${NORMAL}`
+        : part.from === null
+          ? "silent"
+          : hasOwn(part)
+            ? `a sound of its own called ${key}${key in sounds ? `, ${madeFrom(sounds[key]!)}` : ""}${isOutcome(part) ? `, to play ${WHEN}` : ""}`
+            : `play ${called(part.from)}${isOutcome(part) ? ` ${WHEN}` : ""}`,
     );
   }
   for (const key of named)

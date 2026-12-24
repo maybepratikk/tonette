@@ -47,6 +47,10 @@ export interface Where {
   asks?: boolean;
   /** What it plays without this. Null is nothing. */
   was: SoundId | null;
+  /** Whether its code gives it a sound of its own by now. */
+  named?: boolean;
+  /** What it plays while its code says nothing about it. Left out, it did. */
+  unsaid?: SoundId | null;
   /** What a page that plays its own sounds says it plays. */
   told?: SoundId;
 
@@ -98,11 +102,27 @@ export const hasOwn = ({ edits, detached }: Part) =>
 
 /** Whether it plays anything else than it would, and not only on hover. */
 export const isChanged = (part: Part) =>
-  !part.where || hasOwn(part) || part.from !== part.where.was;
+  !part.where ||
+  !!part.where.named ||
+  hasOwn(part) ||
+  part.from !== part.where.was;
 
-/** What a part's data-sound has to be. */
+/** Whether it's as it was while its code said nothing about it. */
+export const isUnsaid = (part: Part) =>
+  !!part.where &&
+  !part.where.call &&
+  !hasOwn(part) &&
+  part.from === part.where.unsaid;
+
+/** What a part's data-sound has to be. Null is none at all. */
 export const nameInCode = (key: string, part: Part) =>
-  part.from === null ? "none" : hasOwn(part) || !part.where ? key : part.from;
+  isUnsaid(part)
+    ? null
+    : part.from === null
+      ? "none"
+      : hasOwn(part) || !part.where
+        ? key
+        : part.from;
 
 /** Only the parts that do. */
 export const changedOnly = (parts: Parts): Parts =>

@@ -908,6 +908,35 @@ test("a page that says which code it has, and not since when", () => {
   assert.equal(other.read("a.tsx"), added);
 });
 
+test("takes a data-sound out again", () => {
+  const tags = [
+    `<button>Go</button>`,
+    `<button id="b">Go</button>`,
+    `<button\n    id="b"\n    type="button"\n  >\n    Go\n  </button>`,
+  ];
+  for (const tag of tags) {
+    const app = project({
+      "a.tsx": `export const A = () => (\n  ${tag}\n);\n`,
+    });
+    const put = (name) => {
+      const mark = { key: "k", name, tag: "button", place: "a.tsx:2" };
+      const attributes = {
+        ...(tag.includes("id=") && { id: "b" }),
+        ...(tag.includes("type=") && { type: "button" }),
+      };
+      const all = { ...mark, only: true, text: "Go", attributes };
+      assert.ok(asked({ given: {}, next: {}, marks: [all] }));
+      return app.save({}, {}, [all]).marks.length;
+    };
+    // There's none yet.
+    assert.equal(put(null), 0);
+    assert.equal(put("like"), 1);
+    assert.match(app.read("a.tsx"), /data-sound="like"/);
+    assert.equal(put(null), 1);
+    app.untouched();
+  }
+});
+
 test("hover sounds: on and off in a tag", () => {
   const on = { given: false, next: true };
   const off = { given: true, next: false };

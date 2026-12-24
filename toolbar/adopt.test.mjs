@@ -6,7 +6,10 @@ import { build } from "esbuild";
 // from there.
 
 const { outputFiles } = await build({
-  entryPoints: ["src/lib/store.ts"],
+  stdin: {
+    contents: `export * from "@/lib/store"; export { nameInCode } from "@/lib/parts";`,
+    resolveDir: ".",
+  },
   bundle: true,
   write: false,
   format: "esm",
@@ -41,6 +44,24 @@ test("undo and redo go on after each save", () => {
   adopt("archive");
   undo();
   assert.deepEqual(now(), [true, "tap"]);
+});
+
+test("goes back to nothing where the code said nothing", () => {
+  const { adopt, nameInCode, pick, playInstead, read, undo } = store;
+  const where = { was: "tap", by: "source", classes: [], tag: "button" };
+  const part = { label: "Go", from: "tap", before: { from: "tap" } };
+  for (const [key, unsaid, back] of [
+    ["said", undefined, "tap"],
+    ["unsaid", "tap", null],
+  ]) {
+    pick(key, { ...part, where: { ...where, unsaid } });
+    playInstead("like");
+    assert.equal(nameInCode(key, read().parts[key]), "like");
+    adopt(key);
+    undo();
+    assert.equal(nameInCode(key, read().parts[key]), back);
+    adopt(key);
+  }
 });
 
 test("a new part doesn't take the name of one that undo knows", () => {

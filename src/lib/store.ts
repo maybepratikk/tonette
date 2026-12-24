@@ -24,6 +24,7 @@ import {
   hasOwn,
   howItDiffers,
   isChanged,
+  isUnsaid,
   partSound,
   plain,
   type Part,
@@ -764,6 +765,7 @@ export function adopt(key: string) {
   const now: Part["where"] = {
     ...where,
     was: part.from,
+    named: own || undefined,
     ...(where.attribute?.[0] === "data-sound" && {
       attribute: ["data-sound", said],
     }),
@@ -774,14 +776,18 @@ export function adopt(key: string) {
       part.hover === undefined || there.hover !== undefined
         ? there
         : { ...there, hover: !part.hover };
-    // By its name in the code, or by where it is if it has none there.
+    // By its name in the code, or by where it is if it has none there, also
+    // once it's taken out again.
     return {
       ...step,
       parts: {
         ...step.parts,
-        [key]: own
-          ? { ...before, where: undefined }
-          : { ...before, before: { from: part.from }, where: now },
+        [key]:
+          own && isUnsaid(before)
+            ? { ...before, where: now }
+            : own
+              ? { ...before, where: undefined }
+              : { ...before, before: { from: part.from }, where: now },
       },
     };
   };
