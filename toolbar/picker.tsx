@@ -5,7 +5,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
-import { boxOf, cap, meant, originOf, wordFor } from "./find";
+import { boxOf, cap, originOf, pointed, wordFor } from "./find";
 import { Outlines } from "./outlines";
 
 /** What scrolls at a point, inside the page. */
@@ -33,7 +33,7 @@ const behind = (layer: Element, x: number, y: number) =>
 
 function under(layer: Element, at: { clientX: number; clientY: number }) {
   const found = behind(layer, at.clientX, at.clientY);
-  return found && meant(found);
+  return found && pointed(found);
 }
 
 /**
@@ -88,7 +88,7 @@ export function Picker({
     const onFocus = ({ target }: FocusEvent) => {
       focused.current =
         target instanceof Element && target !== hostOf(layer.current!)
-          ? meant(target)
+          ? pointed(target)
           : null;
       setOver(focused.current);
     };

@@ -1,5 +1,11 @@
 import { down, up, type SoundId } from "@/lib/sounds";
-import { isKnown, play as playSound, type PlayOptions } from "./sounds";
+import {
+  getReady,
+  isKnown,
+  NONE,
+  play as playSound,
+  type PlayOptions,
+} from "./sounds";
 
 // Works out what someone just did in an app, from the element they pressed and
 // what changed right after, and plays one sound for it. What changes without a
@@ -330,7 +336,9 @@ export function listen(options: Options = {}) {
     held = true;
     repeated = false;
     clearTimeout(resting);
-    begin(controlAt(target), event.timeStamp);
+    const control = controlAt(target);
+    begin(control, event.timeStamp);
+    if (control && nameOf(control) !== NONE) getReady();
   };
   const onPointerEnd = (event: PointerEvent) => {
     held = false;

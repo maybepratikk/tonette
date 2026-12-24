@@ -60,12 +60,18 @@ export type Reason =
   /** It isn't written in a way that can be changed with certainty. */
   | "unclear"
   /** It can't be written to. */
-  | "locked";
+  | "locked"
+  /** A file of it can't be read, as there's an error in it. */
+  | "broken";
 
 export interface SaveAnswer {
   /** Whether `changes` are as asked. */
   changes: boolean;
+  /** Whether anything was written for it. */
+  wrote: boolean;
   /** The marks that are in the code now, by their part. */
   marks: string[];
   why?: Reason;
+  /** The one that's broken, from the project's folder. */
+  file?: string;
 }

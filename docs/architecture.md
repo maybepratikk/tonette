@@ -95,7 +95,9 @@ To add one:
 
 `helper/` is what the app's dev server runs, for **Update**. `next.ts` and `vite.ts` put it there, `answer.ts` decides who may ask for what, and `install.ts` runs the package manager. `toolbar/helper.ts` is the panel's side: it finds the helper by a value both of them fill in, waits for the server to start again, and loads the page. An app that updates still runs the old helper until then, so what the two say to each other has to stay the same.
 
-The same helper does **Save**. `toolbar/save.ts` works out what `changes` have to be and which elements need a `data-sound`, with the file and line of each. `save.ts` finds where the sounds start, checks that the code has what the page plays, and puts in only what differs, with `code.ts` to read and edit and `find.ts` to follow imports. The panel then takes that as the code's own (`savedAs` and `adopt` in `src/lib/store.ts`), so undo still goes back through a save. Its parser is Babel's, in a file of its own that's only loaded for the first save.
+Only the app's own page may ask for something. `key.ts` makes a key for each project, kept in `node_modules/.cache/tonette`, and the address the page is given has it. Asking which version it is works without, as a page from before an update has an old address.
+
+The same helper does **Save**. `toolbar/save.ts` works out what `changes` have to be and which elements need a `data-sound`, with the file and line of each. `save.ts` finds where the sounds start, checks that the code has what the page plays, and puts in only what differs, with `code.ts` to read and edit and `find.ts` to follow imports. The panel then takes that as the code's own (`savedAs` and `adopt` in `src/lib/store.ts`), so undo still goes back through a save. If a file can't be read, `why` is `"broken"` with its name, and `wrote` says whether anything was written at all, so the panel never says Saved when nothing was. Its parser is Babel's, in a file of its own that's only loaded for the first save.
 
 Everything is kept in the browser, in `localStorage`:
 

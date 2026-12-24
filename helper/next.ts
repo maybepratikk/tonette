@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, utimesSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
+import { keyFor } from "./key";
 import { answering } from "./lazy";
 
 interface Config {
@@ -21,8 +22,9 @@ function start() {
     .find((file) => existsSync(file));
   if (!file) return;
   const port = portFor(root);
+  const key = keyFor(root);
   // Next.js starts again when its config changes, or seems to have.
-  const answer = answering(root, () => {
+  const answer = answering(root, key, () => {
     const now = new Date();
     utimesSync(file, now, now);
   });
@@ -32,7 +34,7 @@ function start() {
     .listen(port, "127.0.0.1")
     // It never keeps one of them going.
     .unref();
-  return `http://127.0.0.1:${port}`;
+  return `http://127.0.0.1:${port}/?key=${key}`;
 }
 
 let address: string | undefined;

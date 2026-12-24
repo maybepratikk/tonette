@@ -285,7 +285,8 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     savingNow(true);
     const saved = await saveAll(saving);
     if (saved.changes) saveIn(saved.changes);
-    else savingNow(false);
+    // The page won't load again for it.
+    if (!saved.wrote) savingNow(false);
     setSettling((count) => count + 1);
     return saved;
   };
@@ -343,6 +344,16 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
         data-dragging={dragging || undefined}
         data-played={played}
         onClickCapture={onClickCapture}
+        // Unless it was for a menu or a number in it.
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented || !open) return;
+          event.preventDefault();
+          toggle();
+          // What had it goes away, and this opens it again.
+          event.currentTarget
+            .querySelector<HTMLElement>("button[data-sound=open]")
+            ?.focus({ preventScroll: true });
+        }}
         // React leaves out "enter" for what comes from the app, when that's
         // React too.
         onPointerOver={({ currentTarget, relatedTarget }) => {

@@ -8,7 +8,7 @@ import {
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import type * as Tree from "@babel/types";
 import { packageName } from "@/lib/site";
-import { plain, read, Unclear, within, type Node } from "./code";
+import { Broken, plain, read, Unclear, within, type Node } from "./code";
 
 // Finds the one place in a project where Tonette starts, and the object with
 // its `changes`. If it can't be sure, it says so and nothing is changed.
@@ -163,10 +163,12 @@ export function startsIn(project: Project): Start[] {
     let file: File;
     try {
       file = project.open(path);
-    } catch {
+    } catch (error) {
       // Something in it is beyond this, so it may be the one.
       if (/\b(Sounds|start)\b/.test(readFileSync(path, "utf8")))
-        throw new Unclear("Can't read a file that may have it.");
+        throw error instanceof Broken
+          ? error
+          : new Unclear("Can't read a file that may have it.");
       continue;
     }
     const element = imported(file, "Sounds", [packageName]);

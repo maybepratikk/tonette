@@ -1,5 +1,6 @@
 import {
   play as playSound,
+  wake,
   type PlayOptions as EngineOptions,
   type Sound,
 } from "@/lib/engine";
@@ -90,6 +91,11 @@ export function onPlay(listener: PlayListener) {
   return () => {
     playListeners.delete(listener);
   };
+}
+
+/** Gets ready to play, once the page has shown what's pressed. */
+export function getReady() {
+  if (!isMuted()) requestAnimationFrame(() => setTimeout(wake));
 }
 
 let instead = (name: string) => name;

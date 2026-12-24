@@ -16,6 +16,13 @@ export interface Edit {
 /** Said when something isn't written in a way this can be sure about. */
 export class Unclear extends Error {}
 
+/** Said when a file isn't code, most likely as there's an error in it. */
+export class Broken extends Unclear {
+  constructor(readonly file: string) {
+    super("It can't be read.");
+  }
+}
+
 const unclear = (what: string): never => {
   throw new Unclear(what);
 };
@@ -58,7 +65,7 @@ export function read(file: string, text: string): Tree.Program {
       ],
     }).program;
   } catch {
-    return unclear("It can't be read.");
+    throw new Broken(file);
   }
 }
 

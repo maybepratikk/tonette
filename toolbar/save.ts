@@ -70,11 +70,15 @@ async function markFor(
 export interface Saved {
   /** The app's `changes` now, if they're in the code. */
   changes?: Changes;
+  /** Whether anything was written, as it may have been there or be left. */
+  wrote: boolean;
   /** The elements that have their sound now. */
   marked: string[];
   /** How many are left for someone who can read the code. */
   left: number;
   why?: Reason | "silent";
+  /** The file that has an error. */
+  file?: string;
 }
 
 export async function saveAll({ given, was, now }: Saving): Promise<Saved> {
@@ -104,9 +108,11 @@ export async function saveAll({ given, was, now }: Saving): Promise<Saved> {
       changes: answer.changes ? without(answer.marks) : undefined,
       marked: answer.marks,
       left: wanted.length - answer.marks.length,
+      wrote: answer.wrote,
       why: answer.why,
+      file: answer.file,
     };
   } catch {
-    return { marked: [], left: wanted.length, why: "silent" };
+    return { wrote: false, marked: [], left: wanted.length, why: "silent" };
   }
 }
