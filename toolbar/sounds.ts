@@ -2,6 +2,7 @@ import {
   isAwake,
   isReal,
   play as playSound,
+  rouse,
   wake,
   type PlayOptions as EngineOptions,
   type Sound,
@@ -141,15 +142,25 @@ export function getReady() {
 
 /** How loud pointing at something is, beside Tick. */
 const POINTING = 0.5;
+/** How late it can still be for what someone does now, in ms. */
+const LATE = 500;
 
 /**
  * Plays the one sound for pointing at something: the app's own Tick, only just
  * there, or what it calls hover. Nothing is told about it, as nothing happened.
  */
 export function playHover() {
-  // Before the first press a browser would keep it, and play it with that.
   const loud = level();
-  if (isMuted() || !loud || !isAwake()) return;
+  if (isMuted() || !loud) return;
+  if (!isAwake()) {
+    // The only press so far can have been in the panel. A browser that waits
+    // for the next one would play it with that, so then it's left out.
+    const asked = performance.now();
+    void rouse()?.then(() => {
+      if (isAwake() && performance.now() - asked < LATE) playHover();
+    });
+    return;
+  }
   if (sounds.hover) playSound(sounds.hover, { gain: loud });
   else playSound(sounds.tick!, { gain: loud * POINTING });
 }

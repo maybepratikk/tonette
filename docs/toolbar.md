@@ -146,7 +146,7 @@ An app grows, and its new buttons only tap. With the panel on **All sounds**, **
 
 Open it and point at one to see where it is. Press it, and it has the sound on the right. From there it's as if you had [selected](#change-one-thing-in-your-app) it: choose another, or put it in your code with **Save**. **Copy prompt** in the list is for your agent, with all of them.
 
-It only goes by the words, so it lists what's easy to read and leaves out the rest. It reads English. An ordinary button isn't missing anything, and neither is one that opens a dialog, once you've pressed it. Is a Tap right for one of them? Choose **Just a press**, and it's not listed again. When nothing is missing, the row isn't there. This needs version 0.1.5 or later.
+It only goes by the words, so it lists what's easy to read and leaves out the rest. It reads English. An ordinary button isn't missing anything, and neither is one that opens a dialog, once you've pressed it. Is a Tap right for one of them? Choose **Just a press**, and it's not listed again. When nothing is missing, it says None. This needs version 0.1.5 or later.
 
 ## Give an element its sound in code
 

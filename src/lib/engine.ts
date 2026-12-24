@@ -572,6 +572,15 @@ export function wake() {
 /** Whether it plays at once, as someone has pressed something before. */
 export const isAwake = (): boolean => context?.state === "running";
 
+/**
+ * Starts the audio outside a press, once there has been one anywhere on the
+ * page. Tells when it runs, which a browser can put off until the next press.
+ */
+export function rouse(): Promise<void> | undefined {
+  if (!navigator.userActivation?.hasBeenActive) return undefined;
+  return contextNow().resume();
+}
+
 /** Closer together than this, in seconds, and it's one moment. */
 const MOMENT = 0.02;
 /** How many can sound at one moment as loud as they are. */

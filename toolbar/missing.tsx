@@ -67,6 +67,8 @@ export interface Missing {
   source?: string;
 }
 
+const NOTHING: Missing[] = [];
+
 const KEY = "tonette-fine";
 let fine: string[] | undefined;
 const allFine = () => {
@@ -192,7 +194,8 @@ export function useMissing(
   parts: Parts,
   heard: (element: Element) => Heard,
 ) {
-  const [all, setAll] = useState<Missing[]>([]);
+  // Nothing until it has looked.
+  const [all, setAll] = useState<Missing[]>();
   // One that opens something keeps the sound for that.
   useEffect(
     () =>
@@ -213,7 +216,7 @@ export function useMissing(
       timer = setTimeout(look, Math.max(LOOK, took * 40));
       if (!next) return;
       setAll((now) =>
-        now.length === next.length &&
+        now?.length === next.length &&
         now.every(
           ({ id, elements }, i) =>
             id === next[i].id && elements[0] === next[i].elements[0],
@@ -231,13 +234,13 @@ export function useMissing(
 
 /** One row that says how many, and the list in it. */
 export function MissingSounds({
-  all,
+  all: found,
   open,
   onToggle,
   onPoint,
   onFix,
 }: {
-  all: Missing[];
+  all: Missing[] | undefined;
   open: boolean;
   onToggle: () => void;
   /** Which one to show on the page. */
@@ -245,9 +248,11 @@ export function MissingSounds({
   onFix: (one: Missing) => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const all = found ?? NOTHING;
   // Still there while it closes.
   const [kept, setKept] = useState(all);
   if (all.length && all !== kept) setKept(all);
+  const isNone = !all.length;
   const list = useRef<HTMLDivElement>(null);
 
   // The files take a moment to look up, and copying can't wait for that.
@@ -268,28 +273,36 @@ export function MissingSounds({
 
   const more = kept.length - MOST;
   return (
-    <Collapse open={all.length > 0}>
+    // Always there, so that nothing moves once it has looked.
+    <div>
       <button
         type="button"
-        aria-expanded={open}
+        disabled={isNone}
+        aria-expanded={open && !isNone}
         title="Parts of this page whose sound doesn’t say what they do, or that have none"
         onClick={onToggle}
-        className={cn(ROW, "hover:bg-control-hover")}
+        className={cn(ROW, "enabled:hover:bg-control-hover")}
       >
         Missing sounds
         <span className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
-          {kept.length}
-          {kept.length === ENOUGH && "+"}
-          <IconChevronDownMedium
-            size={18}
-            className={cn(
-              "transition-[rotate] duration-200 ease-out",
-              open && "rotate-180",
-            )}
-          />
+          {isNone ? (
+            <span className="pr-1">{found && "None"}</span>
+          ) : (
+            <>
+              {all.length}
+              {all.length === ENOUGH && "+"}
+              <IconChevronDownMedium
+                size={18}
+                className={cn(
+                  "transition-[rotate] duration-200 ease-out",
+                  open && "rotate-180",
+                )}
+              />
+            </>
+          )}
         </span>
       </button>
-      <Collapse open={open}>
+      <Collapse open={open && !isNone}>
         <div
           ref={list}
           onPointerLeave={() => onPoint()}
@@ -354,6 +367,6 @@ export function MissingSounds({
           </div>
         </div>
       </Collapse>
-    </Collapse>
+    </div>
   );
 }
