@@ -338,7 +338,11 @@ export function listen(options: Options = {}) {
     clearTimeout(resting);
     const control = controlAt(target);
     begin(control, event.timeStamp);
-    if (control && nameOf(control) !== NONE) getReady();
+    if (
+      control &&
+      (nameOf(control) !== NONE || control.hasAttribute("data-plays"))
+    )
+      getReady();
   };
   const onPointerEnd = (event: PointerEvent) => {
     held = false;
@@ -350,6 +354,8 @@ export function listen(options: Options = {}) {
   const onKeyDown = (event: KeyboardEvent) => {
     const { key, repeat, metaKey, ctrlKey, timeStamp } = event;
     const target = targetOf(event);
+    // Who gets around with Tab presses something next.
+    if (target && key === "Tab" && !repeat) getReady();
     if (!target || /^(Tab|Shift|Meta|Control|Alt)$/.test(key)) return;
     repeated = repeat;
     // What's typed, and moving around in it.

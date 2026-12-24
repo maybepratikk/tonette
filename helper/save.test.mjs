@@ -656,6 +656,31 @@ test("Next.js's link can have it, and no other that's called that", () => {
   other.untouched();
 });
 
+test("and so can an app's component around that link", () => {
+  const files = (from) => ({
+    "src/page.tsx": `import { NavLink } from "./nav";\n\nexport const Page = () => (\n  <NavLink href="/docs">Docs</NavLink>\n);\n`,
+    "src/nav.tsx": `import Link from "next/link";\nimport Next from "${from}";\n\nexport function NavLink({ on, ...rest }) {\n  return <Next className="nav" {...rest} />;\n}\n`,
+  });
+  const mark = {
+    key: "k",
+    name: "copy",
+    tag: "NavLink",
+    within: "Page",
+    only: true,
+    text: "Docs",
+    attributes: { href: "/docs" },
+    place: "src/page.tsx:4",
+    through: { place: "src/nav.tsx:5", tag: "a" },
+  };
+  // Under a second name as well.
+  const app = project(files("next/link"));
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["k"]);
+  assert.match(app.read("src/page.tsx"), /<NavLink data-sound="copy" href/);
+  const other = project(files("./mine"));
+  assert.deepEqual(other.save({}, {}, [mark]).marks, []);
+  other.untouched();
+});
+
 test("a component that hands it on can have it", () => {
   const app = page();
   const mark = at("<Fancy", {

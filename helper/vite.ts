@@ -29,11 +29,19 @@ export function tonette() {
       return { define: { __TONETTE_HELPER__: JSON.stringify(address) } };
     },
     configureServer(server: Server) {
-      server.middlewares.use(
-        PATH,
-        // With what was prepared from the old version made again.
-        answering(server.config.root, key, () => void server.restart(true)),
+      // With what was prepared from the old version made again.
+      const answer = answering(
+        server.config.root,
+        key,
+        () => void server.restart(true),
       );
+      server.middlewares.use(PATH, (request, response) => {
+        // Browsers say when a page is another app's. Here the panel never is.
+        const from = request.headers["sec-fetch-site"];
+        if (from === "same-site" || from === "cross-site")
+          response.writeHead(403).end();
+        else void answer(request, response);
+      });
     },
   };
 }

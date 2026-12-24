@@ -14,6 +14,10 @@ const isLocal = (address: string | undefined) => {
   }
 };
 
+/** The key it was asked with. An address can be nonsense. */
+const keyIn = (address = "") =>
+  new URLSearchParams(address.split("?")[1]).get("key");
+
 const say = (text: string) => console.log(` ${packageName}: ${text}`);
 
 /** Only for who saves, as it has to be able to read code. */
@@ -33,9 +37,9 @@ async function body(request: IncomingMessage) {
 
 /**
  * Answers the panel, on this computer only. A page anywhere else can't ask for
- * anything, and another app's page on it only which version this is. This
- * app's page has the key, and all it can ask for is a newer version of this
- * package, and to have the sounds in the app's code changed.
+ * anything, and one without the key only which version this is. Only this app's
+ * page is given the key. All it can ask for is a newer version of this package,
+ * and to have the sounds in the app's code changed.
  */
 export function answering(root: string, key: string, restart: () => void) {
   // Another one says that the server has started again.
@@ -70,8 +74,7 @@ export function answering(root: string, key: string, restart: () => void) {
     if (
       method !== "POST" ||
       !headers.origin ||
-      new URL(request.url!, "http://localhost").searchParams.get("key") !==
-        key ||
+      keyIn(request.url) !== key ||
       headers["content-type"] !== "application/json"
     )
       return reply(403);

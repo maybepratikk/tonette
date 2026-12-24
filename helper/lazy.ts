@@ -12,9 +12,18 @@ export function answering(root: string, key: string, restart: () => void) {
   const file = new URL(`./helper.js?${installed(root)}`, import.meta.url).href;
   let made: Promise<ReturnType<typeof Answering>> | undefined;
   return async (request: IncomingMessage, response: ServerResponse) => {
-    made ??= import(file).then(({ answering }) =>
-      answering(root, key, restart),
-    );
-    return (await made)(request, response);
+    // Nothing that goes wrong here may stop someone's dev server.
+    try {
+      made ??= import(file).then(({ answering }) =>
+        answering(root, key, restart),
+      );
+      await (
+        await made
+      )(request, response);
+    } catch (error) {
+      console.error(error);
+      if (!response.headersSent) response.writeHead(500);
+      response.end();
+    }
   };
 }
