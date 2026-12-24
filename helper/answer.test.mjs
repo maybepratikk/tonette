@@ -79,6 +79,8 @@ test("only does something for who has the key", async () => {
   assert.equal(await press("/"), 403);
   assert.equal(await press("/?key="), 403);
   assert.equal(await press(`/?key=${key.slice(1)}`), 403);
+  for (const odd of ["//", "//?key=", "/?", "/??key", "/%", "/?key=%"])
+    assert.equal(await press(odd), 403, odd);
   assert.equal(await press(`/?key=${key}`, { origin: "https://a.com" }), 403);
   assert.equal(
     await press(`/?key=${key}`, { "content-type": "text/plain" }),

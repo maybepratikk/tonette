@@ -60,6 +60,12 @@ export function commandFor(root: string, version: string) {
 
 const LONGEST = 3 * 60 * 1000;
 
+/**
+ * pnpm says that it failed when it left out a package's build script, once all
+ * is installed.
+ */
+const LEFT_OUT = "ERR_PNPM_IGNORED_BUILDS";
+
 /** Installs that version, and gives what went wrong, if anything. */
 export function install(root: string, version: string) {
   const [name, ...args] = commandFor(root, version);
@@ -84,12 +90,13 @@ export function install(root: string, version: string) {
     run.stdout.on("data", hear);
     run.stderr.on("data", hear);
     run.on("error", (error) => resolve(error.message));
-    run.on("close", (code) =>
-      resolve(
-        code === 0 && installed(root) === version
-          ? undefined
-          : said.trim() || `${name} stopped without saying why.`,
-      ),
-    );
+    run.on("close", (code) => {
+      const isIn = installed(root) === version;
+      if (code === 0 && isIn) return resolve(undefined);
+      const why = said.trim() || `${name} stopped without saying why.`;
+      if (!isIn || !why.includes(LEFT_OUT)) return resolve(why);
+      console.log(why);
+      resolve(undefined);
+    });
   });
 }

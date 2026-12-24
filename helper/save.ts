@@ -238,14 +238,15 @@ const PLACE = /^(.+):(\d+)$/;
 
 type Opening = Tree.JSXOpeningElement & Node;
 
-/** What a file calls Next.js's own link, if it has it. */
-function nextLinkIn(file: File) {
-  for (const each of file.tree.body)
-    if (each.type === "ImportDeclaration" && each.source.value === "next/link")
-      return each.specifiers.find(
-        ({ type }) => type === "ImportDefaultSpecifier",
-      )?.local.name;
-}
+/** What a file calls Next.js's own link. */
+const nextLinksIn = (file: File) =>
+  file.tree.body.flatMap((each) =>
+    each.type === "ImportDeclaration" && each.source.value === "next/link"
+      ? each.specifiers
+          .filter(({ type }) => type === "ImportDefaultSpecifier")
+          .map(({ local }) => local.name)
+      : [],
+  );
 
 /** The one tag of this name that starts on that line. */
 function tagAt(
@@ -261,14 +262,14 @@ function tagAt(
     throw new Unclear("The page has older code.");
   const file = project.open(full);
   // Next.js's link is a link too, and hands on what's put on it.
-  const link = name === "a" ? nextLinkIn(file) : undefined;
+  const links = name === "a" ? nextLinksIn(file) : [];
   const found = [...within(file.tree as unknown as Node)].filter(
     ({ node }) =>
       node.type === "JSXOpeningElement" &&
       node.loc?.start.line === Number(line) &&
       (name === undefined ||
         (node.name.type === "JSXIdentifier" &&
-          (node.name.name === name || node.name.name === link))),
+          (node.name.name === name || links.includes(node.name.name)))),
   ) as { node: Opening; around: Node[] }[];
   if (found.length !== 1) throw new Unclear("Not one tag there.");
   return { file, ...found[0] };
@@ -348,8 +349,9 @@ function isGiven(name: string, around: Node[]) {
 }
 
 /** Whether a tag is that element: itself, or by `asChild ? Slot : "button"`. */
-function isTag({ name }: Opening, around: Node[], tag: string) {
+function isTag({ name }: Opening, around: Node[], tag: string, file: File) {
   if (name.type !== "JSXIdentifier") return false;
+  if (tag === "a" && nextLinksIn(file).includes(name.name)) return true;
   if (/^[a-z]/.test(name.name)) return name.name === tag;
   const inside = around.findLast(isFunction);
   if (!inside) return false;
@@ -427,10 +429,10 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
     // A component has to hand it on to its element.
     if (!mark.through) throw new Unclear("No way to tell what it does.");
     const { tag } = mark.through;
-    const { node: inner, around } = tagAt(project, mark.through);
+    const { node: inner, around, file } = tagAt(project, mark.through);
     const isPassed =
       isWithin(around, mark.tag) &&
-      isTag(inner, around, tag) &&
+      isTag(inner, around, tag, file) &&
       inner.attributes.some(
         (each) =>
           each.type === "JSXSpreadAttribute" &&
