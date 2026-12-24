@@ -41,13 +41,18 @@ export interface SaveRequest {
   /** What they have to be. */
   next: Changes;
   marks: Mark[];
+  /** Whether pointing at something sounds, once that's to change. */
+  hover?: { given: boolean; next: boolean };
 }
 
 /**
  * What `changes` have to be when some elements are left as they are. What's said
  * about those alone stays out as well, so nothing's in the code that's unused.
  */
-export function savedChanges({ given, next }: SaveRequest, left: string[]) {
+export function savedChanges(
+  { given, next }: Pick<SaveRequest, "given" | "next">,
+  left: string[],
+) {
   const saved = { ...next };
   for (const key of left) if (!Object.hasOwn(given, key)) delete saved[key];
   return saved;

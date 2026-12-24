@@ -2,10 +2,12 @@ import type { Sound } from "@/lib/engine";
 import { originals, type SoundId } from "@/lib/sounds";
 import { claim, listen, type Options } from "../toolbar/listen";
 import {
+  getVolume,
   isMuted,
   play as playSound,
   setMuted,
   setSounds,
+  setVolume,
   type PlayOptions,
   type SoundSet,
 } from "../toolbar/sounds";
@@ -15,7 +17,8 @@ import { begin, type StartOptions } from "./start";
 
 export { animate, motion, motionCss } from "@/lib/motion";
 export type { Options, PlayOptions, SoundSet };
-export { isMuted, listen, setMuted, setSounds };
+export { getVolume, isMuted, listen, setMuted, setSounds, setVolume };
+export { soundSettings } from "./settings";
 
 /** The package's own sounds, by name. */
 export const sounds = originals;

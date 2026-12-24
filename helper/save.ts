@@ -117,12 +117,100 @@ class Plan {
 
 // ---- The changes ----
 
-/** Gives it `changes` of its own, in a new file beside it. */
+/** Something to give it: a name alone where that's enough, or with a value. */
+type Added = [name: string, value: string];
+
+/** What's between two things in a tag or an object: a line of its own, or not. */
+function gapIn({ text }: File, start: number, next: Tree.Node | undefined) {
+  const gap = next ? text.slice(start, next.start!) : "";
+  return /^\s*\n\s*$/.test(gap) ? gap : " ";
+}
+
+/** Puts these in the tag, or in the options of `start()`. */
+function add({ file, node }: Start, added: Added[], plan: Plan) {
+  if (!added.length) return;
+  if (node.type === "JSXOpeningElement") {
+    const at = node.typeParameters?.end ?? node.name.end!;
+    const gap = gapIn(file, at, node.attributes[0]);
+    const text = added
+      .map(([name, value]) => (value === "true" ? name : `${name}={${value}}`))
+      .map((each) => gap + each)
+      .join("");
+    return plan.edit(file, [{ start: at, end: at, text }]);
+  }
+  const said = added.map(([name, value]) =>
+    name === value ? name : `${name}: ${value}`,
+  );
+  const options = node.arguments[0] as Tree.ObjectExpression | undefined;
+  const last = options?.properties.at(-1);
+  if (options && last) {
+    const gap = gapIn(file, options.start! + 1, options.properties[0]);
+    const text = said.map((each) => `,${gap}${each}`).join("");
+    return plan.edit(file, [{ start: last.end!, end: last.end!, text }]);
+  }
+  const [start, end] = options
+    ? [options.start!, options.end!]
+    : [node.end - 1, node.end - 1];
+  plan.edit(file, [{ start, end, text: `{ ${said.join(", ")} }` }]);
+}
+
+/** Whether pointing at something sounds, and where that's written. */
+function hoverIn({ node }: Start): { on: boolean; at?: Node; value?: Node } {
+  const isTag = node.type === "JSXOpeningElement";
+  const all = isTag
+    ? node.attributes
+    : ((node.arguments[0] as Tree.ObjectExpression | undefined)?.properties ??
+      []);
+  // Whether there's anything else than names in there has been looked at.
+  const found = all.filter(
+    (each) =>
+      (each.type === "JSXAttribute" && each.name.name === "hover") ||
+      (each.type === "ObjectProperty" &&
+        (each.key.type === "StringLiteral"
+          ? each.key.value
+          : (each.key as Tree.Identifier).name) === "hover"),
+  ) as (Node & (Tree.JSXAttribute | Tree.ObjectProperty))[];
+  if (!found.length) return { on: false };
+  const [at] = found;
+  if (found.length > 1) throw new Unclear("It's there twice.");
+  if (at.type === "JSXAttribute" && !at.value) return { on: true, at };
+  const value =
+    at.type === "JSXAttribute"
+      ? at.value?.type === "JSXExpressionContainer" && at.value.expression
+      : at.value;
+  if (!value || value.type !== "BooleanLiteral")
+    throw new Unclear("It's worked out there.");
+  return { on: value.value, at, value: value as Node };
+}
+
+/** Turns that on or off. Gives what's still to be put in, if it isn't there. */
+function turnHover(
+  start: Start,
+  { given, next }: NonNullable<SaveRequest["hover"]>,
+  plan: Plan,
+): Added[] {
+  const { on, at, value } = hoverIn(start);
+  if (on !== given) throw new Different();
+  if (on === next) return [];
+  if (!at) return [["hover", "true"]];
+  const { file } = start;
+  if (value)
+    plan.edit(file, [
+      { start: value.start, end: value.end, text: String(next) },
+    ]);
+  else {
+    const [gap] = file.text.slice(0, at.start).match(/\s*$/)!;
+    plan.edit(file, [{ start: at.start - gap.length, end: at.end, text: "" }]);
+  }
+  return [];
+}
+
+/** Makes `changes` for it in a new file beside it, and gives what to add. */
 function begin(
-  { file, node, from }: Start,
+  { file, from }: Start,
   next: SaveRequest["next"],
   plan: Plan,
-): void {
+): Added {
   const typed = isTyped(file);
   const style = styleOf(file.text);
   const { quote, semi } = style;
@@ -156,49 +244,23 @@ function begin(
   const before = file.text
     .slice(file.text.lastIndexOf("\n", last.start) + 1)
     .match(/^[ \t]*/)![0];
-  const edits: Edit[] = [
+  plan.edit(file, [
     {
       start: last.end,
       end: last.end,
       text: `\n${before}import { ${what} } from ${quote}${file_}${quote}${semi}`,
     },
-  ];
-
-  if (node.type === "JSXOpeningElement") {
-    const at = node.typeParameters?.end ?? node.name.end!;
-    edits.push({ start: at, end: at, text: ` changes={${name}}` });
-  } else {
-    const said = isTaken ? `changes: ${name}` : name;
-    const options = node.arguments[0] as Tree.ObjectExpression | undefined;
-    const property = options?.properties.at(-1);
-    if (property)
-      edits.push({
-        start: property.end!,
-        end: property.end!,
-        text: `, ${said}`,
-      });
-    else if (options)
-      edits.push({
-        start: options.start!,
-        end: options.end!,
-        text: `{ ${said} }`,
-      });
-    else
-      edits.push({
-        start: node.end - 1,
-        end: node.end - 1,
-        text: `{ ${said} }`,
-      });
-  }
-  plan.edit(file, edits);
+  ]);
+  return ["changes", name];
 }
 
 function putChanges(
   project: Project,
-  { given, next }: SaveRequest,
+  { given, next, hover }: SaveRequest,
   plan: Plan,
 ) {
-  if (same(given as never, next as never)) return;
+  const isSame = same(given as never, next as never);
+  if (isSame && !hover) return;
   const starts = startsIn(project).map((start) => {
     const from = givenTo(start);
     const object = from && objectFor(project, start.file, from);
@@ -209,10 +271,13 @@ function putChanges(
   const right = starts.filter(({ now }) => same(now, given as never));
   if (!right.length) throw new Different();
   const objects = new Set(right.map(({ object }) => object?.node));
-  if (objects.size > 1 || (right.length > 1 && !right[0].object))
+  if (objects.size > 1 || (right.length > 1 && (hover || !right[0].object)))
     throw new Unclear("There are several.");
   const [{ start, object }] = right;
-  if (!object) return begin(start, next, plan);
+  const added = hover ? turnHover(start, hover, plan) : [];
+  if (!isSame && !object) added.push(begin(start, next, plan));
+  add(start, added, plan);
+  if (isSame || !object) return;
 
   const { file, node } = object;
   const edits = toBecome(file.text, node, next as never, styleOf(file.text));
@@ -558,7 +623,7 @@ const isTime = (value: unknown) =>
 
 /** The request, if that's all it is. */
 export function asked(from: unknown): SaveRequest | undefined {
-  const { given, next, marks } = (from ?? {}) as Partial<SaveRequest>;
+  const { given, next, marks, hover } = (from ?? {}) as Partial<SaveRequest>;
   const isObject = (value: unknown) => typeof value === "object" && !!value;
   if (
     !isObject(given) ||
@@ -566,7 +631,9 @@ export function asked(from: unknown): SaveRequest | undefined {
     !areValues(given) ||
     !areValues(next) ||
     !Array.isArray(marks) ||
-    marks.length > 200
+    marks.length > 200 ||
+    (hover !== undefined &&
+      (typeof hover?.given !== "boolean" || typeof hover.next !== "boolean"))
   )
     return undefined;
   const isRight = marks.every(
@@ -585,5 +652,12 @@ export function asked(from: unknown): SaveRequest | undefined {
       !!mark.attributes &&
       typeof mark.attributes === "object",
   );
-  return isRight ? { given: given!, next: next!, marks } : undefined;
+  return isRight
+    ? {
+        given: given!,
+        next: next!,
+        marks,
+        ...(hover && { hover: { given: hover.given, next: hover.next } }),
+      }
+    : undefined;
 }

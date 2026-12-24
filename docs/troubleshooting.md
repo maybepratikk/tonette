@@ -44,20 +44,20 @@ Find what you hear, or don't. Most problems come down to three things: nobody ha
 Go through these in order:
 
 1. **Press something first.** A browser keeps a page silent until someone clicks, taps or presses a key. This is also why nothing can play as a page loads.
-2. **Check that it isn't muted.** Look at the speaker in the panel, your own mute button, and the browser's tab. The first two are remembered, so it may have been muted days ago.
+2. **Check that it isn't muted.** Look at the speaker in the panel, your own mute button or volume, and the browser's tab. All but the last are remembered, so it may have been turned off days ago.
 3. **Check your computer or phone.** Turn it up, and look at which speakers it uses. An iPhone that's set to silent also silences the sounds of web pages.
 4. **Check that `<Sounds />` is on the page,** once, in the file that wraps every page. [Where that is](getting-started.md#by-hand)
 5. **Press a plain `<button>`.** If that sounds, Tonette works, and the problem is [the thing you pressed](#one-thing-stays-silent).
 
 ### One thing stays silent
 
-| What you pressed                                     | What to do                                                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| A `div` or a card with a click handler               | Make it a `button`, which also makes it work with a keyboard. Or [give it a sound](toolbar.md#give-an-element-its-sound-in-code). |
-| A link, or a text field                              | They're silent unless you ask: `<Sounds links typing />`                                                                          |
-| Something that's disabled                            | Nothing. It's meant to be silent.                                                                                                 |
-| Something inside an element with `data-sound="none"` | Give it a `data-sound` of its own                                                                                                 |
-| Something with a `data-sound` that you made up       | Add the name to your `sounds` or `changes`. An unknown name is ignored, so the element keeps its usual sound.                     |
+| What you pressed                                     | What to do                                                                                                                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A `div` or a card with a click handler               | Make it a `button`, which also makes it work with a keyboard. Or [give it a sound](toolbar.md#give-an-element-its-sound-in-code). The panel [lists these](toolbar.md#find-missing-sounds). |
+| A link, or a text field                              | They're silent unless you ask: `<Sounds links typing />`                                                                                                                                   |
+| Something that's disabled                            | Nothing. It's meant to be silent.                                                                                                                                                          |
+| Something inside an element with `data-sound="none"` | Give it a `data-sound` of its own                                                                                                                                                          |
+| Something with a `data-sound` that you made up       | Add the name to your `sounds` or `changes`. An unknown name is ignored, so the element keeps its usual sound.                                                                              |
 
 ### It plays the wrong sound
 

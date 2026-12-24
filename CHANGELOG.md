@@ -6,12 +6,15 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 ## 0.1.5 - 2026-12-24
 
-What you change in the panel is in your code with one press, and the panel is no longer only for React.
+What you change in the panel is in your code with one press, and the panel is no longer only for React. None of it changes the sounds you have.
 
 ### Added
 
 - **Save** puts what you changed in your code, with one press and no agent. It takes the helper from 0.1.4 in your Next.js or Vite config, changes nothing else in your files, and leaves out what it isn't certain about. Copy prompt is still there for that.
 - **Keys**, a new preset that sounds like a real keyboard. Instead of a wave it works out what happens when a key is pressed, lands and comes back up, so no two presses are quite the same. The sliders move it like any other preset, and only an app that uses it loads the 5 KB it takes. The sounds you have now stay exactly as they are.
+- **Hover sounds**, off until you want them. One switch in the panel, or `<Sounds hover />`, gives buttons, links, tabs and menu items the same very quiet sound when a mouse stops on them.
+- **Missing sounds** in the panel lists what has no fitting sound yet on the page you're on, like a Delete button that only taps. Press one to give it the sound, or copy a prompt for all of them.
+- `<SoundSettings />`, a switch and a volume slider for your app's settings page. It takes the font and the colour of the page around it, and remembers what each person chose. `soundSettings` does the same without React, and `useVolume` and `setVolume` are there for a control of your own.
 - The panel without React. `start()` from `tonette/vanilla` is one line in a Vue or Svelte app, or any other that Vite builds, and `tonette/plain` is the same for a page that nothing builds.
 
 ### Improved

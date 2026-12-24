@@ -25,7 +25,7 @@ The whole page plays the sounds you're making: the examples, and the site's own 
   </tr>
   <tr>
     <td valign="top">
-      <img src="images/panel-all.png" alt="The panel for all sounds, with eight presets and five sliders: pitch, length, loudness, brightness and room.">
+      <img src="images/panel-all.png" alt="The panel for all sounds, with nine presets and five sliders: pitch, length, loudness, brightness and room.">
     </td>
     <td valign="top">
       <img src="images/panel-one.png" alt="The panel for the Success sound, with its settings in groups: tone, click, shape and more below. A broken link at the end of the Pitch row shows that it's detached.">

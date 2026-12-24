@@ -157,7 +157,7 @@ play((await save()) ? "success" : "failure");
 
 ## 5. Let people mute it
 
-Some people don't want sounds. Put a mute button in your settings or your footer. `useMuted` remembers what they chose, and [The toolbar](toolbar.md#let-people-mute-it) has one ready to copy.
+Some people don't want sounds. Put `<SoundSettings />` in your app's settings: a switch and a volume slider that remember what they chose. [The toolbar](toolbar.md#let-people-mute-it) has that, and a mute button to copy.
 
 ## 6. Go live
 

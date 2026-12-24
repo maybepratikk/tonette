@@ -18,7 +18,7 @@ let stop: (() => void) | undefined;
  * and is left out where nobody works on the app.
  */
 export function begin(
-  { sounds, changes, links, typing }: StartOptions,
+  { sounds, changes, links, typing, hover }: StartOptions,
   panel?: () => Promise<{ mount: typeof Mount }>,
 ) {
   // An app can be drawn on a server first.
@@ -27,10 +27,10 @@ export function begin(
   stop?.();
   let gone = false;
   let remove: (() => void) | undefined;
-  const deaf = listen({ links, typing });
+  const deaf = listen({ links, typing, hover });
   const given = give({ sounds, changes });
   void panel?.().then(({ mount }) => {
-    if (!gone) remove = mount({ sounds, changes }, { links, typing });
+    if (!gone) remove = mount({ sounds, changes, hover }, { links, typing });
   });
   const mine = () => {
     if (gone) return;

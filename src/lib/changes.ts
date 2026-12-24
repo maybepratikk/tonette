@@ -46,6 +46,8 @@ export type Changes = { all?: WholeChange } & {
 export interface Given {
   sounds?: Record<string, Partial<Sound> | undefined>;
   changes?: Changes;
+  /** Whether pointing at a button or a link sounds. */
+  hover?: boolean;
 }
 
 /** Makes no sound at all. */

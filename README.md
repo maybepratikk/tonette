@@ -88,7 +88,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 - **The first sound needs a press.** Browsers keep a page silent until someone clicks, taps or presses a key.
 - **It works best with real controls.** Tonette goes by what an element is, like a `button` or `role="switch"`. A `div` with only a click handler is silent until you [give it a sound](docs/toolbar.md#give-an-element-its-sound-in-code).
 - **The panel is only there while you build.** Your production build leaves it out, and about 11 KB zipped remains.
-- **Not everyone wants sound.** Give people [a way to mute it](docs/toolbar.md#let-people-mute-it). It's a few lines.
+- **Not everyone wants sound.** Give people [a way to turn it off](docs/toolbar.md#let-people-mute-it). `<SoundSettings />` is ready for your settings page.
 - **It's early.** See [what has been tested](#project-status).
 
 ## What's new
@@ -96,6 +96,10 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 **0.1.5 · 24 December 2026**
 
 - **Save, with no agent.** Press **Save** in the panel and what you changed is in your code. It takes the [helper](docs/toolbar.md#update-it) from 0.1.4, changes nothing else in your files, and [says so](docs/toolbar.md#keep-your-changes) when it isn't certain about something.
+- **Keys, a new preset.** It sounds like [a real keyboard](docs/realistic-sounds.md), and no two presses are quite the same.
+- **Find missing sounds.** Your app grows, and its new buttons only tap. The panel [lists them](docs/toolbar.md#find-missing-sounds), so you can fix them there or have your agent do it.
+- **Sound settings for your app.** `<SoundSettings />` is [a switch and a volume slider](docs/toolbar.md#let-people-mute-it) for the people who use it.
+- **Hover sounds, if you want them.** [One switch](docs/toolbar.md#hover-sounds) in the panel, off by default, for one very quiet sound.
 - **The panel in Vue, Svelte and plain pages.** [One line](docs/using-the-sounds.md#without-react) where your app starts, and no React of your own.
 - **You hear about a new version right away.** The panel used to look once a day. Now it looks whenever you open your app or come back to it.
 
@@ -165,7 +169,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/images/features/one-move.svg" alt="Eight presets, Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, with Glass chosen">
+<img src="docs/images/features/one-move.svg" alt="Eight of the nine presets, Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, with Glass chosen">
 <h3>One move changes them all</h3>
 <p>Nine presets give the whole set a character, and five sliders move it together. Each sound moves from where it is, so Success still rises and Failure still falls.</p>
 </td>
@@ -210,6 +214,7 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 | Opens or closes an accordion        | Expand, lower as it closes     |
 | Moves a slider                      | Tick, higher towards the end   |
 | Follows a link, or types in a field | Nothing, unless you ask for it |
+| Points at any of these              | Nothing, unless you ask for it |
 
 **What you say in code**
 
@@ -220,8 +225,8 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 | Keep an element silent               | `<button data-sound="none">`                        |
 | Use it without React                 | `start()` from `tonette/vanilla`                    |
 | Change the whole set                 | `<Sounds changes={{ all: { preset: "Glass" } }} />` |
-| Sound for links or typing too        | `<Sounds links typing />`                           |
-| Let people mute it                   | `const [muted, setMuted] = useMuted()`              |
+| Sound for links, typing or hover too | `<Sounds links typing hover />`                     |
+| Let people turn it off or down       | `<SoundSettings />`                                 |
 
 On localhost, the panel changes the sounds while you listen. **Save** puts what you changed in your code, and **Copy prompt** lists it for a coding agent. On the [website](https://tonette.maybepratik.com), **WAV** saves a sound as a file, with what you changed there.
 

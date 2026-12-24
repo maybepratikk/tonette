@@ -4,6 +4,7 @@ import {
   isKnown,
   NONE,
   play as playSound,
+  playHover,
   type PlayOptions,
 } from "./sounds";
 
@@ -16,6 +17,8 @@ export interface Options {
   links?: boolean;
   /** Typing in a field sounds. Off unless asked for. */
   typing?: boolean;
+  /** Pointing at a button or a link sounds. Off unless asked for. */
+  hover?: boolean;
 }
 
 export const KINDS = {
@@ -229,6 +232,94 @@ export function claim() {
 /** What's being pressed, for a page that plays its sounds itself. */
 export const pressed = () => (window.event && action?.control) ?? null;
 
+/** What an event is about. Null when it isn't the app's. */
+function targetOf(event: Event) {
+  const [first] = event.composedPath();
+  if (!(first instanceof Node)) return null;
+  const element = first instanceof Element ? first : first.parentElement;
+  return (event.target as Element).closest?.(OURS) ? null : element;
+}
+
+// ---- Pointing ----
+
+/** What sounds when it's pointed at. */
+const POINTED = `${KINDS.button}, ${KINDS.link}, ${KINDS.option}, [role=tab], [role^=menuitem]`;
+/** How long the mouse is on something that it doesn't only pass, in ms. */
+const STAYS = 45;
+
+function soundsOnHover(control: Element) {
+  const kind = kindOf(control);
+  return (
+    control.matches(POINTED) &&
+    kind !== "toggle" &&
+    // One that's silent, unless only its press is.
+    (nameOf(control) !== NONE || control.hasAttribute("data-plays"))
+  );
+}
+
+function hover() {
+  let over: Element | null = null;
+  let soon: ReturnType<typeof setTimeout>;
+  let at = "";
+  const place = ({ screenX, screenY }: MouseEvent) => `${screenX} ${screenY}`;
+  const stop = new AbortController();
+  const early = { capture: true, passive: true, signal: stop.signal };
+
+  const onPointerOver = (event: PointerEvent) => {
+    const target = targetOf(event);
+    const control = target && controlAt(target);
+    if (control === over) return;
+    over = control;
+    clearTimeout(soon);
+    // When the mouse is where it was, the page moved under it.
+    if (!control || event.pointerType !== "mouse" || place(event) === at)
+      return;
+    // Nor while something is dragged.
+    if (event.buttons || !soundsOnHover(control)) return;
+    soon = setTimeout(playHover, STAYS);
+  };
+  window.addEventListener("pointerover", onPointerOver, early);
+  window.addEventListener("pointermove", (event) => (at = place(event)), early);
+  window.addEventListener(
+    "pointerout",
+    ({ relatedTarget }) => {
+      // Out of the window.
+      if (relatedTarget) return;
+      over = null;
+      clearTimeout(soon);
+    },
+    early,
+  );
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      clearTimeout(soon);
+      getReady();
+    },
+    early,
+  );
+  return () => {
+    stop.abort();
+    clearTimeout(soon);
+  };
+}
+
+// What the app asks for, and what the panel has instead while it's there.
+let apps = false;
+let panels: boolean | undefined;
+let stopHover: (() => void) | undefined;
+function updateHover() {
+  if ((panels ?? apps) === !!stopHover) return;
+  if (stopHover) stopHover();
+  stopHover = stopHover ? undefined : hover();
+}
+
+/** Has pointing sound or not, whatever the app asks for, or leaves it to that. */
+export function setPanelHover(on?: boolean) {
+  panels = on;
+  updateHover();
+}
+
 /** Starts listening to the whole page. Gives a function that stops it. */
 export function listen(options: Options = {}) {
   let checking: ReturnType<typeof setTimeout>;
@@ -320,14 +411,6 @@ export function listen(options: Options = {}) {
     // Higher towards the end.
     const at = max > min ? (value - min) / (max - min) : 0.5;
     play("tick", slider, up("tick", Math.round(at * 10) - 6));
-  };
-
-  /** What an event is about. Null when it isn't the app's. */
-  const targetOf = (event: Event) => {
-    const [first] = event.composedPath();
-    if (!(first instanceof Node)) return null;
-    const element = first instanceof Element ? first : first.parentElement;
-    return (event.target as Element).closest?.(OURS) ? null : element;
   };
 
   const onPointerDown = (event: PointerEvent) => {
@@ -437,9 +520,13 @@ export function listen(options: Options = {}) {
   window.addEventListener("click", onClick, early);
   window.addEventListener("input", onInput, early);
   window.addEventListener("change", onChange, early);
+  apps = !!options.hover;
+  updateHover();
 
   return () => {
     stop.abort();
+    apps = false;
+    updateHover();
     observer.disconnect();
     clearTimeout(checking);
     clearTimeout(resting);

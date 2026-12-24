@@ -5,7 +5,9 @@
 - [Set it up](#set-it-up)
 - [Move it](#move-it)
 - [What sounds by itself](#what-sounds-by-itself)
+- [Hover sounds](#hover-sounds)
 - [Change one thing in your app](#change-one-thing-in-your-app)
+- [Find missing sounds](#find-missing-sounds)
 - [Give an element its sound in code](#give-an-element-its-sound-in-code)
 - [Play your own](#play-your-own)
 - [Keep your changes](#keep-your-changes)
@@ -88,6 +90,18 @@ Links and typing are silent unless you ask for them:
 <Sounds links typing />
 ```
 
+## Hover sounds
+
+These are off, and most apps are better without them. If yours is one that suits them, turn on **Hover sounds** in the panel, under the sliders. **Save** puts it in your code, or write it yourself:
+
+```tsx
+<Sounds hover />
+```
+
+It's one very quiet sound, the same for buttons, links, tabs and menu items. It plays when a mouse stops on one, and not when it only passes over. Browsers keep a page silent until the first press, so it starts after that. Touch and the keyboard never have it.
+
+It's the Tick of your set. For another one, put a sound called `hover` in `sounds`. An element with `data-sound="none"` stays silent here too. This needs version 0.1.5 or later.
+
 ## Change one thing in your app
 
 Press **Select**, then click something in your app: a switch, a card, a tile. Your app doesn't notice the click. Press Escape to stop. With the keyboard, Tab to it and press Enter. Escape in the panel closes it.
@@ -122,6 +136,17 @@ Some buttons say how it went: they play Success or Failure once a save is done. 
 - **Just this one** changes it only when this button plays it.
 
 The panel learns what a button plays as you use your app, and remembers it. If it says **Not heard yet**, press the button once. To show it from the start, [name the sounds in code](#play-your-own). This needs version 0.1.3 or later.
+
+## Find missing sounds
+
+An app grows, and its new buttons only tap. With the panel on **All sounds**, **Missing sounds** says how many parts of this page have no fitting sound yet:
+
+- Buttons that say what they do, like Delete note or Copy link, and only play Tap.
+- With React, things with a click handler that aren't buttons, and so make no sound at all.
+
+Open it and point at one to see where it is. Press it, and it has the sound on the right. From there it's as if you had [selected](#change-one-thing-in-your-app) it: choose another, or put it in your code with **Save**. **Copy prompt** in the list is for your agent, with all of them.
+
+It only goes by the words, so it lists what's easy to read and leaves out the rest. It reads English. An ordinary button isn't missing anything, and neither is one that opens a dialog, once you've pressed it. Is a Tap right for one of them? Choose **Just a press**, and it's not listed again. When nothing is missing, the row isn't there. This needs version 0.1.5 or later.
 
 ## Give an element its sound in code
 
@@ -205,7 +230,25 @@ To do it by hand, write the same in `changes`, and give elements a `data-sound`.
 
 ## Let people mute it
 
-`setMuted` is remembered in that browser, and `useMuted` reads it:
+This is a switch and a volume slider for your app's settings page:
+
+```tsx
+import { SoundSettings } from "tonette";
+
+<SoundSettings />;
+```
+
+It takes the font and the text colour of what's around it, so it fits a light page and a dark one. Three things change it:
+
+| To change     | Write                                                          |
+| ------------- | -------------------------------------------------------------- |
+| Its colour    | `--tonette-accent: #4b7bff` in your CSS, on anything around it |
+| Its words     | `labels={{ sounds: "Ljud", volume: "Volym" }}`                 |
+| Its placement | `className="your-class"`, for its width and what's around it   |
+
+What someone chooses is remembered in their browser. [Without React](using-the-sounds.md#without-react), `soundSettings(element)` puts the same in an element. Both need version 0.1.5 or later.
+
+To make your own, there's `useMuted`:
 
 ```tsx
 "use client";
@@ -221,6 +264,8 @@ export function MuteButton() {
   );
 }
 ```
+
+`useVolume` works the same way, from 0 to 1.
 
 ## Update it
 
@@ -263,6 +308,7 @@ The sounds stay, and the panel goes. It's loaded behind a check of `process.env.
 
 - A `div` that only has a click handler is silent until you give it a sound. Make it a `button` if you can, so it works with a keyboard too.
 - **Select** knows your components from what React, Vue or Svelte says during development. Where it can't tell, it goes by attributes, then by how things look alike, so check the outlines before you change anything.
+- **Missing sounds** only knows the page that's open, and words in English.
 - The panel links a sound to the press that led to it. When two presses could have, it doesn't guess, so press the button again by itself. `data-plays` settles it.
 - An element you picked with **Just this one** is found again by its page and its text. If either changes, pick it again.
 - The list of sounds can't know what's on a page you haven't opened, or a failure that hasn't happened, unless `data-plays` says so. A sound that hasn't been seen for ten days of work goes from it.

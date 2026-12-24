@@ -42,7 +42,7 @@ const ownOf = ({ sounds }: Given) => complete(originals, sounds) as Sounds;
 /** Everything as the app's code has it. */
 export function inPanel(given: Given): Work {
   const own = ownOf(given);
-  const { sounds: named = {}, changes = {} } = given;
+  const { sounds: named = {}, changes = {}, hover } = given;
   const { base, mix, links } = workOf(own, changes.all);
   const set = changes.all ? whole(own, changes.all) : own;
   const all = withChanges({ ...own, ...set }, changes) as Sounds;
@@ -77,6 +77,7 @@ export function inPanel(given: Given): Work {
     edits,
     detached,
     parts: Object.keys(parts).length ? parts : undefined,
+    hover: hover || undefined,
   };
 }
 

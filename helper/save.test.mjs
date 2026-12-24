@@ -791,3 +791,113 @@ test("only while the page has the code that's in the file", () => {
   };
   assert.deepEqual([save(), save(20), save(-20)], [1, 1, 0]);
 });
+
+test("hover sounds: on and off in a tag", () => {
+  const on = { given: false, next: true };
+  const off = { given: true, next: false };
+  const turn = (tag, hover, next = {}) => {
+    const app = project({
+      "app/layout.tsx": `import { Sounds } from "tonette";\n\nexport default () => ${tag};\n`,
+    });
+    const said = save(app.root, { given: {}, next, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return [
+      said.why ?? app.read("app/layout.tsx").match(/<Sounds[^]*?\/>/)[0],
+      said.wrote,
+    ];
+  };
+  assert.deepEqual(turn("<Sounds />", on), ["<Sounds hover />", true]);
+  assert.deepEqual(turn("<Sounds hover />", off), ["<Sounds />", true]);
+  assert.deepEqual(turn("<Sounds links hover typing />", off), [
+    "<Sounds links typing />",
+    true,
+  ]);
+  assert.deepEqual(
+    turn("<Sounds hover={false} />", on)[0],
+    "<Sounds hover={true} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds hover={true} />", off)[0],
+    "<Sounds hover={false} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds\n  links\n  typing\n/>", on)[0],
+    "<Sounds\n  hover\n  links\n  typing\n/>",
+  );
+  assert.deepEqual(
+    turn("<Sounds />", on, { tap: { decay: 90 } })[0],
+    "<Sounds hover changes={changes} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds hover />", off, { tap: { decay: 90 } })[0],
+    "<Sounds changes={changes} />",
+  );
+  // What it can't be sure about, or isn't what the page has.
+  assert.deepEqual(turn("<Sounds hover={loud} />", on), ["unclear", false]);
+  assert.deepEqual(turn("<Sounds {...props} />", on), ["unclear", false]);
+  assert.deepEqual(turn("<Sounds hover />", on), ["different", false]);
+  assert.deepEqual(turn("<Sounds />", off), ["different", false]);
+  assert.deepEqual(turn("<><Sounds /><Sounds /></>", on), ["unclear", false]);
+});
+
+test("hover sounds: on and off without React", () => {
+  const on = { given: false, next: true };
+  const off = { given: true, next: false };
+  const turn = (call, hover, next = {}) => {
+    const app = project({
+      "src/main.ts": `import { start } from "tonette/vanilla";\n\n${call};\n`,
+    });
+    const said = save(app.root, { given: {}, next, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return said.why ?? app.read("src/main.ts").match(/start\([^]*\)/)[0];
+  };
+  assert.equal(turn("start()", on), "start({ hover: true })");
+  assert.equal(turn("start({})", on), "start({ hover: true })");
+  assert.equal(
+    turn("start({ links: true })", on),
+    "start({ links: true, hover: true })",
+  );
+  assert.equal(
+    turn("start({\n  links: true,\n})", on),
+    "start({\n  links: true,\n  hover: true,\n})",
+  );
+  assert.equal(turn("start({ hover: true })", off), "start({ hover: false })");
+  assert.equal(
+    turn("start()", on, { tap: { decay: 90 } }),
+    "start({ hover: true, changes })",
+  );
+  assert.equal(turn("start({ hover })", on), "unclear");
+  assert.equal(turn("start(options)", on), "unclear");
+});
+
+test("hover sounds: with changes that are there already", () => {
+  const text = `import type { Changes } from "tonette";\n\nexport const changes: Changes = {\n  tap: { decay: 90 },\n};\n`;
+  const given = { tap: { decay: 90 } };
+  const hover = { given: false, next: true };
+  const app = withFile(text);
+  assert.equal(
+    save(app.root, { given, next: given, marks: [], hover }).wrote,
+    true,
+  );
+  assert.equal(app.read("app/sound-changes.ts"), text);
+  assert.match(
+    app.read("app/layout.tsx"),
+    /<Sounds hover changes=\{changes\} \/>/,
+  );
+  const both = withFile(text);
+  save(both.root, { given, next: { tap: { decay: 120 } }, marks: [], hover });
+  assert.match(both.read("app/sound-changes.ts"), /decay: 120/);
+  assert.match(both.read("app/layout.tsx"), /<Sounds hover changes/);
+  // The page started with something else.
+  const other = withFile(text);
+  assert.equal(
+    save(other.root, { given: {}, next: {}, marks: [], hover }).why,
+    "different",
+  );
+  other.untouched();
+  assert.ok(asked({ given, next: given, marks: [], hover }).hover.next);
+  assert.equal(
+    asked({ given, next: given, marks: [], hover: { given: "a", next: 1 } }),
+    undefined,
+  );
+});

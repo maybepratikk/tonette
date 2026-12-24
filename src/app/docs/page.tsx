@@ -198,6 +198,10 @@ export default function Docs() {
                 Press it, click anything in your app and choose its sound, or
                 none.
               </Entry>
+              <Entry label="Missing sounds">
+                Lists what has no fitting sound yet, like a Delete button that
+                only taps. Press one to give it the sound.
+              </Entry>
               <Entry label="Save">
                 Your changes stay in your browser until they’re in your code.
                 This puts them there. What it can’t be certain about, Copy
@@ -216,8 +220,8 @@ export default function Docs() {
           >
             <Rows of={usual} />
             <p className="mt-1 text-body text-pretty">
-              Links and typing are silent.{" "}
-              <Code>{"<Sounds links typing />"}</Code> turns them on.
+              Links, typing and hovering are silent.{" "}
+              <Code>{"<Sounds links typing hover />"}</Code> turns them on.
             </p>
           </Part>
           <Part
@@ -273,13 +277,20 @@ export default function Docs() {
           </Part>
           <Part
             id="mute"
-            about="Not everyone wants sounds, so put this in your settings or your footer. What they choose is remembered in their browser."
+            about="Not everyone wants sounds, so put this in your app’s settings. It’s a switch and a volume slider, and remembers what they choose."
           >
             <CodeBlock>
-              {`import { useMuted } from "tonette";\n\n`}
-              <New>{"const [muted, setMuted] = useMuted();"}</New>
-              {`\n\n<button onClick={() => setMuted(!muted)}>\n  {muted ? "Turn sounds on" : "Turn sounds off"}\n</button>;`}
+              {`import { SoundSettings } from "tonette";\n\n`}
+              <New>{"<SoundSettings />;"}</New>
             </CodeBlock>
+            <p className="text-body text-pretty">
+              It has the font and colour of your page. For a control of your
+              own, there’s{" "}
+              <OutsideLink href={`${guide("toolbar")}#let-people-mute-it`}>
+                useMuted and useVolume
+              </OutsideLink>
+              .
+            </p>
           </Part>
           <Part
             id="without-react"

@@ -54,7 +54,9 @@ To change the whole set or one sound, say what's different. The panel's Save but
 <Sounds changes={{ all: { preset: "Glass", pitch: 2 }, tap: { decay: 90 } }} />
 \`\`\`
 
-Not everyone wants sounds. \`useMuted\` gives a React app a mute button, and \`setMuted(true)\` does the same anywhere. The browser remembers it.
+Not everyone wants sounds. \`<SoundSettings />\` gives a React app a switch and a volume slider for its settings page, and \`soundSettings(element)\` from \`${packageName}/vanilla\` does the same without React. \`useMuted\` and \`setMuted(true)\` are for a control of your own. The browser remembers what people choose.
+
+Nothing plays on hover. \`<Sounds hover />\` turns on one very quiet sound for it, only for an app whose owner asks for it.
 
 ## The 44 sounds
 

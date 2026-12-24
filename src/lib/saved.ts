@@ -27,6 +27,8 @@ export interface Work extends Family {
   match?: Match;
   /** Parts of an app with a sound of their own. Only the toolbar has them. */
   parts?: Parts;
+  /** Whether pointing at something sounds there. Left out when it doesn't. */
+  hover?: boolean;
 }
 
 export interface Match {
@@ -70,7 +72,14 @@ export function same(a: unknown, b: unknown): boolean {
   );
 }
 
-export const pack = ({ base, mix, match, parts, ...family }: Work): Saved => ({
+export const pack = ({
+  base,
+  mix,
+  match,
+  parts,
+  hover,
+  ...family
+}: Work): Saved => ({
   base: Object.fromEntries(
     soundIds.flatMap((id) => {
       const changes = Object.entries(base[id]).filter(
@@ -82,6 +91,7 @@ export const pack = ({ base, mix, match, parts, ...family }: Work): Saved => ({
   mix,
   match,
   parts,
+  hover,
   links: family.links,
   edits: family.edits,
   detached: family.detached,
@@ -258,5 +268,6 @@ export function unpack(saved: Saved | Apart | Before): Work {
     detached: saved.detached,
     match: saved.match,
     parts: saved.parts,
+    hover: saved.hover,
   };
 }

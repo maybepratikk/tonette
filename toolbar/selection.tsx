@@ -24,6 +24,7 @@ import {
   playInstead,
   playsNow,
   preview,
+  read,
   select,
   useStudio,
 } from "@/lib/store";
@@ -44,6 +45,7 @@ import {
   type Scope,
 } from "./find";
 import type { Heard } from "./heard";
+import { isFine, type Missing } from "./missing";
 import { givenTo, setNames, type Options } from "./listen";
 import { Outlines } from "./outlines";
 import { Picker } from "./picker";
@@ -54,6 +56,8 @@ import { sourceOf } from "./source";
 // and the site's own panel on its page.
 
 const LOOK = 500;
+const gently = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 const NO_PARTS: Parts = {};
 
 const without = (all: Element[], next: Element[]) =>
@@ -228,9 +232,7 @@ export function useSelection({
     if (covers() && bottom > innerHeight * 0.3)
       window.scrollBy({
         top: top - 72,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
+        behavior: gently(),
       });
     begin(found.plays[found.first]);
     if (keyboard)
@@ -252,6 +254,29 @@ export function useSelection({
         learn(key!, where);
       }
     });
+  };
+  /** Gives one that has no fitting sound the one that would. */
+  const fix = (one: Missing) => {
+    const { key, sound, source, elements } = one;
+    const [element] = elements;
+    setAdjusting(false);
+    setTaken(null);
+    if (elements.length === 1) {
+      const found = pickedFrom(element, parts, options, heard?.(element));
+      const [plays] = found.plays;
+      setTaken(found);
+      take(
+        plays.scopes.find(({ id }) => id === "only")!,
+        plays,
+      );
+    } else pick(key, one.part());
+    setShowing(true);
+    playInstead(sound);
+    const { picked } = read();
+    if (picked && source) learn(picked.key, { source });
+    const { top, bottom } = element.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight)
+      element.scrollIntoView({ block: "center", behavior: gently() });
   };
   // Back on the page, the outlines are only in the way.
   useEffect(() => {
@@ -297,11 +322,14 @@ export function useSelection({
         new Set(elements.map(textAlone)).size > 1);
     if (only && scope !== only && plays === "tap" && sound !== "tap" && differ)
       take(only, playing!);
+    // Asked and answered, so it isn't missing one.
+    if (sound === "tap") elements.forEach(isFine);
     playInstead(sound);
   };
   return {
     known,
     follow,
+    fix,
     /** Whether it's only known to be silent until its code plays something. */
     unsure: unsure && !taken!.heard!.tried,
     /** What it's called on the page. */
@@ -442,7 +470,7 @@ export function useSelection({
   };
 }
 
-const ROW =
+export const ROW =
   "flex h-9 w-full items-center justify-between rounded-full bg-control pr-2.5 pl-3.5 text-xs text-foreground inner-ring transition-[background-color,color] duration-150 ease-out pointer-coarse:h-11";
 
 function Row({

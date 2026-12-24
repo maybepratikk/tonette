@@ -98,7 +98,8 @@ const topics: {
             It’s probably a <Code>div</Code> with a click handler. Make it a{" "}
             <Code>button</Code>, which also makes it work with a keyboard, or
             give it a <Code>data-sound</Code>. Links and typing are silent until
-            you ask for them.
+            you ask for them. <New>Missing sounds</New> in the panel lists the
+            ones on your page.
           </>
         ),
       },
@@ -153,9 +154,9 @@ const topics: {
         answer: (
           <>
             Some people never want any, so give them{" "}
-            <To href="/docs#mute">a mute button</To>. It’s a few lines, and it’s
-            remembered. For everyone else, the more often a sound plays, the
-            shorter and quieter it is.
+            <To href="/docs#mute">a switch and a volume slider</To>. They’re one
+            line, and what people choose is remembered. For everyone else, the
+            more often a sound plays, the shorter and quieter it is.
           </>
         ),
       },

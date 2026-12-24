@@ -13,6 +13,7 @@ import { HistoryKeys } from "@/components/history";
 import { useMorph } from "@/components/morph";
 import { PanelHead } from "@/components/panel-head";
 import { AllSounds, Group, Setting } from "@/components/panel-settings";
+import { SwitchTrack } from "@/components/switch";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
 import type { Changes, Given } from "@/lib/changes";
@@ -31,6 +32,7 @@ import {
   select,
   startFrom,
   starting,
+  turnHover,
   useStudio,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -42,13 +44,23 @@ import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
 import { useInUse } from "./in-use";
 import { Keep } from "./keep";
+import { MissingSounds, useMissing, type Missing } from "./missing";
 import { useNewest } from "./newest";
+import { Outlines } from "./outlines";
 import { inCode, isDone, nameInCode, promptFor } from "./prompt";
 import { saveAll } from "./save";
-import type { Options } from "./listen";
-import { usePlaying, useSelection } from "./selection";
+import { setPanelHover, type Options } from "./listen";
+import { ROW, usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
-import { isMuted, NONE, onMuted, onPlay, setInstead, setMuted } from "./sounds";
+import {
+  isMuted,
+  NONE,
+  onSettings,
+  onPlay,
+  playHover,
+  setInstead,
+  setMuted,
+} from "./sounds";
 import { Update } from "./update";
 
 /** All of the panel's CSS. The build puts it here. */
@@ -125,6 +137,26 @@ function OneSound({ settled }: { settled: boolean }) {
   );
 }
 
+/** One switch, as it's one sound. */
+function Hover({ on }: { on: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      title="A very quiet sound as you point at buttons, links, tabs and menu items"
+      onClick={() => {
+        turnHover(!on);
+        if (!on) playHover();
+      }}
+      className={cn(ROW, "group/switch shrink-0 hover:bg-control-hover")}
+    >
+      Hover sounds
+      <SwitchTrack on={on} />
+    </button>
+  );
+}
+
 /** What's at a point, with what's inside other tools' shadow roots. */
 function at(
   x: number,
@@ -176,7 +208,7 @@ const isSaved = justSaved();
 function Toolbar({ given, options }: { given: Given; options: Options }) {
   const studio = useStudio();
   const { all, active, alone } = studio;
-  const muted = useSyncExternalStore(onMuted, isMuted);
+  const muted = useSyncExternalStore(onSettings, isMuted);
   // Someone had it open when they pressed Update, before the page loaded again.
   const [updated, setUpdated] = useState(isUpdated);
   const [open, setOpen] = useState(updated || isSaved);
@@ -207,6 +239,12 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   const { known, follow } = selection;
   const used = useInUse(given, options, open);
   usePlaying(known, given);
+  const missing = useMissing(open && all, known, heard);
+  const [pointed, setPointed] = useState<Missing>();
+  // Still open for the next one.
+  const [listing, setListing] = useState(false);
+  useEffect(() => setPanelHover(!!studio.hover), [studio.hover]);
+  useEffect(() => () => setPanelHover(), []);
 
   // The app's own `play` has what's changed for the one that was pressed.
   useEffect(() => watch(), []);
@@ -293,7 +331,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const saving = { given, was: starting(), now: studio };
     savingNow(true);
     const saved = await saveAll(saving);
-    if (saved.changes) saveIn(saved.changes);
+    if (saved.changes) saveIn(saved.changes, studio.hover);
     // The page won't load again for it.
     if (!saved.wrote) savingNow(false);
     setSettling((count) => count + 1);
@@ -345,6 +383,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   return (
     <>
       {selection.overlay}
+      {pointed && open && all && <Outlines elements={pointed.elements} />}
       <aside
         ref={shell}
         aria-label="Sounds"
@@ -432,7 +471,22 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 ) : (
                   <div className="flex flex-col gap-5 p-3">
                     {all ? (
-                      <AllSounds settled={open} />
+                      <>
+                        <AllSounds settled={open} />
+                        <div className="-mt-3.5 flex flex-col gap-1.5">
+                          <Hover on={!!studio.hover} />
+                          <MissingSounds
+                            all={missing}
+                            open={listing}
+                            onToggle={() => setListing(!listing)}
+                            onPoint={setPointed}
+                            onFix={(one) => {
+                              setPointed(undefined);
+                              selection.fix(one);
+                            }}
+                          />
+                        </div>
+                      </>
                     ) : (
                       <OneSound settled={open} />
                     )}
@@ -480,9 +534,15 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
 const CODE = "tonette-code";
 
 /** Remembers what the code has, and gives whether that's something new. */
-function remember({ sounds = {}, changes }: Given) {
-  // Only the sounds when that's all there is, as an earlier version wrote it.
-  const now = JSON.stringify(changes ? [sounds, changes] : sounds);
+function remember({ sounds = {}, changes, hover }: Given) {
+  // Only what there is, as an earlier version wrote it.
+  const now = JSON.stringify(
+    hover
+      ? [sounds, changes ?? {}, hover]
+      : changes
+        ? [sounds, changes]
+        : sounds,
+  );
   try {
     const last = localStorage.getItem(CODE) ?? "{}";
     localStorage.setItem(CODE, now);
@@ -494,8 +554,8 @@ function remember({ sounds = {}, changes }: Given) {
 }
 
 /** Goes on from what's in the code now, with nothing in the panel changed. */
-function saveIn(changes: Changes) {
-  const given = { ...shown!.given, changes };
+function saveIn(changes: Changes, hover: boolean | undefined) {
+  const given = { ...shown!.given, changes, hover };
   remember(given);
   savedAs(inPanel(given));
   show(given, shown!.options);

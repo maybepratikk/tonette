@@ -5,6 +5,7 @@ import { begin, type StartOptions } from "./start";
 
 export {
   animate,
+  getVolume,
   isMuted,
   listen,
   motion,
@@ -12,7 +13,9 @@ export {
   play,
   setMuted,
   setSounds,
+  setVolume,
   sounds,
+  soundSettings,
 } from "./vanilla";
 
 /** Has the page sound by itself, with a panel on localhost to change how. */

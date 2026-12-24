@@ -569,6 +569,9 @@ export function wake() {
   if (!context && navigator.userActivation?.isActive) contextNow();
 }
 
+/** Whether it plays at once, as someone has pressed something before. */
+export const isAwake = (): boolean => context?.state === "running";
+
 /** Closer together than this, in seconds, and it's one moment. */
 const MOMENT = 0.02;
 /** How many can sound at one moment as loud as they are. */

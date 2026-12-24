@@ -237,6 +237,7 @@ const workOf = ({
   detached,
   match,
   parts,
+  hover,
 }: Work): Work => ({
   base,
   mix,
@@ -245,12 +246,13 @@ const workOf = ({
   detached,
   match,
   parts,
+  hover,
 });
 
 const sameSet = (a: Work, b: Work) =>
   same(
-    [a.base, a.mix, a.links, a.detached, a.match, a.parts],
-    [b.base, b.mix, b.links, b.detached, b.match, b.parts],
+    [a.base, a.mix, a.links, a.detached, a.match, a.parts, a.hover],
+    [b.base, b.mix, b.links, b.detached, b.match, b.parts, b.hover],
   );
 
 /**
@@ -592,6 +594,10 @@ export function editAll(key: keyof Mix, value: number) {
   previewSoon();
 }
 
+/** Has pointing at something sound in an app, or not. */
+export const turnHover = (on: boolean) =>
+  change({ hover: on || undefined }, { label: "hover sounds", about: "all" });
+
 /** Starts the set again from a preset. How single sounds differ stays. */
 export function applyPreset(base: Sounds, name: string) {
   change(
@@ -774,7 +780,10 @@ export function startFrom(work: Work, changed: boolean) {
   if (!saved) return set(initial);
   if (
     changed &&
-    !same([get().sounds, get().parts], [initial.sounds, initial.parts])
+    !same(
+      [get().sounds, get().parts, get().hover],
+      [initial.sounds, initial.parts, initial.hover],
+    )
   )
     change(workOf(initial), { label: "sounds from your code", about: "all" });
 }

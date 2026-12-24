@@ -673,7 +673,7 @@ export const callOf = (element: Element, call: string, parts: Parts) =>
     return where?.call === call && isPart(element, where);
   });
 
-function describe(
+export function describe(
   element: Element,
   origin: Origin,
   how: Pick<Where, "by" | "attribute">,

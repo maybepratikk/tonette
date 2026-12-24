@@ -93,6 +93,9 @@ export async function saveAll({ given, was, now }: Saving): Promise<Saved> {
     given: given.changes ?? {},
     next: withNews(given, news),
     marks: marks.filter((mark) => !!mark),
+    ...(was.hover !== now.hover && {
+      hover: { given: !!was.hover, next: !!now.hover },
+    }),
   };
   const without = (kept: string[]) =>
     savedChanges(

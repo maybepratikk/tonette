@@ -105,6 +105,7 @@ export function isDone({ was, now }: Pick<Saving, "was" | "now">) {
   return (
     same(was.sounds, now.sounds) &&
     same(plays(was), plays(now)) &&
+    was.hover === now.hover &&
     !toMark(now.parts).length
   );
 }
@@ -228,6 +229,8 @@ function lines({ given, was, now }: Saving) {
     said.set(what, [...(said.get(what) ?? []), who]);
 
   const first = all ? [`All sounds: ${aboutAll(all.now)}`] : [];
+  if (was.hover !== now.hover)
+    first.push(`Hover sounds: ${now.hover ? "on" : "off"}`);
   for (const id of soundIds)
     if (id in sounds) say(called(id), aboutOne(sounds[id]));
   const named = Object.keys(sounds).filter((name) => !(name in soundNames));
@@ -243,7 +246,12 @@ function lines({ given, was, now }: Saving) {
   for (const key of named)
     if (!marks.some(([marked]) => marked === key))
       say(`The sound called ${key}`, madeFrom(sounds[key]!));
-  const rest = [...said].map(([what, who]) => `${listed(who)}: ${what}`);
+  // Only the first of them starts the line.
+  const inLine = (who: string, i: number) =>
+    i ? who.replace(/^(Every|Just|The) /, (word) => word.toLowerCase()) : who;
+  const rest = [...said].map(
+    ([what, who]) => `${listed(who.map(inLine))}: ${what}`,
+  );
   return [...first, ...rest];
 }
 
@@ -256,5 +264,18 @@ export function promptFor(saving: Saving) {
 ${list.map((line) => `- ${line}`).join("\n")}
 
 The ${packageName} README explains how, under ${HEADING}.${quotes ? " Words in quotes are from the page, only there to help you find the element." : ""}
+`;
+}
+
+/** The same for what has no fitting sound yet, which its words only hint at. */
+export function promptForMissing(missing: { part: Part; sound: SoundId }[]) {
+  const said = missing.map(
+    ({ part, sound }) => `- ${element(part)}: maybe ${called(sound)}`,
+  );
+  return `These parts of my app have no fitting ${packageName.charAt(0).toUpperCase()}${packageName.slice(1)} sound yet:
+
+${said.join("\n")}
+
+Look at what each one does before you change it. The sound is only a guess from the words on it, and those are from the page, only there to help you find the element. The ${packageName} README explains how, under Where each sound goes. Leave the rest of the app as it is.
 `;
 }

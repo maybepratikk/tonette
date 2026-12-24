@@ -18,15 +18,17 @@ What it keeps, in the browser's `localStorage`:
 | Entry               | What it holds                                                     | Where                  |
 | ------------------- | ----------------------------------------------------------------- | ---------------------- |
 | `tonette-muted`     | That someone muted the app. It's only there while muted           | Live, and on localhost |
+| `tonette-volume`    | How loud someone wants it. It's only there while it's turned down | Live, and on localhost |
 | `ui-sounds`         | What you changed in the panel                                     | On localhost           |
 | `ui-sounds-history` | Your last 100 steps, for undo                                     | On localhost           |
 | `tonette-code`      | The sounds your code had last time, to tell when it changed       | On localhost           |
 | `tonette-place`     | Where you dragged the panel                                       | On localhost           |
 | `tonette-heard`     | Which buttons played which sounds, with their labels              | On localhost           |
 | `tonette-used`      | Which sounds your app uses, and when each was last seen           | On localhost           |
+| `tonette-fine`      | Which buttons are right with a Tap, with their labels             | On localhost           |
 | `tonette-update`    | When npm was last asked, the version it gave, and one you've seen | On localhost           |
 
-So for the people who use your app there's one entry, and only if they mute it.
+So for the people who use your app there are two entries at most, and only if they mute it or turn it down.
 
 **While you build,** the panel looks up which file a component is in, so that **Copy prompt** can name it. It asks your own development server for that.
 

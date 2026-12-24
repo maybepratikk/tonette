@@ -108,7 +108,7 @@ import { start } from "tonette/vanilla";
 start();
 ```
 
-That does what `<Sounds />` does: buttons, switches and menus sound by themselves, and [the panel](toolbar.md) is there on localhost. It takes `changes`, `sounds`, `links` and `typing`, and gives you a function that stops it. Add [the helper](toolbar.md#update-it) to your Vite config for **Save** and **Update**.
+That does what `<Sounds />` does: buttons, switches and menus sound by themselves, and [the panel](toolbar.md) is there on localhost. It takes `changes`, `sounds`, `links`, `typing` and `hover`, and gives you a function that stops it. Add [the helper](toolbar.md#update-it) to your Vite config for **Save** and **Update**.
 
 A page that nothing builds can take it from a CDN:
 
@@ -122,7 +122,7 @@ A page that nothing builds can take it from a CDN:
 
 Your panel is there on localhost, and nobody else gets it. There's no dev server to save with, so it has **Copy prompt**.
 
-`tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`. For the sounds without the panel, `setSounds` takes your settings and `listen` has controls sound by themselves. Leave `listen` out if you only want `play`.
+`tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `getVolume`, `setVolume`, [`soundSettings`](toolbar.md#let-people-mute-it), `animate`, `motion`, `motionCss` and `sounds`. For the sounds without the panel, `setSounds` takes your settings and `listen` has controls sound by themselves. Leave `listen` out if you only want `play`.
 
 The panel without React needs version 0.1.5 or later. It's tested with Vue 3.5 and Svelte 5 on Vite, and on plain pages. Nuxt, SvelteKit and Astro haven't been tried yet.
 
