@@ -151,7 +151,8 @@ The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a
 | `sound_edit`                              | A sound is changed. One drag is one change                      | `change`, such as "Tap pitch"                                                 |
 | `sound_undo`, `sound_redo`                | A change is taken back, or brought back                         |                                                                               |
 | `sound_pick`, `sound_fix`                 | Something is picked with Select, or the checker makes a change  |                                                                               |
-| `sound_play`                              | A sound is played on the page with all of them                  | `sound`                                                                       |
+| `sound_play`                              | A sound is played on the page with all of them                  | `sound`, `feel`                                                               |
+| `sound_feel`                              | That page is set to soft, medium or hard                        | `feel`                                                                        |
 | `sound_download`                          | A sound is saved as a WAV file                                  | `sound`                                                                       |
 | `match_site`                              | A site or CSS is matched                                        | `result`: matched, nothing_found, unreadable or too_many. `from`: link or css |
 | `code_copy`                               | Code is copied outside Install                                  | `what`: css, or the playground's example                                      |

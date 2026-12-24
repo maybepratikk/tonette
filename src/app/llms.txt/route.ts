@@ -75,7 +75,7 @@ Not everyone wants sounds. \`useMuted\` gives a React app a mute button, and \`s
 
 - [${site.name}](${page("/")}): hear every sound, change it, match the set to a website from its link, and check it for sounds that are too loud, too long or too alike
 - [Docs](${page("/docs")}): how to install it, what plays by itself, and how to play, change and mute the sounds from code
-- [Sounds](${page("/sounds")}): all 44 to play and save as WAV files, with the name each has in code
+- [Sounds](${page("/sounds")}): all 44 to play and save as WAV files, soft, medium or hard
 - [Playground](${page("/playground")}): CDs, bricks, a safe and more, each with sounds of its own to change
 - [Compare](${page("/compare")}): ${site.name} beside use-sound, react-sounds, soundcn and Cuelume, when to pick one of those, and what ${site.name} can't do
 - [FAQ](${page("/faq")}): short answers on price, size, frameworks, silence, muting and privacy

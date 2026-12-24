@@ -40,7 +40,7 @@ export default function ReactButtonClickSound() {
         <CodeBlock>
           {`"use client";\n\nimport { useRef } from "react";\n\nexport function SaveButton() {\n  const click = useRef<HTMLAudioElement>(null);\n\n  function onClick() {\n`}
           <New>
-            {`    click.current ??= new Audio("/tap.wav");\n    click.current.currentTime = 0;\n    click.current.play().catch(() => {});\n`}
+            {`    click.current ??= new Audio("/tap-medium.wav");\n    click.current.currentTime = 0;\n    click.current.play().catch(() => {});\n`}
           </New>
           {`  }\n\n  return <button onClick={onClick}>Save</button>;\n}`}
         </CodeBlock>

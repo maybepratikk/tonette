@@ -75,11 +75,15 @@ export default function NextjsUiSounds() {
           {">Quiet</button>"}
         </CodeBlock>
         <p className="text-body text-pretty">
-          All the names are with the{" "}
+          Here are{" "}
+          <OutsideLink href={`${guides}/docs/sounds.md`}>
+            all the names
+          </OutsideLink>
+          , and you can hear each sound on the{" "}
           <Link href={soundsPage.path} className={textLinkClass}>
-            sounds
+            sounds page
           </Link>
-          , where you can play each one.
+          .
         </p>
       </TextSection>
 

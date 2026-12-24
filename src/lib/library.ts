@@ -1,14 +1,11 @@
-import { length } from "./engine";
 import { exampleGroups } from "./examples";
-import { originals, soundNames, type SoundId } from "./sounds";
+import { soundNames, type SoundId } from "./sounds";
 import { tableRows } from "./tables";
 
 export interface LibrarySound {
   id: SoundId;
   name: string;
   about: string;
-  /** In seconds, with its tail. */
-  lasts: number;
 }
 
 /**
@@ -34,7 +31,6 @@ export function library() {
           id,
           name: soundNames[id],
           about,
-          lasts: length(originals[id]),
         };
       }),
   }));

@@ -2,8 +2,7 @@ import Link from "next/link";
 import { MuteButton } from "@/components/mute-button";
 import { OutsideLink, textLinkClass } from "@/components/outside-link";
 import { PageData } from "@/components/page-data";
-import { PageSounds } from "@/components/page-sounds";
-import { SoundList } from "@/components/sound-list";
+import { SoundCards } from "@/components/sound-cards";
 import { Code, Entry, TextSection } from "@/components/text";
 import { TextPage } from "@/components/text-page";
 import { howTos, soundsPage } from "@/lib/how-to";
@@ -27,7 +26,7 @@ export default function SoundsPage() {
     <TextPage
       path={path}
       title="Free UI sound effects"
-      about={`${count} interface sounds to play and save as WAV files, free for any project. Or install them in your app with one line, with no files at all.`}
+      about={`${count} interface sounds that belong together. Choose how hard they hit, press one to hear it, and save it as a WAV file.`}
       sections={[
         ...groups.map(({ id, title }) => ({ id, title })),
         { id: "picking", title: "Picking one" },
@@ -35,22 +34,8 @@ export default function SoundsPage() {
       ]}
     >
       <PageData trail={[{ title: "Free UI sound effects", path }]} />
-      <PageSounds />
-      <div className="-mb-6 flex items-center justify-between gap-4">
-        <p className="text-body text-pretty">
-          These are the sounds as they come. On the{" "}
-          <Link href="/" className={textLinkClass}>
-            homepage
-          </Link>{" "}
-          you can change them first.
-        </p>
-        <MuteButton className="size-8 shrink-0 pointer-coarse:size-10" />
-      </div>
-      {groups.map(({ id, title, sounds }) => (
-        <TextSection key={id} id={id} title={title}>
-          <SoundList sounds={sounds} />
-        </TextSection>
-      ))}
+      <SoundCards groups={groups} />
+      <MuteButton className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] size-10" />
       <TextSection id="picking" title="Picking one">
         <dl className="flex flex-col gap-3.5 text-body">
           <Entry label="Presses">
@@ -67,8 +52,9 @@ export default function SoundsPage() {
       <TextSection id="using" title="Using them">
         <dl className="flex flex-col gap-3.5 text-body">
           <Entry label="In a web app">
-            Install the package, and buttons, switches and menus play these by
-            themselves. The{" "}
+            Install the package, and buttons, switches and menus play by
+            themselves. Pick Soft or Wood in its panel to get Soft or Hard from
+            this page. The{" "}
             <Link href="/docs" className={textLinkClass}>
               docs
             </Link>{" "}
@@ -79,8 +65,11 @@ export default function SoundsPage() {
             .
           </Entry>
           <Entry label="On one button">
-            Play a WAV file or the sound’s name, such as{" "}
-            <Code>{`play("success")`}</Code>.{" "}
+            Play a WAV file, or a sound by{" "}
+            <OutsideLink href={`${guides}/docs/sounds.md`}>
+              its name
+            </OutsideLink>
+            , such as <Code>{`play("success")`}</Code>.{" "}
             <Link href={howTos.click.path} className={textLinkClass}>
               Three ways in React
             </Link>

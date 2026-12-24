@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { buttonClass } from "@/components/button";
 import { render, toWav } from "@/lib/render";
-import { originals } from "@/lib/sounds";
+import { feelSet } from "@/lib/feels";
 import { isMuted } from "../../toolbar/sounds";
 
 /** The guide's own code, to press. These two make their sound themselves. */
@@ -17,7 +17,7 @@ export function FileDemo() {
         if (isMuted()) return;
         // The same file as the page with all the sounds gives.
         click.current ??= new Audio(
-          URL.createObjectURL(toWav(await render(originals.tap))),
+          URL.createObjectURL(toWav(await render(feelSet("medium").tap))),
         );
         click.current.currentTime = 0;
         click.current.play().catch(() => {});
