@@ -93,7 +93,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 
 ## What's new
 
-**0.1.5 · 24 December 2026**
+**0.1.5 · 25 December 2026**
 
 - **Save, with no agent.** Press **Save** in the panel and what you changed is in your code. It takes the [helper](docs/toolbar.md#update-it) from 0.1.4, changes nothing else in your files, and [says so](docs/toolbar.md#keep-your-changes) when it isn't certain about something.
 - **Keys, a new preset.** It sounds like [a real keyboard](docs/realistic-sounds.md), and no two presses are quite the same.
