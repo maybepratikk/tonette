@@ -21,11 +21,15 @@ export const pages = [
   { label: "Playground", href: "/playground" },
   { label: "Compare", href: "/compare" },
   { label: "FAQ", href: "/faq" },
+];
+
+/** The ones about the site itself, which are only at the end of a page. */
+export const morePages = [
   { label: "Changelog", href: "/changelog" },
   { label: "Colophon", href: "/colophon" },
 ];
 
-/** Under those, or at the end of the page where there's no room. */
+/** Where else to find this, at the end of a page. GitHub is at the top too. */
 export const links = [
   {
     label: "GitHub",

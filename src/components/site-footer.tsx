@@ -1,78 +1,85 @@
 import { buttonClass } from "@/components/button";
 import { IconCupHot } from "@/components/icons";
-import { linkClass, Links, Pages } from "@/components/links";
-import { latest } from "@/lib/changelog";
-import { stars } from "@/lib/counts";
-import { author, supportUrl } from "@/lib/site";
+import { Links } from "@/components/links";
+import { author, links, morePages, pages, supportUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** The end of a page: who made this, how to thank them, and the other pages. */
-export async function SiteFooter({
+/**
+ * The end of a page: the other pages, where else to find this, who made it and
+ * how to thank them. On a phone the links are three columns, a kind each, and
+ * the last one starts where the button under it does.
+ */
+export function SiteFooter({
   menu,
 }: {
   /**
-   * The page's contents menu, if it has one. The footer then has only the
-   * links that menu had no room for: on a crowded one, the home page's, that
-   * goes by the window's height too.
+   * The page's contents menu, if it has one. The footer then leaves out the
+   * pages that menu has. A crowded one, the home page's, has them only in a
+   * high enough window.
    */
   menu?: "roomy" | "crowded";
 }) {
   const crowded = menu === "crowded";
-  const roomy = menu === "roomy";
   return (
     <footer
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t pt-4 text-[13px]/[1.5]",
-        roomy && "nav:gap-x-5",
+        "grid grid-cols-3 items-center gap-y-6 border-t pt-4 text-[13px]/[1.5] min-[22rem]:grid-cols-[1fr_1fr_auto] sm:flex sm:justify-between sm:gap-x-8 sm:gap-y-3",
+        !crowded && "sm:flex-wrap",
       )}
     >
-      {!crowded && (
-        <p className="text-muted-foreground">
-          Made by{" "}
-          <a
-            href={author.href}
-            target="_blank"
-            rel="noreferrer"
-            className="py-2 text-foreground"
-          >
-            {author.name}
-          </a>
-        </p>
-      )}
       <div
         className={cn(
-          "flex flex-wrap gap-x-5",
-          !crowded && "order-last w-full",
-          // Only llms.txt is left, so it goes beside who made this.
-          roomy && "nav:order-none nav:mr-auto nav:w-auto",
+          "contents sm:flex sm:flex-wrap sm:gap-x-5",
+          !crowded && "sm:order-last sm:w-full",
         )}
       >
-        {/* On a phone they're even rows, a kind each. */}
-        <Pages
-          version={latest()}
+        <Links
+          links={pages}
           className={cn(
-            "flex-wrap gap-x-5 max-sm:w-full",
+            // A row of their own on a wider screen.
+            "flex-col self-start sm:w-full sm:flex-row sm:gap-x-5",
+            menu === "roomy" && "nav:hidden",
             crowded && "tall:hidden",
-            roomy && "nav:hidden",
           )}
         />
         <Links
-          stars={await stars()}
-          className={cn(
-            "gap-x-5",
-            crowded && "taller:hidden",
-            roomy && "nav:hidden",
-          )}
+          links={[...morePages, { label: "llms.txt", href: "/llms.txt" }]}
+          className="flex-col self-start sm:flex-row sm:gap-x-5"
         />
-        <a href="/llms.txt" className={linkClass}>
-          llms.txt
-        </a>
+        <Links
+          links={links.map((link) => ({
+            ...link,
+            // The home page has it at the top.
+            className:
+              crowded && link.label === "GitHub" ? "sm:hidden" : undefined,
+          }))}
+          className="flex-col self-start sm:flex-row sm:gap-x-5"
+        />
       </div>
+      <p
+        className={cn(
+          "text-muted-foreground min-[22rem]:col-span-2",
+          crowded && "sm:hidden",
+        )}
+      >
+        Made by{" "}
+        <a
+          href={author.href}
+          target="_blank"
+          rel="noreferrer"
+          className="py-2 text-foreground"
+        >
+          {author.name}
+        </a>
+      </p>
       <a
         href={supportUrl}
         target="_blank"
         rel="noreferrer"
-        className={buttonClass("quiet", "pl-3")}
+        className={buttonClass(
+          "quiet",
+          "col-span-2 justify-self-end pl-3 min-[22rem]:col-span-1",
+        )}
       >
         <IconCupHot size={16} />
         Buy me a coffee

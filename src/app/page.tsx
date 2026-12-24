@@ -11,10 +11,10 @@ import { Panel } from "@/components/panel";
 import { SectionNav, type Section } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
+import { Star } from "@/components/star";
 import { TrackSounds } from "@/components/track-sounds";
 import { StructuredData } from "@/components/structured-data";
 import { Entry } from "@/components/text";
-import { latest } from "@/lib/changelog";
 import { groups } from "@/lib/controls";
 import { downloads, stars } from "@/lib/counts";
 import { exampleGroups } from "@/lib/examples";
@@ -44,19 +44,17 @@ export default async function Home() {
   const downloaded = await downloads();
   return (
     <>
-      <SectionNav
-        sections={sections}
-        menu="crowded"
-        version={latest()}
-        stars={await stars()}
-      />
+      <SectionNav sections={sections} menu="crowded" />
       <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-[max(1rem,env(safe-area-inset-right))] pb-40 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[calc(368px+max(1rem,env(safe-area-inset-right)))]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">
           <header id="introduction" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex h-6.5 items-baseline justify-between gap-4">
                 <h1 className="text-title">{site.name}</h1>
-                {downloaded && <Downloads {...downloaded} />}
+                <div className="flex items-center gap-3.5">
+                  {downloaded && <Downloads {...downloaded} />}
+                  <Star stars={await stars()} />
+                </div>
               </div>
               <p className="text-body text-pretty">
                 Design UI sound effects for your website or app. Press anything

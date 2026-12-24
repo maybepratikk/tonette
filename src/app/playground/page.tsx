@@ -22,7 +22,7 @@ export default function PlaygroundPage() {
         <header className="flex flex-col gap-1">
           <Link
             href="/"
-            className="mb-8 -ml-1 flex h-6.5 w-fit items-center gap-1.5 rounded-full pr-2 pl-1 text-[13px]/[1.5] text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground pointer-coarse:h-10"
+            className="mb-8 -ml-[9.5px] flex h-6.5 w-fit items-center gap-1.5 rounded-full pr-2 pl-1 text-[13px]/[1.5] text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground pointer-coarse:h-10"
           >
             <IconChevronLeftMedium size={18} />
             {site.name}

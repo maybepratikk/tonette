@@ -52,10 +52,9 @@
   color-scheme: dark;
 }
 
-/* On the home page: room for the contents with the other pages under them, and
-   with the links under those. */
-@custom-variant tall (@media (width >= 80rem) and (height >= 49rem));
-@custom-variant taller (@media (width >= 80rem) and (height >= 54rem));
+/* On the home page: room for the contents with the other pages under them, when
+   its longest section is open. */
+@custom-variant tall (@media (width >= 80rem) and (height >= 46rem));
 
 @theme inline {
   --color-background: var(--background);
