@@ -139,7 +139,7 @@ The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a
 
 | Event                                     | When                                                            | With                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `install_copy`                            | Something in Install is copied                                  | `method`: agent or manual. `what`: prompt, command, code, helper or selection |
+| `install_copy`                            | Something in Install is copied, on the home page or in the docs | `method`: agent or manual. `what`: prompt, command, code, helper or selection |
 | `install_tab`                             | Agent or Manual is chosen                                       | `method`                                                                      |
 | `github_click`, `x_click`, `coffee_click` | Our GitHub, X or Buy Me a Coffee is opened                      | `place`: menu, footer, panel or the section                                   |
 | `npm_click`, `portfolio_click`            | The package on npm, or Pratik's site, is opened                 | `place`                                                                       |

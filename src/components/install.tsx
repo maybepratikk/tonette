@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { OutsideLink } from "@/components/outside-link";
+import { textLinkClass } from "@/components/outside-link";
 import { Segmented } from "@/components/segmented";
-import { packageName } from "@/lib/site";
+import { command, prompt, SetupFiles } from "@/components/setup-files";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
@@ -13,66 +14,6 @@ const METHODS = [
   { value: "manual", label: "Manual" },
 ] as const;
 type Method = (typeof METHODS)[number]["value"];
-
-const command = `npm install ${packageName}`;
-const prompt = `Install ${packageName}, set it up in my app and give each moment its own sound, as its README says: ${command}`;
-/** What goes in the app's file, and the lines there that show where. */
-const LINES = [
-  { code: `import { Sounds } from "${packageName}";`, isNew: true },
-  { code: "" },
-  { code: "<body>" },
-  { code: "  {children}" },
-  { code: "  <Sounds />", isNew: true },
-  { code: "</body>" },
-];
-/** The same for its helper, which installs an update when you ask for it. */
-const HELPER = [
-  { code: `import { withTonette } from "${packageName}/next";`, isNew: true },
-  { code: "" },
-  { code: "export default withTonette(nextConfig);", isNew: true },
-];
-
-type Lines = { code: string; isNew?: boolean }[];
-const added = (lines: Lines) =>
-  lines.flatMap(({ code, isNew }) => (isNew ? code.trim() : [])).join("\n");
-
-/** A file someone adds lines to, with a button for only those. */
-function InFile({
-  name,
-  or,
-  lines,
-  onCopied,
-}: {
-  name: string;
-  or: string;
-  lines: Lines;
-  onCopied: () => void;
-}) {
-  return (
-    <>
-      <div className="flex items-center justify-between border-y p-3 pl-5">
-        <p className="text-sm/[1.5] text-muted-foreground">
-          <span className="text-foreground">{name}</span>, {or}
-        </p>
-        <CopyButton
-          label="Copy"
-          text={() => added(lines)}
-          onCopied={onCopied}
-        />
-      </div>
-      <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-muted-foreground">
-        <code>
-          {lines.map(({ code, isNew }, i) => (
-            <span key={i} className={cn(isNew && "text-foreground")}>
-              {code}
-              {"\n"}
-            </span>
-          ))}
-        </code>
-      </pre>
-    </>
-  );
-}
 
 /**
  * The same for everyone: what's changed on this page stays here. The sounds
@@ -134,31 +75,24 @@ export function Install() {
         >
           {isAgent ? prompt : command}
         </p>
-        {!isAgent && (
-          <>
-            <InFile
-              name="app/layout.tsx"
-              or="or App.tsx"
-              lines={LINES}
-              onCopied={() => copied("code")}
-            />
-            <InFile
-              name="next.config.ts"
-              or="for updates"
-              lines={HELPER}
-              onCopied={() => copied("helper")}
-            />
-          </>
-        )}
+        {!isAgent && <SetupFiles onCopied={copied} />}
       </div>
 
       <p className="text-body text-pretty">
         A toolbar comes with it, on localhost. That’s where you make the sounds
         yours: the panel here is just an example. The{" "}
-        <OutsideLink href={`https://www.npmjs.com/package/${packageName}`}>
-          README
-        </OutsideLink>{" "}
-        has the rest, and the config for Vite.
+        <Link href="/docs" className={textLinkClass}>
+          docs
+        </Link>{" "}
+        have the rest, like the config for Vite, with an{" "}
+        <Link href="/faq" className={textLinkClass}>
+          FAQ
+        </Link>{" "}
+        and a{" "}
+        <Link href="/compare" className={textLinkClass}>
+          comparison
+        </Link>{" "}
+        if you’re still deciding.
       </p>
     </section>
   );

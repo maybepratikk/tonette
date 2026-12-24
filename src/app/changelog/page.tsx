@@ -1,4 +1,5 @@
 import { OutsideLink } from "@/components/outside-link";
+import { Code } from "@/components/text";
 import { TextPage } from "@/components/text-page";
 import { releases } from "@/lib/changelog";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -29,9 +30,7 @@ function Words({ children }: { children: string }) {
           </OutsideLink>
         );
       return words.startsWith("`") ? (
-        <code key={i} className="font-mono text-xs text-foreground">
-          {words.slice(1, -1)}
-        </code>
+        <Code key={i}>{words.slice(1, -1)}</Code>
       ) : (
         <span key={i} className="text-foreground">
           {words.slice(2, -2)}
@@ -42,7 +41,11 @@ function Words({ children }: { children: string }) {
 
 export default function Changelog() {
   return (
-    <TextPage title="Changelog" about="What’s new in each version.">
+    <TextPage
+      path="/changelog"
+      title="Changelog"
+      about="What’s new in each version."
+    >
       <div className="flex flex-col gap-14">
         {releases().map(({ version, date, lead, groups }) => (
           <article

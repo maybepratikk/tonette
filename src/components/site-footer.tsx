@@ -8,14 +8,25 @@ import { cn } from "@/lib/utils";
 
 /** The end of a page: who made this, how to thank them, and the other pages. */
 export async function SiteFooter({
-  underContents = false,
+  menu,
 }: {
-  /** For the home page: only the links the contents menu had no room for. */
-  underContents?: boolean;
+  /**
+   * The page's contents menu, if it has one. The footer then has only the
+   * links that menu had no room for: on a crowded one, the home page's, that
+   * goes by the window's height too.
+   */
+  menu?: "roomy" | "crowded";
 }) {
+  const crowded = menu === "crowded";
+  const roomy = menu === "roomy";
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t pt-4 text-[13px]/[1.5]">
-      {!underContents && (
+    <footer
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t pt-4 text-[13px]/[1.5]",
+        roomy && "nav:gap-x-5",
+      )}
+    >
+      {!crowded && (
         <p className="text-muted-foreground">
           Made by{" "}
           <a
@@ -31,20 +42,27 @@ export async function SiteFooter({
       <div
         className={cn(
           "flex flex-wrap gap-x-5",
-          !underContents && "order-last w-full",
+          !crowded && "order-last w-full",
+          // Only llms.txt is left, so it goes beside who made this.
+          roomy && "nav:order-none nav:mr-auto nav:w-auto",
         )}
       >
-        {/* On a phone they're two even rows. */}
+        {/* On a phone they're even rows, a kind each. */}
         <Pages
           version={latest()}
           className={cn(
-            "gap-x-5 max-sm:w-full",
-            underContents && "tall:hidden",
+            "flex-wrap gap-x-5 max-sm:w-full",
+            crowded && "tall:hidden",
+            roomy && "nav:hidden",
           )}
         />
         <Links
           stars={await stars()}
-          className={cn("gap-x-5", underContents && "taller:hidden")}
+          className={cn(
+            "gap-x-5",
+            crowded && "taller:hidden",
+            roomy && "nav:hidden",
+          )}
         />
         <a href="/llms.txt" className={linkClass}>
           llms.txt

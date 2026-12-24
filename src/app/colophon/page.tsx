@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import { OutsideLink as To } from "@/components/outside-link";
 import { LinkPreviews } from "@/components/previews/link-previews";
+import { Entry } from "@/components/text";
 import { TextPage } from "@/components/text-page";
 import { pageMetadata } from "@/lib/page-metadata";
 import { author, packageName, site } from "@/lib/site";
@@ -11,18 +11,10 @@ export const metadata = pageMetadata({
   path: "/colophon",
 });
 
-function Entry({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[116px_1fr] gap-x-4">
-      <dt className="text-foreground">{label}</dt>
-      <dd className="text-pretty">{children}</dd>
-    </div>
-  );
-}
-
 export default function Colophon() {
   return (
     <TextPage
+      path="/colophon"
       title="Colophon"
       about={
         <>
