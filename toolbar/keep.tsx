@@ -9,6 +9,8 @@ import type { Saved } from "./save";
 import { Press } from "./update";
 
 const SAVED = 2000;
+/** The most an app takes to have what was saved. */
+const LOADED = 6000;
 
 /** What there is to say after a save, if it isn't all in the code. */
 function about({
@@ -74,11 +76,22 @@ export function Keep({
   const [blocked, setBlocked] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
+  // Until the app has what was saved, there'd still seem to be something to do.
+  const isLoading = did === "saved" && !empty && !answer?.saved.left;
   useEffect(() => {
     if (!did) return;
-    const timer = setTimeout(() => setDid(undefined), SAVED);
+    const timer = setTimeout(
+      () => setDid(undefined),
+      isLoading ? LOADED : SAVED,
+    );
     return () => clearTimeout(timer);
-  }, [did]);
+  }, [did, isLoading]);
+  // Something else was changed, and that isn't saved.
+  const [last, setLast] = useState({ at, empty });
+  if (last.at !== at || last.empty !== empty) {
+    setLast({ at, empty });
+    if (did === "saved" && !empty) setDid(undefined);
+  }
 
   // Ready to be copied by hand.
   useEffect(() => {
@@ -114,6 +127,8 @@ export function Keep({
   if (said && said[0] !== shown?.[0]) setShown(said);
   const isStale = answer?.saved.why === "different";
   const quiet = empty && "cursor-default text-label hover:bg-control";
+  // In one go with its word, and not once the app has loaded it.
+  const isQuiet = empty || did === "saved";
 
   return (
     <div>
@@ -148,23 +163,24 @@ export function Keep({
           }
           onClick={save ? pressSave : pressCopy}
           className={buttonClass(
-            empty ? "quiet" : "primary",
+            isQuiet ? "quiet" : "primary",
             cn(
               "h-9 flex-1",
-              quiet,
+              isQuiet && "cursor-default text-label hover:bg-control",
               empty && "active:scale-100",
-              did === "saved" && "text-foreground",
             ),
           )}
         >
           {save ? (
             <Swap
               swapped={did === "saved"}
+              // In its own colour, as one that turns from dark to light with
+              // the button would be lost on it halfway.
               to={
-                <>
+                <span className="flex items-center gap-1.5 text-foreground">
                   <IconCheckmark2Medium size={18} />
                   Saved
-                </>
+                </span>
               }
             >
               Save
