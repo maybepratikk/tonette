@@ -2,6 +2,7 @@ import type { Hover } from "@/lib/changes";
 import { down, up, type SoundId } from "@/lib/sounds";
 import {
   getReady,
+  getReadyNow,
   isKnown,
   NONE,
   play as playSound,
@@ -475,6 +476,10 @@ export function listen(options: Options = {}) {
     held = false;
     // The page scrolled instead.
     if (event.type === "pointercancel") action = null;
+    // Also for what its code plays later on, when Safari wouldn't start.
+    else if (action?.control)
+      if (event.pointerType === "mouse") getReady();
+      else getReadyNow();
     rest();
   };
 

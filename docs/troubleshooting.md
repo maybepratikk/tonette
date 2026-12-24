@@ -45,7 +45,7 @@ Go through these in order:
 
 1. **Press something first.** A browser keeps a page silent until someone clicks, taps or presses a key. This is also why nothing can play as a page loads.
 2. **Check that it isn't muted.** Look at the speaker in the panel, your own mute button or volume, and the browser's tab. All but the last are remembered, so it may have been turned off days ago.
-3. **Check your computer or phone.** Turn it up, and look at which speakers it uses. An iPhone that's set to silent also silences the sounds of web pages.
+3. **Check your computer or phone.** Turn it up, and look at which speakers it uses. An iPhone that's set to silent also silences the sounds of web pages, even though videos on them still play. A page can't tell, or change that. The speaker of a phone also hardly plays low sounds, like Dialog, which are clear with headphones.
 4. **Check that `<Sounds />` is on the page,** once, in the file that wraps every page. [Where that is](getting-started.md#by-hand)
 5. **Press a plain `<button>`.** If that sounds, Tonette works, and the problem is [the thing you pressed](#one-thing-stays-silent).
 

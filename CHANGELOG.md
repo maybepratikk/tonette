@@ -28,6 +28,9 @@ What you change in the panel is in your code with one press, and the panel is no
 
 ### Fixed
 
+- On an iPhone, sounds come back after a call, or after you've been in another app or tab. They could stay off until the page was loaded again.
+- In Safari, what your code plays long after a press is heard, also when that press made no sound of its own.
+- Sounds from while the page couldn't play no longer all come at once with the next press.
 - **Update** no longer says that it failed when pnpm installed the new version and only left out another package's build script.
 
 ## 0.1.4 - 2026-12-24
