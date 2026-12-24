@@ -283,8 +283,8 @@ export function useSelection({
     locate(found.plays.flatMap(({ scopes }) => scopes).concat(found.scopes));
     // The files it's in take a moment to look up.
     void Promise.all([
-      sourceOf(found.origin.inside),
-      sourceOf(found.origin.site ?? found.origin.file),
+      sourceOf(found.origin.insideAt ?? found.origin.inside),
+      sourceOf(found.origin.siteAt ?? found.origin.site ?? found.origin.file),
     ]).then(([inside, used]) => {
       const scopes = found.plays.flatMap(({ scopes }) => scopes);
       for (const { id, key, part } of new Set([...scopes, ...found.scopes])) {

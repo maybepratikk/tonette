@@ -1,4 +1,5 @@
 import { idOf, type Tag } from "@/lib/saving";
+import { lineIn, type Call } from "./call";
 import { versionOf, type Spot } from "./find";
 
 // Turns a place in the file the browser runs into the one that was written:
@@ -223,45 +224,43 @@ async function textFrom(file: string, place: string) {
 
 /** Where Turbopack puts code that changed while the page was open. */
 const MODULE = /^([^?]+)\?id=(.+)$/;
-/** At most how many lines it has around that. Any call takes more. */
-const AROUND = 4;
-
 /**
- * That address is the same for each version, and its lines are only those of
- * one file. So it's looked up in what there is now, if that has the same code
- * for the component.
+ * That address is the same for each version, and its lines are of one that can
+ * be gone. So it goes by the code of the component that's running, which has to
+ * be in what there is now, and once only.
  */
-async function inModule(
-  file: string,
-  line: number,
-  column: number,
-  code: string | undefined,
-): Promise<Found | null> {
-  const [, chunk, id] = file.match(MODULE)!;
+async function inModule({ site, tag, code }: Spot): Promise<Found | null> {
+  const [, chunk, id] = pathWith(site!).match(MODULE)!;
   const name = decodeURIComponent(decodeURIComponent(id));
   const path = name.match(/^\[project\]\/(.+?)[ +]\[/)?.[1];
+  if (!path) return null;
+  const all = { place: `/${path}` };
+  const running = code?.();
+  if (!running) return all;
+  const { text, made } = running;
+  const others = made
+    .filter((one) => pathWith(one.site) === pathWith(site!))
+    .map((one) => callAt(one.site, one.tag));
+  const call = callAt(site!, tag);
+  const line = lineIn(text, call, others);
+  if (line === undefined) return all;
+
   const get = async () => (await fetch(chunk)).text();
   const now = await get();
   const map = (await (await fetch(`${chunk}.map`)).json()) as SourceMap;
-  if (!path || now !== (await get())) return null;
-  if (code !== undefined && !now.includes(code)) return null;
-  const mine = map.sections?.filter(({ map }) =>
-    map.sources.some((source) => source?.endsWith(`/${path}`)),
-  );
-  if (mine?.length !== 1) return null;
-  const lines = now.split("\n");
-  const from = mine[0].offset.line + line - 1;
-  const at = Array.from({ length: AROUND + 1 }, (_, i) => from - i).filter(
-    (one) =>
-      /\bjsx(s|DEV)?["'\])]*$/.test(lines[one]?.slice(0, column - 1) ?? ""),
-  );
-  return at.length === 1 ? lookUp(map, at[0], column - 1) : null;
+  const [before, ...after] = now.split(text);
+  if (after.length !== 1 || now !== (await get())) return all;
+  const first = before.split("\n").length - 1;
+  return lookUp(map, first + line, call.column - 1) ?? all;
+}
+const pathWith = (site: string) => site.replace(/:\d+:\d+$/, "");
+function callAt(site: string, tag?: string): Call {
+  const [line, column] = site.split(":").slice(-2).map(Number);
+  return { line, column, tag };
 }
 
-async function find({
-  site,
-  code,
-}: Pick<Spot, "site"> & { code?: string }): Promise<Found | undefined> {
+async function find(spot: Spot): Promise<Found | undefined> {
+  const { site } = spot;
   const [, file, line, column] = site!.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
   const only = (place: string | undefined) => place && { place };
   // Vue only says the file.
@@ -286,8 +285,7 @@ async function find({
   const path = pathOf(file);
   let isNewer = false;
   let found: Found | null;
-  if (MODULE.test(file))
-    found = await inModule(file, Number(line), Number(column), code);
+  if (MODULE.test(file)) found = await inModule(spot);
   else {
     if (!maps.has(file)) {
       // Asking now would give the code that came after it.
@@ -315,10 +313,11 @@ async function find({
 }
 
 /** The file a place in the code is in, with the line where that can be told. */
-export async function sourceOf(site: string | undefined) {
-  if (!site) return undefined;
+export async function sourceOf(from: Spot | string | undefined) {
+  const spot = typeof from === "string" ? { site: from } : from;
+  if (!spot?.site) return undefined;
   try {
-    return (await find({ site }))?.place;
+    return (await find({ isLatest: false, ...spot }))?.place;
   } catch {
     return undefined;
   }
@@ -328,22 +327,19 @@ export async function sourceOf(site: string | undefined) {
  * The same for writing there: the line, and which code that's a line of. The
  * helper can tell from that whether it still is. Nothing if it isn't certain.
  */
-export async function provenAt({
-  site,
-  isLatest,
-  code: codeOf,
-}: Spot): Promise<Omit<Tag, "tag"> | undefined> {
+export async function provenAt(
+  spot: Spot,
+): Promise<Omit<Tag, "tag"> | undefined> {
+  const { site, isLatest } = spot;
   if (!site) return undefined;
   const isServer = site.startsWith("about://React/Server/");
   const isModule = site.includes("?id=") && !isServer;
-  const code = isModule ? codeOf?.() : undefined;
   // These don't say which version they're from.
   if ((isServer || isModule) && !isLatest) return undefined;
-  if (isModule && !code) return undefined;
   const made = madeAt(site);
   if (!isModule && !made) return undefined;
   try {
-    const found = await find({ site, code });
+    const found = await find(spot);
     if (!found || !/:\d+$/.test(found.place)) return undefined;
     const file = site
       .replace(/^about:\/\/React\/Server\//, "")

@@ -173,7 +173,8 @@ export function findMissing(
       taken[key] = part;
       const elements = isList ? like : [element];
       missing.push({
-        id: `${idOf(element)} ${elements.length}`,
+        // With the name, as others can have the same words.
+        id: `${key} ${idOf(element)} ${elements.length}`,
         name: isList ? few(3) : words,
         sound: found.get(element)!,
         key,
@@ -260,8 +261,8 @@ export function MissingSounds({
   useEffect(() => {
     if (!open) return;
     for (const one of all) {
-      const { site, file } = originOf(one.elements[0]);
-      void sourceOf(site ?? file).then((source) => {
+      const { siteAt, site, file } = originOf(one.elements[0]);
+      void sourceOf(siteAt ?? site ?? file).then((source) => {
         one.source = source;
       });
     }

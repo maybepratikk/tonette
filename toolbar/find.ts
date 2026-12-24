@@ -134,26 +134,54 @@ function latestOf(node: Node) {
 export interface Spot {
   /** As the browser sees that file: address:line:column. */
   site?: string;
+  tag?: string;
   /** Whether it's where that is in the code the page runs now. */
   isLatest: boolean;
-  /** The code of the component it's in. */
-  code?: () => string | undefined;
+  /** The code of the component it's in, and where that made what there is. */
+  code?: () => Running | undefined;
 }
+export interface Running {
+  text: string;
+  made: { site: string; tag?: string }[];
+}
+
+/** Plenty to tell the calls in a component apart. */
+const ENOUGH = 2000;
+
+function madeBy(owner: Node) {
+  const made: Running["made"] = [];
+  let left = ENOUGH;
+  const look = (first: Node | null | undefined) => {
+    for (let node = first; node && left-- > 0; node = node.sibling) {
+      const by = ownerOf(node);
+      const latest =
+        by && (by === owner || by === owner.alternate) && latestOf(node);
+      const site = latest && writtenAt(latest);
+      if (site) made.push({ site, tag: tagOf(node) });
+      look(node.child);
+    }
+  };
+  look(owner.child);
+  return made;
+}
+const tagOf = ({ type }: Node) => (typeof type === "string" ? type : undefined);
 
 function spotOf(node: Node): Spot {
   const source = node._debugSource;
   const owner = ownerOf(node);
   const code = () => {
-    const type = owner && (currentOf(owner) ?? owner).type;
-    const made = (type as { render?: unknown } | null)?.render ?? type;
-    return typeof made === "function" ? String(made) : undefined;
+    const now = owner && (currentOf(owner) ?? owner);
+    const type = now?.type as { render?: unknown } | null | undefined;
+    const made = type?.render ?? type;
+    if (!now || typeof made !== "function") return undefined;
+    return { text: String(made), made: madeBy(now) };
   };
   if (source)
     return { site: `${source.fileName}:${source.lineNumber}`, isLatest: true };
   // One that stays while its code changes keeps the place it had at first.
   const latest = latestOf(node);
   const site = latest && writtenAt(latest);
-  if (site) return { site, isLatest: true, code };
+  if (site) return { site, tag: tagOf(node), isLatest: true, code };
   // What's known of a component on the server comes along each time.
   return { site: writtenAt(node), isLatest: node.tag === undefined, code };
 }
