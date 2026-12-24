@@ -93,6 +93,11 @@ export function onPlay(listener: PlayListener) {
   };
 }
 
+/** The same for a press that's done, as phones don't start audio before. */
+export function getReadyNow() {
+  if (!isMuted()) wake();
+}
+
 /** Gets ready to play, once the page has shown what's pressed. */
 export function getReady() {
   if (!isMuted()) requestAnimationFrame(() => setTimeout(wake));

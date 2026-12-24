@@ -86,6 +86,7 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 ## Good to know before you install
 
 - **The first sound needs a press.** Browsers keep a page silent until someone clicks, taps or presses a key.
+- **An iPhone on silent has no sounds.** That goes for all web pages, though their videos still play.
 - **It works best with real controls.** Tonette goes by what an element is, like a `button` or `role="switch"`. A `div` with only a click handler is silent until you [give it a sound](docs/toolbar.md#give-an-element-its-sound-in-code).
 - **The panel is only there while you build.** Your production build leaves it out, and about 11 KB zipped remains.
 - **Not everyone wants sound.** Give people [a way to mute it](docs/toolbar.md#let-people-mute-it). It's a few lines.

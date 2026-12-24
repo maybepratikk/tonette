@@ -507,17 +507,81 @@ export function schedule(
 }
 
 let context: AudioContext | undefined;
-const contextNow = () =>
-  (context ??= new AudioContext({ latencyHint: "interactive" }));
+function contextNow() {
+  if (!context) {
+    context = new AudioContext({ latencyHint: "interactive" });
+    lookAfter(context);
+  }
+  return context;
+}
 
 /**
  * Gets ready to play. The first time takes a while, so this is for when a
- * press begins, as the sound is for when it ends.
+ * press begins, as the sound is for when it ends. A finger only counts once
+ * it's lifted, and phones start audio for a few seconds after that.
  */
 export function wake() {
-  if (!context && navigator.userActivation?.isActive) contextNow();
+  if (navigator.userActivation?.isActive === false) return;
+  const ctx = contextNow();
+  if (ctx.state !== "running") start(ctx);
 }
 
+/** Until it plays, when that has been asked for. */
+let starting: Promise<unknown> | undefined;
+function start(ctx: AudioContext) {
+  const now = ctx.resume();
+  starting = now;
+  const done = () => {
+    if (starting === now) starting = undefined;
+  };
+  now.then(done, done);
+  return now;
+}
+
+/** Longer than any clock takes for one step, in milliseconds. */
+const STUCK = 250;
+
+/**
+ * Has it play again after a call, or another app or tab. An iPhone can say
+ * that it's running then while its clock stands still, and it only starts for
+ * a press.
+ */
+function lookAfter(ctx: AudioContext) {
+  let at = -1;
+  let since = 0;
+  let pressed = 0;
+  const look = ({ timeStamp }: Event) => {
+    at = ctx.currentTime;
+    since = performance.now();
+    pressed = timeStamp;
+  };
+  const isStuck = (event: Event) => {
+    if (ctx.state === "running" && ctx.currentTime === at)
+      // A busy page can hear of two presses at once, or of one late.
+      return (
+        Math.min(performance.now() - since, event.timeStamp - pressed) > STUCK
+      );
+    look(event);
+    return false;
+  };
+  const onPress = (event: Event) => {
+    if (!event.isTrusted) return;
+    if (isStuck(event)) {
+      look(event);
+      void ctx.suspend().catch(() => {});
+      start(ctx);
+    } else if (ctx.state !== "running") start(ctx);
+  };
+  const early = { capture: true, passive: true };
+  // Only looks, so that a press soon after can tell.
+  for (const type of ["pointerdown", "pageshow", "focus", "visibilitychange"])
+    window.addEventListener(type, isStuck, early);
+  for (const type of ["pointerup", "click", "keydown"])
+    window.addEventListener(type, onPress, early);
+}
+
+/** Later than this, in milliseconds, and it's no longer for its press. */
+const LATE = 1000;
 /** Closer together than this, in seconds, and it's one moment. */
 const MOMENT = 0.02;
 /** How many can sound at one moment as loud as they are. */
@@ -545,17 +609,26 @@ export function play(
   // Browsers hold audio until someone clicks, taps or presses a key.
   if (navigator.userActivation?.hasBeenActive === false) return () => {};
   const ctx = contextNow();
-  if (ctx.state !== "running") void ctx.resume();
+  const waiting = ctx.state !== "running" ? start(ctx) : starting;
 
   const out = schedule(ctx, settings, ctx.currentTime + 0.005, {
     ...options,
     gain: (options?.gain ?? 1) * roomFor(performance.now() / 1000),
   });
-  const done = setTimeout(
-    () => out.disconnect(),
-    length(settings) * 1000 + 500,
+  const end = (after: number) => setTimeout(() => out.disconnect(), after);
+  const lasts = length(settings) * 1000 + 500;
+  // It waits for the audio, but not to come along with a later press.
+  let done = end(waiting ? LATE : lasts);
+  let isOver = false;
+  waiting?.then(
+    () => {
+      clearTimeout(done);
+      if (!isOver) done = end(lasts);
+    },
+    () => {},
   );
   return () => {
+    isOver = true;
     clearTimeout(done);
     out.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
     setTimeout(() => out.disconnect(), 80);
