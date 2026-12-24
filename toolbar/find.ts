@@ -32,6 +32,9 @@ interface Node {
   name?: string;
   return?: Node | null;
   child?: Node | null;
+  index?: number;
+  alternate?: Node | null;
+  memoizedProps?: unknown;
   sibling?: Node | null;
   owner?: Node | null;
   _debugOwner?: Node | null;
@@ -71,10 +74,35 @@ const ownerOf = (node: Node) => node._debugOwner ?? node.owner;
 // Writing out a stack is slow, and a page has thousands of elements.
 const sites = new WeakMap<object, string | undefined>();
 
+/** What React was given for this, by each of the two versions it keeps. */
+function givenFor(node: Node) {
+  const around = node.return;
+  const mine = [node, node.alternate].map((one) => one?.memoizedProps);
+  const isIt = (one: { props?: unknown } | null | undefined) =>
+    !!one?.props && mine.includes(one.props);
+  return [around, around?.alternate].flatMap((one) => {
+    const props = one?.memoizedProps as { children?: unknown } | undefined;
+    // A list has nothing around it, and is what it's given.
+    const given = Array.isArray(props) ? props : props?.children;
+    if (!Array.isArray(given)) return isIt(given!) ? [given as Node] : [];
+    const at = given[node.index ?? 0];
+    const found = isIt(at) ? at : given.find(isIt);
+    return found ? [found as Node] : [];
+  });
+}
+
 /** Where its JSX is, as the browser sees that file: address:line:column. */
 function siteOf(node: Node) {
   const source = node._debugSource;
   if (source) return `${source.fileName}:${source.lineNumber}`;
+  const first = writtenAt(node);
+  // One that stays while its code changes keeps the place it had before.
+  return givenFor(node)
+    .map(writtenAt)
+    .reduce((a, b) => (versionOf(b) > versionOf(a) ? b : a), first);
+}
+
+function writtenAt(node: Node) {
   const made = node._debugStack ?? node.debugStack;
   if (!made || typeof made === "string") return siteIn(made);
   if (!sites.has(made)) sites.set(made, siteIn(made.stack));
@@ -88,6 +116,10 @@ function siteIn(stack: string | null | undefined) {
     .filter((line) => /:\d+:\d+\)?$/.test(line))[1];
   return line?.replace(/^\s*at (?:.*? \()?|^[^@]*@|\)$/g, "");
 }
+
+/** When the file was made, in the way Vite puts that in its address. */
+export const versionOf = (address: string | undefined) =>
+  Number(address?.match(/[?&]t=(\d+)/)?.[1] ?? 0);
 
 /** The same without what changes each time the file is built. */
 export const steady = (site: string | undefined) =>

@@ -1,3 +1,5 @@
+import { versionOf } from "./find";
+
 // Turns a place in the file the browser runs into the one that was written:
 // src/components/tile.tsx:5. Only to help find it, so it may well not know.
 
@@ -69,6 +71,18 @@ function inProject(place: string) {
   return known?.[1] ?? path.split("/").slice(-3).join("/");
 }
 
+// Vite gives a file that changed another address, and the new code at the old
+// one as well. A line in the old code is then no line in what's there.
+const newest = new Map<string, number>();
+if (typeof PerformanceObserver !== "undefined")
+  new PerformanceObserver((list) => {
+    for (const { name } of list.getEntries())
+      if (versionOf(name)) {
+        const path = name.replace(/\?.*/, "");
+        newest.set(path, Math.max(versionOf(name), newest.get(path) ?? 0));
+      }
+  }).observe({ type: "resource", buffered: true });
+
 const maps = new Map<string, Promise<SourceMap | null>>();
 
 async function mapOf(file: string): Promise<SourceMap | null> {
@@ -123,6 +137,8 @@ async function find(site: string): Promise<string | undefined> {
   // Only what this app serves itself.
   if (!/^https?:/.test(file) || !column) return inProject(`${file}:${line}`);
   if (new URL(file).origin !== location.origin) return undefined;
+  const path = file.replace(/\?.*/, "");
+  if (versionOf(file) < (newest.get(path) ?? 0)) return inProject(path);
   if (!maps.has(file)) maps.set(file, mapOf(file));
   const map = await maps.get(file);
   const place = map && lookUp(map, Number(line) - 1, Number(column) - 1);
@@ -140,7 +156,7 @@ async function find(site: string): Promise<string | undefined> {
 /** Leaves out what was looked up before the code last changed. */
 export const lookAgain = () => maps.clear();
 
-/** The file and line a place in the code was written at, if it can be told. */
+/** The file a place in the code is in, with the line where that can be told. */
 export async function sourceOf(site: string | undefined) {
   if (!site) return undefined;
   try {

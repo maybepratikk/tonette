@@ -9,8 +9,9 @@ import {
   type PlayOptions,
   type SoundSet,
 } from "../toolbar/sounds";
+import { begin, type StartOptions } from "./start";
 
-// Everything that works without React. It has no panel.
+// Everything that works without React.
 
 export { animate, motion, motionCss } from "@/lib/motion";
 export type { Options, PlayOptions, SoundSet };
@@ -29,4 +30,15 @@ export function play(
 ) {
   claim();
   return playSound(sound, options);
+}
+
+/**
+ * Has the app sound by itself, and during development it has the panel to
+ * change how. Gives a function that stops it.
+ */
+export function start(options: StartOptions = {}) {
+  // Builds for production drop all of this, and the panel's file with it.
+  if (process.env.NODE_ENV !== "production")
+    return begin(options, async () => (await import("./own-react")).panel());
+  return begin(options);
 }

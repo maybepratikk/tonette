@@ -405,15 +405,15 @@ test("never outside the project, or in what it installed", () => {
 
 test("start() in a script, in Vue and in Svelte", () => {
   const plain = project({
-    "main.js": `import { start } from "tonette/page";\n\nstart();\n`,
+    "main.js": `import { start } from "tonette/vanilla";\n\nstart();\n`,
   });
   assert.equal(plain.save({}, { tap: { pitch: 1 } }).changes, true);
   assert.equal(
     plain.read("main.js"),
-    `import { start } from "tonette/page";\nimport { changes } from "./sound-changes";\n\nstart({ changes });\n`,
+    `import { start } from "tonette/vanilla";\nimport { changes } from "./sound-changes";\n\nstart({ changes });\n`,
   );
   const more = project({
-    "main.js": `import { start } from "tonette/page";\n\nstart({ links: true });\n`,
+    "main.js": `import { start } from "tonette/vanilla";\n\nstart({ links: true });\n`,
   });
   assert.equal(more.save({}, { tap: { pitch: 1 } }).changes, true);
   assert.match(more.read("main.js"), /start\(\{ links: true, changes \}\);/);
@@ -421,11 +421,11 @@ test("start() in a script, in Vue and in Svelte", () => {
   for (const [name, text] of [
     [
       "src/App.vue",
-      `<!-- <script> isn't one --><script setup lang="ts">\nimport { start } from "tonette/page";\n\nstart();\n</script>\n\n<template>\n  <button>{{ "<b>" }}</button>\n</template>\n`,
+      `<!-- <script> isn't one --><script setup lang="ts">\nimport { start } from "tonette/vanilla";\n\nstart();\n</script>\n\n<template>\n  <button>{{ "<b>" }}</button>\n</template>\n`,
     ],
     [
       "src/routes/+layout.svelte",
-      `<script lang="ts">\n  import { start } from "tonette/page";\n\n  start();\n</script>\n\n{#if true}<button>Hi</button>{/if}\n`,
+      `<script lang="ts">\n  import { start } from "tonette/vanilla";\n\n  start();\n</script>\n\n{#if true}<button>Hi</button>{/if}\n`,
     ],
   ]) {
     const app = project({ [name]: text });

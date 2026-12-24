@@ -155,7 +155,7 @@ function imported({ tree }: File, name: string, from: string[]) {
           return { name: each.local.name, from: node.source.value };
 }
 
-const MODULES = [`${packageName}/vanilla`, `${packageName}/page`];
+const MODULES = [`${packageName}/vanilla`, `${packageName}/plain`];
 
 export function startsIn(project: Project): Start[] {
   const found: Start[] = [];

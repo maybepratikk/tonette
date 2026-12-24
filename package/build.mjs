@@ -12,7 +12,7 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import ts from "typescript";
 import { changed } from "./pinned.mjs";
 
@@ -57,9 +57,58 @@ if (differences.length)
     `The sounds that come from an app's \`changes\` aren't what they were. See package/pinned.mjs.\n${differences.slice(0, 5).join("\n")}${differences.length > 5 ? `\nand ${differences.length - 5} more` : ""}`,
   );
 
+/**
+ * An app with React lends the panel its own, and any other gets one that comes
+ * along, so what the panel imports from it is read from there (package/react.ts).
+ */
+const REACT = {
+  react: "react",
+  "react/jsx-runtime": "jsx",
+  "react-dom": "dom",
+  "react-dom/client": "client",
+};
+const lentReact = {
+  name: "lent-react",
+  setup(build) {
+    const filter = /^react(-dom)?(\/(jsx-runtime|client))?$/;
+    build.onResolve({ filter }, ({ path, importer }) => {
+      if (/[\\/](package[\\/]own-react\.ts$|node_modules[\\/])/.test(importer))
+        return undefined;
+      return /[\\/]package[\\/](index\.tsx|app-react\.ts)$/.test(importer)
+        ? { path, external: true }
+        : { path, namespace: "lent" };
+    });
+    build.onLoad({ filter: /.*/, namespace: "lent" }, ({ path }) => ({
+      resolveDir: root,
+      contents: `import { held } from "./package/react.ts";\n${Object.keys(
+        require(path),
+      )
+        .filter((name) => !name.startsWith("__"))
+        .map((name) => `export const ${name} = held.${REACT[path]}.${name};`)
+        .join("\n")}`,
+    }));
+    // The one that comes along is the short one, whatever the app is built for.
+    build.onLoad(
+      { filter: /node_modules[\\/](react|react-dom|scheduler)[\\/].*\.js$/ },
+      ({ path }) => ({
+        contents: readFileSync(path, "utf8").replaceAll(
+          "process.env.NODE_ENV",
+          '"production"',
+        ),
+      }),
+    );
+  },
+};
+
 const result = await build({
   absWorkingDir: root,
-  entryPoints: ["package/index.tsx", "package/vanilla.ts", "toolbar/panel.tsx"],
+  entryPoints: [
+    "package/index.tsx",
+    "package/vanilla.ts",
+    "package/plain.ts",
+    "package/own-react.ts",
+    "toolbar/panel.tsx",
+  ],
   outdir: out,
   entryNames: "[name]",
   bundle: true,
@@ -70,7 +119,7 @@ const result = await build({
   target: "es2022",
   jsx: "automatic",
   chunkNames: "shared-[hash]",
-  external: ["react", "react-dom"],
+  plugins: [lentReact],
   // Left for the app's own build to fill in. That's what drops the panel.
   define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
   alias: { "@/components/icons": "./toolbar/icons.tsx" },
@@ -118,6 +167,11 @@ async function styles() {
 const declarationsOf = (file) =>
   ts.transpileDeclaration(read(file), { compilerOptions: {} }).outputText;
 
+/** How an app says what's different, which the panel's words are for. */
+const [, changeTypes] = declarationsOf("src/lib/changes.ts")
+  .replaceAll("SoundId", "SoundName")
+  .match(/(export type PresetName[^]*?)\/\*\* What an app gives/);
+
 const vanillaTypes = `${declarationsOf("src/lib/engine.ts")
   .match(/export interface (Sound|PlayOptions) \{[^]*?\n\}/g)
   .join("\n\n")
@@ -160,6 +214,21 @@ export declare function setSounds(sounds?: SoundSet): void;
  * function that stops it. With React, \`<Sounds />\` does this.
  */
 export declare function listen(options?: Options): () => void;
+export interface StartOptions extends Options {
+  /** The sounds that differ, and any under a name of your own. */
+  sounds?: SoundSet;
+  /**
+   * What's different about the sounds, on top of \`sounds\`. The panel says it
+   * in the same words, and saves it here.
+   */
+  changes?: Changes;
+}
+
+/**
+ * Has the app sound by itself, with a panel in development, and gives a
+ * function that stops it. With React, \`<Sounds />\` does this.
+ */
+export declare function start(options?: StartOptions): () => void;
 /** Mutes the app in this browser until it's turned back on. */
 export declare function setMuted(muted: boolean): void;
 /** Whether this browser is muted. */
@@ -168,23 +237,24 @@ export declare function isMuted(): boolean;
 ${declarationsOf("src/lib/motion.ts")
   .replace(/^import .*\n/m, "")
   .trim()}
+
+${changeTypes.trim()}
 `;
 
-/** How an app says what's different, which the panel's words are for. */
-const [, changeTypes] = declarationsOf("src/lib/changes.ts")
-  .replaceAll("SoundId", "SoundName")
-  .match(/(export type PresetName[^]*?)\/\*\* What an app gives/);
-
 const types = `import type { ReactNode } from "react";
-import type { Options, Sound, SoundName, SoundSet, setMuted } from "./vanilla.js";
+import type { Changes, Options, SoundSet, setMuted } from "./vanilla.js";
 
 export { animate, motion, motionCss, play, setMuted, sounds } from "./vanilla.js";
 export type {
+  Changes,
   Motion,
   PlayOptions,
+  PresetName,
   Sound,
+  SoundChange,
   SoundName,
   SoundSet,
+  WholeChange,
 } from "./vanilla.js";
 
 export interface SoundsProps extends Options {
@@ -201,7 +271,6 @@ export interface SoundsProps extends Options {
   changes?: Changes;
 }
 
-${changeTypes}
 /** Put it in the layout once. The app then sounds, with a panel in development. */
 export declare function Sounds(props: SoundsProps): ReactNode;
 /** Whether the app is muted in this browser, and a function to change it. */
@@ -210,16 +279,18 @@ export declare function useMuted(): readonly [boolean, typeof setMuted];
 
 /** The licences of what's built into the panel, which ask to come along. */
 function notices() {
-  const names = new Set(["tailwindcss"]);
+  const names = new Map([
+    ["tailwindcss", join(root, "node_modules/tailwindcss")],
+  ]);
   const files = [result, saver].flatMap(({ metafile }) =>
     Object.keys(metafile.inputs),
   );
   for (const file of files) {
-    const [, name] = file.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/) ?? [];
-    if (name) names.add(name);
+    const [folder, name] =
+      file.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/) ?? [];
+    if (name) names.set(name, join(root, folder));
   }
-  const texts = [...names].sort().map((name) => {
-    const folder = join(root, "node_modules", name);
+  const texts = [...names].sort().map(([name, folder]) => {
     const file = ["LICENSE", "LICENSE.md", "license"].find((file) =>
       statSync(join(folder, file), { throwIfNoEntry: false }),
     );
@@ -263,9 +334,12 @@ const css = await styles();
 for (const { path, text } of result.outputFiles) {
   if (path.endsWith(".css")) continue;
   // What's bundled loses the marks that say it runs in the browser.
-  const code = text
+  let code = text
     .replace(/^\s*"use client";\n/gm, "")
     .replace(/\bPANEL_CSS\b/, () => JSON.stringify(css));
+  // Nobody reads React in there.
+  if (path.endsWith("own-react.js"))
+    ({ code } = await transform(code, { minify: true, target: "es2022" }));
   writeFileSync(
     path,
     path.endsWith("index.js") ? `"use client";\n${code}` : code,
@@ -287,6 +361,12 @@ export declare function tonette(): { name: string };
 `,
 );
 writeFileSync(join(out, "vanilla.d.ts"), vanillaTypes);
+writeFileSync(
+  join(out, "plain.d.ts"),
+  `/** The same for a page without a bundler: the panel is there on localhost. */
+export * from "./vanilla.js";
+`,
+);
 writeFileSync(join(out, "THIRD-PARTY-LICENSES.txt"), notices());
 copyFileSync(join(root, "package/README.md"), join(out, "README.md"));
 for (const file of ["LICENSE", "CHANGELOG.md"])
@@ -330,6 +410,7 @@ writeFileSync(
       exports: {
         ".": { types: "./index.d.ts", default: "./index.js" },
         "./vanilla": { types: "./vanilla.d.ts", default: "./vanilla.js" },
+        "./plain": { types: "./plain.d.ts", default: "./plain.js" },
         "./next": { types: "./next.d.ts", default: "./next.js" },
         "./vite": { types: "./vite.d.ts", default: "./vite.js" },
         "./package.json": "./package.json",

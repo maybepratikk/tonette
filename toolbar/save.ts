@@ -12,7 +12,8 @@ import { lookAgain, sourceOf } from "./source";
 /** The one place all of these were written at, if there is one. */
 async function placeOf(sites: (string | undefined)[]) {
   const isOne = new Set(sites.map(steady)).size === 1;
-  return isOne ? sourceOf(sites[0]) : undefined;
+  const place = isOne ? await sourceOf(sites[0]) : undefined;
+  return place && /:\d+$/.test(place) ? place : undefined;
 }
 
 /** What has to change in the code for a part, or nothing if that's a guess. */

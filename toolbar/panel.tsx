@@ -496,6 +496,9 @@ function show(given: Given, options: Options) {
   root?.render(<Toolbar given={given} options={options} />);
 }
 
+/** How long it can take to come back, as its files are asked for again. */
+const BACK = 200;
+
 /** Shows the panel over the app. Gives a function that takes it away. */
 export function mount(given: Given, options: Options = {}) {
   clearTimeout(leaving);
@@ -524,6 +527,6 @@ export function mount(given: Given, options: Options = {}) {
       root?.unmount();
       host?.remove();
       root = host = undefined;
-    });
+    }, BACK);
   };
 }
