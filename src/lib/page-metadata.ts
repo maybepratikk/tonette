@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/site";
 
-// The home page's, src/app/opengraph-image.png.
+// The home page's, src/app/opengraph-image.png, for every page.
 const picture = {
   url: "/opengraph-image.png",
   width: 2400,
@@ -17,13 +17,10 @@ export function pageMetadata({
   title,
   description,
   path,
-  ownPicture = false,
 }: {
   title: string;
   description: string;
   path: string;
-  /** Whether there's an opengraph-image.png beside it. */
-  ownPicture?: boolean;
 }): Metadata {
   return {
     title: `${title}: ${site.name}`,
@@ -36,7 +33,7 @@ export function pageMetadata({
       title: `${title}: ${site.name}`,
       description,
       locale: "en_US",
-      ...(!ownPicture && { images: picture }),
+      images: picture,
     },
   };
 }
