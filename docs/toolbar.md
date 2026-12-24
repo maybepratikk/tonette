@@ -227,7 +227,7 @@ export function MuteButton() {
 When a newer version is out, the panel's button gets a small dot. Open the panel, and there's a line above the buttons:
 
 - **The version** shows what's new in it.
-- **Update** installs it, starts your dev server again and reloads the page. The panel then says that you have it. What you changed stays, and your terminal shows the command it ran.
+- **Update** installs it, starts your dev server again and reloads the page. The panel then says that you have it. What you changed stays, and your terminal shows the command it ran. If the version is very new, pnpm may also add a line about it to `pnpm-workspace.yaml`, under `minimumReleaseAgeExclude`. That's pnpm's own doing, and you can keep it.
 
 The dot goes once you've seen it.
 
