@@ -21,6 +21,3 @@ export const howTos = {
 } as const;
 
 export type HowTo = (typeof howTos)[keyof typeof howTos];
-
-/** The page that lists all the sounds. */
-export const soundsPage = { path: "/sounds", updated: "2026-12-24" };

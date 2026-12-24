@@ -4,7 +4,7 @@ import { GuidePage } from "@/components/guide-page";
 import { OutsideLink, textLinkClass } from "@/components/outside-link";
 import { PageSounds } from "@/components/page-sounds";
 import { Code, CodeBlock, Entry, New, TextSection } from "@/components/text";
-import { howTos, soundsPage } from "@/lib/how-to";
+import { howTos } from "@/lib/how-to";
 import { pageMetadata } from "@/lib/page-metadata";
 import { packageName, site } from "@/lib/site";
 
@@ -30,17 +30,18 @@ export default function ReactButtonClickSound() {
       <PageSounds />
       <TextSection id="file" title="With an audio file">
         <p className="text-body text-pretty">
-          Put the file in your <Code>public</Code> folder. If you need one, save
-          Tap from the{" "}
-          <Link href={soundsPage.path} className={textLinkClass}>
-            free UI sounds
-          </Link>{" "}
-          here.
+          Put the file in your <Code>public</Code> folder. If you need one, go
+          to the{" "}
+          <Link href="/" className={textLinkClass}>
+            homepage
+          </Link>
+          , press Edit, pick a sound and download it. Here it’s called{" "}
+          <Code>click.wav</Code>.
         </p>
         <CodeBlock>
           {`"use client";\n\nimport { useRef } from "react";\n\nexport function SaveButton() {\n  const click = useRef<HTMLAudioElement>(null);\n\n  function onClick() {\n`}
           <New>
-            {`    click.current ??= new Audio("/tap-medium.wav");\n    click.current.currentTime = 0;\n    click.current.play().catch(() => {});\n`}
+            {`    click.current ??= new Audio("/click.wav");\n    click.current.currentTime = 0;\n    click.current.play().catch(() => {});\n`}
           </New>
           {`  }\n\n  return <button onClick={onClick}>Save</button>;\n}`}
         </CodeBlock>

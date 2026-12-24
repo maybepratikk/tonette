@@ -18,7 +18,6 @@ export const guides = `https://github.com/${repo}/blob/main`;
 /** This site's other pages, in a group of their own under the contents. */
 export const pages = [
   { label: "Docs", href: "/docs" },
-  { label: "Sounds", href: "/sounds" },
   { label: "Playground", href: "/playground" },
   { label: "Compare", href: "/compare" },
   { label: "FAQ", href: "/faq" },

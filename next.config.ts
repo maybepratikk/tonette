@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // errors still show.
   devIndicators: false,
   // Pages with a live count are made again on the server, and read this then.
-  outputFileTracingIncludes: { "/*": ["./CHANGELOG.md", "./README.md"] },
+  outputFileTracingIncludes: { "/*": ["./CHANGELOG.md"] },
 };
 
 export default nextConfig;

@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { repo, site } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "use-sound alternatives compared",
+  title: "Compare",
   description: `${site.name} beside use-sound, react-sounds, soundcn and Cuelume: what each one comes with, how much it adds, and which one suits your app.`,
   path: "/compare",
 });

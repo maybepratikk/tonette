@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GuidePage } from "@/components/guide-page";
 import { OutsideLink, textLinkClass } from "@/components/outside-link";
 import { Code, CodeBlock, Entry, New, TextSection } from "@/components/text";
-import { howTos, soundsPage } from "@/lib/how-to";
+import { howTos } from "@/lib/how-to";
 import { pageMetadata } from "@/lib/page-metadata";
 import { guides, packageName, site } from "@/lib/site";
 
@@ -80,8 +80,8 @@ export default function NextjsUiSounds() {
             all the names
           </OutsideLink>
           , and you can hear each sound on the{" "}
-          <Link href={soundsPage.path} className={textLinkClass}>
-            sounds page
+          <Link href="/" className={textLinkClass}>
+            homepage
           </Link>
           .
         </p>
