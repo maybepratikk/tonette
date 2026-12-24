@@ -23,8 +23,9 @@ export const pages = [
   { label: "FAQ", href: "/faq" },
 ];
 
-/** The ones about the site itself, which are only at the end of a page. */
+/** The others, which are only at the end of a page. */
 export const morePages = [
+  { label: "Guides", href: "/guides" },
   { label: "Changelog", href: "/changelog" },
   { label: "Colophon", href: "/colophon" },
 ];

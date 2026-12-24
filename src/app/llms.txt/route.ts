@@ -80,6 +80,8 @@ Nothing plays on hover. \`<Sounds hover />\` turns on one very quiet sound for i
 - [Playground](${page("/playground")}): CDs, bricks, a safe and more, each with sounds of its own to change
 - [Compare](${page("/compare")}): ${site.name} beside use-sound, react-sounds, soundcn and Cuelume, when to pick one of those, and what ${site.name} can't do
 - [FAQ](${page("/faq")}): short answers on price, size, frameworks, silence, muting and privacy
+- [Click sounds on React buttons](${page("/guides/react-button-click-sound")}): with an audio file, with Web Audio, or with a library
+- [UI sounds in Next.js](${page("/guides/nextjs-ui-sounds")}): where they go in the App Router and the Pages Router
 - [Changelog](${page("/changelog")}): what's new in each version of the package
 
 ## Optional
