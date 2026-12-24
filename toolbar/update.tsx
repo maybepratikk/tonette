@@ -7,8 +7,7 @@ import { copy } from "./copy-prompt";
 import { hasHelper, update } from "./helper";
 
 /** With its number, as pnpm leaves out a version that's less than a day old. */
-const commandFor = (version: string) =>
-  `npm install ${packageName}@${version}`;
+const commandFor = (version: string) => `npm install ${packageName}@${version}`;
 
 const changelog = (version: string) =>
   `https://tonette.maybepratik.com/changelog#v${version}`;
