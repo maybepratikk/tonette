@@ -124,14 +124,14 @@ The site is dark, quiet and flat.
 
 ## Stars and downloads
 
-The stars beside the GitHub link and the downloads beside the headline are made with the page (`src/lib/counts.ts`), and made again on the server when someone visits after five minutes. Visitors' browsers never ask for them.
+The stars in the Star button and the downloads beside it, at the top of the home page, are made with the page (`src/lib/counts.ts`), and made again on the server when someone visits after five minutes. Visitors' browsers never ask for them.
 
 - **Stars** come from GitHub, or from shields.io if GitHub says no.
 - **Downloads** are npm's, since the first version. npm adds a day once it's over, so the total moves once a day.
 
 From 1,000 downloads on, the page counts the newest ones in while someone watches (`src/components/downloads.tsx`). It starts at the total before npm's last day, or 3% under it after a very busy one, and takes a step every few seconds until it's there. So the movement isn't downloads happening right then, but the number never says more than npm does. A reload carries on where it was, and people who asked for less motion get the total at once.
 
-Without an answer, the page leaves that number out.
+Without an answer, the page leaves that number out, and the button only says Star.
 
 ## What's counted
 
@@ -141,7 +141,7 @@ The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a
 | ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `install_copy`                            | Something in Install is copied, on the home page or in the docs | `method`: agent or manual. `what`: prompt, command, code, helper or selection |
 | `install_tab`                             | Agent or Manual is chosen                                       | `method`                                                                      |
-| `github_click`, `x_click`, `coffee_click` | Our GitHub, X or Buy Me a Coffee is opened                      | `place`: menu, footer, panel or the section                                   |
+| `github_click`, `x_click`, `coffee_click` | Our GitHub, X or Buy Me a Coffee is opened                      | `place`: footer, panel, the section or page                                   |
 | `npm_click`, `portfolio_click`            | The package on npm, or Pratik's site, is opened                 | `place`                                                                       |
 | `nav_click`                               | A link within the site is pressed                               | `to`, `place`                                                                 |
 | `section_view`                            | A section stays mid-screen for a second, once a visit to a page | `section`                                                                     |

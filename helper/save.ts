@@ -20,8 +20,9 @@ import {
   type SaveAnswer,
   type SaveRequest,
 } from "@/lib/saving";
-import { packageName } from "@/lib/site";
+import { packageName, site } from "@/lib/site";
 import {
+  Broken,
   read,
   same,
   styleOf,
@@ -128,11 +129,12 @@ function begin(
   const path = join(dirname(file.path), `sound-changes.${typed ? "ts" : "js"}`);
   if (existsSync(path)) throw new Unclear("There's a file already.");
   const values = tall(next as Parameters<typeof tall>[0], style);
+  const about = `// From ${site.name}'s panel. Its README says what else can go here.\n`;
   plan.make(
     path,
     typed
-      ? `import type { Changes } from ${quote}${from}${quote}${semi}\n\nexport const changes: Changes = ${values}${semi}\n`
-      : `/** @type {import(${quote}${from}${quote}).Changes} */\nexport const changes = ${values}${semi}\n`,
+      ? `import type { Changes } from ${quote}${from}${quote}${semi}\n\n${about}export const changes: Changes = ${values}${semi}\n`
+      : `${about}/** @type {import(${quote}${from}${quote}).Changes} */\nexport const changes = ${values}${semi}\n`,
   );
 
   // As the file has its other imports, with or without the ending.
@@ -215,7 +217,12 @@ function putChanges(
   const { file, node } = object;
   const edits = toBecome(file.text, node, next as never, styleOf(file.text));
   // Reads it back, in case any of that went wrong.
-  const made = read(file.path, withEdits(file.text, edits));
+  let made;
+  try {
+    made = read(file.path, withEdits(file.text, edits));
+  } catch {
+    throw new Unclear("It can't be read back.");
+  }
   const again = [...within(made as unknown as Node)].find(
     (each) =>
       each.node.start === node.start && each.node.type === "ObjectExpression",
@@ -231,6 +238,15 @@ const PLACE = /^(.+):(\d+)$/;
 
 type Opening = Tree.JSXOpeningElement & Node;
 
+/** What a file calls Next.js's own link, if it has it. */
+function nextLinkIn(file: File) {
+  for (const each of file.tree.body)
+    if (each.type === "ImportDeclaration" && each.source.value === "next/link")
+      return each.specifiers.find(
+        ({ type }) => type === "ImportDefaultSpecifier",
+      )?.local.name;
+}
+
 /** The one tag of this name that starts on that line. */
 function tagAt(
   project: Project,
@@ -244,12 +260,15 @@ function tagAt(
   if (made && statSync(full).mtimeMs > made)
     throw new Unclear("The page has older code.");
   const file = project.open(full);
+  // Next.js's link is a link too, and hands on what's put on it.
+  const link = name === "a" ? nextLinkIn(file) : undefined;
   const found = [...within(file.tree as unknown as Node)].filter(
     ({ node }) =>
       node.type === "JSXOpeningElement" &&
       node.loc?.start.line === Number(line) &&
       (name === undefined ||
-        (node.name.type === "JSXIdentifier" && node.name.name === name)),
+        (node.name.type === "JSXIdentifier" &&
+          (node.name.name === name || node.name.name === link))),
   ) as { node: Opening; around: Node[] }[];
   if (found.length !== 1) throw new Unclear("Not one tag there.");
   return { file, ...found[0] };
@@ -462,22 +481,30 @@ export function save(
   const plan = new Plan();
   const answer: SaveAnswer & { files: string[] } = {
     changes: false,
+    wrote: false,
     marks: [],
     files: [],
   };
   const reasonFor = (error: unknown): Reason => {
+    if (error instanceof Broken) return "broken";
     if (error instanceof Unclear) return "unclear";
     if (error instanceof Different) return "different";
     if (error instanceof Locked) return "locked";
     throw error;
   };
+  const whyOf = (error: unknown) => ({
+    why: reasonFor(error),
+    ...(error instanceof Broken && {
+      file: relative(project.root, error.file),
+    }),
+  });
   const left: string[] = [];
   for (const mark of request.marks)
     try {
       putMark(project, mark, plan);
       answer.marks.push(mark.key);
     } catch (error) {
-      answer.why = reasonFor(error);
+      Object.assign(answer, whyOf(error));
       left.push(mark.key);
     }
   try {
@@ -485,8 +512,15 @@ export function save(
     putChanges(project, { ...request, next }, plan);
     answer.changes = true;
     answer.files = plan.carryOut().map((path) => relative(project.root, path));
+    answer.wrote = answer.files.length > 0;
   } catch (error) {
-    return { changes: false, marks: [], files: [], why: reasonFor(error) };
+    return {
+      changes: false,
+      wrote: false,
+      marks: [],
+      files: [],
+      ...whyOf(error),
+    };
   }
   return answer;
 }

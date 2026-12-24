@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Collapse } from "@/components/collapse";
-import { Links, Pages } from "@/components/links";
+import { Links } from "@/components/links";
+import { pages } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -44,39 +45,27 @@ function Underlined({ children }: { children: string }) {
   );
 }
 
-/** Where the menu starts: 96px down, or higher where it needs the room. */
-const TOPS = {
-  roomy: "[--top:clamp(16px,calc(100dvh-540px),96px)]",
-  crowded:
-    "[--top:clamp(16px,calc(100dvh-606px),96px)] tall:[--top:clamp(16px,calc(100dvh-764px),96px)] taller:[--top:clamp(16px,calc(100dvh-844px),96px)]",
-};
-
 /**
- * The contents, left of the column on wide screens, then the other pages and
- * the links. Every section is always there, and the one you're in opens to its
- * parts, so it never outgrows the window.
+ * The contents, left of the column on wide screens, then the other pages. Every
+ * section is always there, and the one you're in opens to its parts. The first
+ * row is on one line with the start of the page, 100px down, and the menu only
+ * moves up from there when an open section needs the room.
  */
 export function SectionNav({
   sections,
   menu,
   path,
-  version,
-  stars,
 }: {
   sections: readonly Section[];
   /**
    * Whether there's always room for all of it. The home page's contents are so
-   * long that the other pages, and then the links, need a higher window.
+   * long that the other pages need a higher window.
    */
   menu: "roomy" | "crowded";
   /** The page it's on. */
   path?: string;
-  version: string;
-  stars?: string;
 }) {
   const crowded = menu === "crowded";
-  // As high as the contents' own rows: there's no room for more on an iPad.
-  const row = crowded && "[&_a]:h-6.5";
   const [current, setCurrent] = useState(() => placesIn(sections)[0]);
   // On the way to a pressed link, the sections passed don't open and close.
   const travelling = useRef(false);
@@ -142,90 +131,86 @@ export function SectionNav({
   return (
     <div
       data-menu
-      className={cn(
-        "fixed top-(--top) left-[calc(50%-448px)] hidden max-h-[calc(100dvh-var(--top))] w-44 flex-col gap-7 text-[13px]/[1.5] nav:flex",
-        TOPS[menu],
-      )}
+      className="pointer-events-none fixed inset-y-0 left-[calc(50%-448px)] hidden w-44 flex-col pb-4 text-[13px]/[1.5] nav:flex"
     >
-      {sections.length > 0 && (
-        <nav
-          aria-label="Contents"
-          className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
-        >
-          <ul>
-            {sections.map(({ id, title, items = [], lit }) => {
-              const at = items.findIndex((item) => item.id === current);
-              const here = at >= 0 || id === current;
-              return (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    aria-current={id === current ? "location" : undefined}
-                    onClick={(e) => go(e, items[0]?.id ?? id, id)}
-                    className={cn(
-                      "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
-                      here || lit ? "text-foreground" : "text-muted-foreground",
+      {/* The room above it, which goes first. */}
+      <div className="min-h-4 shrink-[9999] basis-25" />
+      <div className="pointer-events-auto flex min-h-0 flex-col gap-7">
+        {sections.length > 0 && (
+          <nav
+            aria-label="Contents"
+            className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
+          >
+            <ul>
+              {sections.map(({ id, title, items = [], lit }) => {
+                const at = items.findIndex((item) => item.id === current);
+                const here = at >= 0 || id === current;
+                return (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      aria-current={id === current ? "location" : undefined}
+                      onClick={(e) => go(e, items[0]?.id ?? id, id)}
+                      className={cn(
+                        "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
+                        here || lit
+                          ? "text-foreground"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {lit ? <Underlined>{title}</Underlined> : title}
+                    </a>
+                    {items.length > 0 && (
+                      <Collapse open={at >= 0}>
+                        <ul className="relative mt-0.5 mb-2 border-l">
+                          <span
+                            aria-hidden
+                            className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
+                            style={{
+                              height: ROW,
+                              translate: `0 ${Math.max(at, 0) * ROW}px`,
+                            }}
+                          />
+                          {items.map((item) => (
+                            <li key={item.id}>
+                              <a
+                                href={`#${item.id}`}
+                                aria-current={
+                                  item.id === current ? "location" : undefined
+                                }
+                                onClick={(e) => go(e, item.id, item.id)}
+                                style={{ height: ROW }}
+                                className={cn(
+                                  "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
+                                  item.id === current
+                                    ? "text-foreground"
+                                    : "text-muted-foreground",
+                                )}
+                              >
+                                {item.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </Collapse>
                     )}
-                  >
-                    {lit ? <Underlined>{title}</Underlined> : title}
-                  </a>
-                  {items.length > 0 && (
-                    <Collapse open={at >= 0}>
-                      <ul className="relative mt-0.5 mb-2 border-l">
-                        <span
-                          aria-hidden
-                          className="absolute top-0 -left-px w-px bg-foreground transition-[translate] duration-200 ease-out"
-                          style={{
-                            height: ROW,
-                            translate: `0 ${Math.max(at, 0) * ROW}px`,
-                          }}
-                        />
-                        {items.map((item) => (
-                          <li key={item.id}>
-                            <a
-                              href={`#${item.id}`}
-                              aria-current={
-                                item.id === current ? "location" : undefined
-                              }
-                              onClick={(e) => go(e, item.id, item.id)}
-                              style={{ height: ROW }}
-                              className={cn(
-                                "flex items-center pl-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:halo-inside",
-                                item.id === current
-                                  ? "text-foreground"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {item.title}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </Collapse>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
-      <Pages
-        version={version}
-        path={path}
-        className={cn(
-          "shrink-0 flex-col px-2",
-          crowded && "hidden tall:flex",
-          row,
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         )}
-      />
-      <Links
-        stars={stars}
-        className={cn(
-          "shrink-0 flex-col px-2",
-          crowded && "hidden taller:flex",
-          row,
-        )}
-      />
+        <Links
+          links={pages}
+          path={path}
+          className={cn(
+            "shrink-0 flex-col px-2",
+            // As high as the contents' own rows: there's no room for more on
+            // an iPad.
+            crowded && "hidden tall:flex [&_a]:h-6.5",
+          )}
+        />
+      </div>
     </div>
   );
 }

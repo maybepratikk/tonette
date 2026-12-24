@@ -8,11 +8,13 @@ import type { answering as Answering } from "./answer";
  * old code, as Node.js only reads a file once: another version is another
  * address.
  */
-export function answering(root: string, restart: () => void) {
+export function answering(root: string, key: string, restart: () => void) {
   const file = new URL(`./helper.js?${installed(root)}`, import.meta.url).href;
   let made: Promise<ReturnType<typeof Answering>> | undefined;
   return async (request: IncomingMessage, response: ServerResponse) => {
-    made ??= import(file).then(({ answering }) => answering(root, restart));
+    made ??= import(file).then(({ answering }) =>
+      answering(root, key, restart),
+    );
     return (await made)(request, response);
   };
 }

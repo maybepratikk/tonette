@@ -148,6 +148,16 @@ export const steady = (site: string | undefined) =>
 const isLibrary = (site: string | undefined) =>
   !!site && /node_modules|_next_dist|\/\.vite\/deps\//.test(site);
 
+/**
+ * Next.js's own link. It isn't always in a file of its own on the page, so its
+ * code tells it from an app's component with that name.
+ */
+const NEXT_LINK = "LinkComponent";
+const isNextLink = ({ type }: Node) => {
+  const made = (type as { render?: unknown } | null)?.render ?? type;
+  return typeof made === "function" && /legacyBehavior/.test(String(made));
+};
+
 export interface Origin {
   /** The app's component that is this element, like Tile. */
   component?: string;
@@ -266,7 +276,12 @@ export function originOf(element: Element): Origin {
   let site = siteOf(fiber);
   for (const node of found) {
     const name = nameOf(node);
-    if (name && /^[A-Z][\w$]*$/.test(name) && !isLibrary(site)) {
+    if (
+      name &&
+      /^[A-Z][\w$]*$/.test(name) &&
+      !isLibrary(site) &&
+      !(name === NEXT_LINK && isNextLink(node))
+    ) {
       origin.component = name;
       origin.inside = site;
     }
@@ -289,7 +304,8 @@ function isComponent(element: Element, component: string) {
   return (
     (!fiber ||
       wholes(fiber).found.some((node) => nameOf(node) === component)) &&
-    originOf(element).component === component
+    // What was picked with an earlier version has the link's own name.
+    (component === NEXT_LINK || originOf(element).component === component)
   );
 }
 
@@ -452,6 +468,27 @@ export function meant(target: Element): Element | null {
       still = el;
   }
   return still;
+}
+
+/**
+ * The same for who picks something. Just beside a link's words is the item of
+ * the list it's in, which is no taller and makes no sound.
+ */
+export function pointed(target: Element): Element | null {
+  const found = meant(target);
+  if (
+    found?.matches(`${ANY}, ${FIELD}, [data-sound]`) ||
+    (found && isPressed(found))
+  )
+    return found;
+  const row = found ?? target;
+  const controls = row.querySelectorAll(ANY);
+  const isRow =
+    controls.length === 1 &&
+    row.getBoundingClientRect().height -
+      controls[0].getBoundingClientRect().height <=
+      24;
+  return isRow ? controls[0] : found;
 }
 
 /** Where to draw around it: a hidden input is seen through its label. */

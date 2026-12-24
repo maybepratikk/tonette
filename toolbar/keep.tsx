@@ -13,16 +13,22 @@ const SAVED = 2000;
 /** What there is to say after a save, if it isn't all in the code. */
 function about({
   changes,
+  wrote,
   left,
   why,
+  file,
 }: Saved): [short: string, long: string] | undefined {
+  if (changes && !left) return undefined;
+  if (why === "broken")
+    return [
+      `${file?.split(/[/\\]/).at(-1)} has an error`,
+      `Fix ${file} first, then save again${wrote ? ". Saved the rest" : ". Nothing was saved"}`,
+    ];
   if (changes)
-    return left > 0
-      ? [
-          `${left} left for your agent`,
-          "Saved the rest. It isn’t certain where this goes in your code, so nothing was changed there",
-        ]
-      : undefined;
+    return [
+      `${left} left for your agent`,
+      `${wrote ? "Saved the rest. " : ""}It isn’t certain where this goes in your code, so nothing was changed there`,
+    ];
   if (why === "different")
     return ["Your code has changed", "It isn’t what this page started with"];
   if (why === "locked")
@@ -99,7 +105,7 @@ export function Keep({
     const saved = await save!();
     setBusy(false);
     setAnswer({ saved, at });
-    if (saved.changes) setDid("saved");
+    if (saved.changes && (saved.wrote || !saved.left)) setDid("saved");
   };
 
   // It's about what was there when it was pressed.

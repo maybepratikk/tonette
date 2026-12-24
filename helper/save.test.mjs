@@ -94,6 +94,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   );
   assert.deepEqual(answer, {
     changes: true,
+    wrote: true,
     marks: [],
     files: ["app/sound-changes.ts", "app/layout.tsx"],
   });
@@ -101,6 +102,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     app.read("app/sound-changes.ts"),
     `import type { Changes } from "tonette";
 
+// From Tonette's panel. Its README says what else can go here.
 export const changes: Changes = {
   all: { preset: "Glass" },
   tap: { pitch: 300 },
@@ -136,7 +138,8 @@ export default function App() {
   assert.equal(app.save({}, { tap: { pitch: 300 } }).changes, true);
   assert.equal(
     app.read("src/sound-changes.js"),
-    `/** @type {import('tonette').Changes} */
+    `// From Tonette's panel. Its README says what else can go here.
+/** @type {import('tonette').Changes} */
 export const changes = {
   tap: { pitch: 300 },
 }
@@ -280,17 +283,64 @@ test("leaves alone what isn't written out", () => {
     `export const changes = { tap: { pitch: 1 }, tap: { pitch: 1 } };\n`,
     `export const changes = { get tap() { return { pitch: 1 } } };\n`,
     `export { changes } from "some-package";\n`,
-    `this isn't code\n`,
   ]) {
     const app = withFile(text);
     const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
     assert.deepEqual(
       answer,
-      { changes: false, marks: [], files: [], why: "unclear" },
+      { changes: false, wrote: false, marks: [], files: [], why: "unclear" },
       text,
     );
     app.untouched();
   }
+});
+
+test("says which file has an error", () => {
+  const good = `export const changes = { tap: { pitch: 1 } };\n`;
+  const broken = (file) => ({
+    changes: false,
+    wrote: false,
+    marks: [],
+    files: [],
+    why: "broken",
+    file,
+  });
+  for (const [app, file] of [
+    [withFile("this isn't code\n"), "app/sound-changes.ts"],
+    [withFile(good, LAYOUT.replace("return (", "return ((")), "app/layout.tsx"],
+  ]) {
+    const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
+    assert.deepEqual(answer, broken(file));
+    app.untouched();
+  }
+});
+
+test("says so when nothing was written", () => {
+  const good = `export const changes = { tap: { pitch: 1 } };\n`;
+  const app = project({
+    "app/layout.tsx": LAYOUT,
+    "app/sound-changes.ts": good,
+    "app/list.tsx": `export const List = () => all.map((name) => (\n  <a key={name}>{name}</a>\n));\n`,
+  });
+  const given = { tap: { pitch: 1 } };
+  const mark = {
+    key: "link",
+    name: "link",
+    place: "app/list.tsx:2",
+    tag: "a",
+    only: true,
+    text: "Home",
+    attributes: {},
+  };
+  const answer = app.save(given, { ...given, link: { from: "tap" } }, [mark]);
+  assert.deepEqual(answer, {
+    changes: true,
+    wrote: false,
+    marks: [],
+    files: [],
+    why: "unclear",
+  });
+  app.untouched();
 });
 
 test("leaves alone props, and names that could be two things", () => {
@@ -345,6 +395,7 @@ test("a file it can't write to stays, and so does the rest", () => {
   const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
   assert.deepEqual(answer, {
     changes: false,
+    wrote: false,
     marks: [],
     files: [],
     why: "locked",
@@ -583,6 +634,26 @@ test("leaves elements alone that it can't be sure of", () => {
     );
     app.untouched();
   }
+});
+
+test("Next.js's link can have it, and no other that's called that", () => {
+  const text = (from) =>
+    `import Link from "${from}";\n\nexport const Nav = () => (\n  <Link href="/docs">Docs</Link>\n);\n`;
+  const mark = {
+    key: "k",
+    name: "copy",
+    tag: "a",
+    only: true,
+    text: "Docs",
+    attributes: { href: "/docs" },
+    place: "src/nav.tsx:4",
+  };
+  const app = project({ "src/nav.tsx": text("next/link") });
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["k"]);
+  assert.match(app.read("src/nav.tsx"), /<Link data-sound="copy" href/);
+  const other = project({ "src/nav.tsx": text("./link") });
+  assert.deepEqual(other.save({}, {}, [mark]).marks, []);
+  other.untouched();
 });
 
 test("a component that hands it on can have it", () => {

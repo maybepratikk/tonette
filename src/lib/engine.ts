@@ -507,6 +507,35 @@ export function schedule(
 }
 
 let context: AudioContext | undefined;
+const contextNow = () =>
+  (context ??= new AudioContext({ latencyHint: "interactive" }));
+
+/**
+ * Gets ready to play. The first time takes a while, so this is for when a
+ * press begins, as the sound is for when it ends.
+ */
+export function wake() {
+  if (!context && navigator.userActivation?.isActive) contextNow();
+}
+
+/** Closer together than this, in seconds, and it's one moment. */
+const MOMENT = 0.02;
+/** How many can sound at one moment as loud as they are. */
+const FULL = 3;
+let moment = -1;
+let together = 0;
+
+/**
+ * How loud one more can be. The same sound many times at once adds up until
+ * it's distorted, so after a few each is a lot quieter than the one before.
+ */
+function roomFor(now: number) {
+  if (now - moment > MOMENT) {
+    moment = now;
+    together = 0;
+  }
+  return Math.min(1, 4 ** (FULL - ++together));
+}
 
 /** Plays a sound now. Returns a function that stops it early. */
 export function play(
@@ -515,11 +544,13 @@ export function play(
 ): () => void {
   // Browsers hold audio until someone clicks, taps or presses a key.
   if (navigator.userActivation?.hasBeenActive === false) return () => {};
-  context ??= new AudioContext({ latencyHint: "interactive" });
-  const ctx = context;
+  const ctx = contextNow();
   if (ctx.state !== "running") void ctx.resume();
 
-  const out = schedule(ctx, settings, ctx.currentTime + 0.005, options);
+  const out = schedule(ctx, settings, ctx.currentTime + 0.005, {
+    ...options,
+    gain: (options?.gain ?? 1) * roomFor(performance.now() / 1000),
+  });
   const done = setTimeout(
     () => out.disconnect(),
     length(settings) * 1000 + 500,

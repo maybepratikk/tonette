@@ -33,10 +33,11 @@ async function body(request: IncomingMessage) {
 
 /**
  * Answers the panel, on this computer only. A page anywhere else can't ask for
- * anything, and all there is to ask for is a newer version of this package, and to have the
- * sounds in the app's code changed.
+ * anything, and another app's page on it only which version this is. This
+ * app's page has the key, and all it can ask for is a newer version of this
+ * package, and to have the sounds in the app's code changed.
  */
-export function answering(root: string, restart: () => void) {
+export function answering(root: string, key: string, restart: () => void) {
   // Another one says that the server has started again.
   const id = randomUUID();
   let busy: Promise<string | undefined> | undefined;
@@ -62,12 +63,15 @@ export function answering(root: string, restart: () => void) {
     )
       return reply(403);
     if (method === "OPTIONS") return reply(204);
+    // Without the key, as the page that's just been updated has an old address.
     if (method === "GET")
       return reply(200, { id, version: installed(root), saves: true });
     // A form on a page can send text, but not this.
     if (
       method !== "POST" ||
       !headers.origin ||
+      new URL(request.url!, "http://localhost").searchParams.get("key") !==
+        key ||
       headers["content-type"] !== "application/json"
     )
       return reply(403);
