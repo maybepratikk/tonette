@@ -792,6 +792,66 @@ test("only while the page has the code that's in the file", () => {
   assert.deepEqual([save(), save(20), save(-20)], [1, 1, 0]);
 });
 
+test("a page with the code from before it saved", () => {
+  const code = `export const Page = () => (
+  <main>
+    <button
+      id="a"
+    >
+      Go
+    </button>
+    <button id="b">Buy</button>
+    <button id="c">Buy</button>
+  </main>
+);
+`;
+  const start = (text = code) => {
+    const app = project({ "a.tsx": text });
+    const file = join(app.root, "a.tsx");
+    const made = statSync(file).mtimeMs + 1;
+    const wait = () => {
+      while (Date.now() < statSync(file).mtimeMs + 5);
+    };
+    /** The page never gets newer code, so it's always these lines. */
+    const put = (id, line, name, hover) => {
+      wait();
+      const text = id === "a" ? "Go" : "Buy";
+      const mark = { key: "k", tag: "button", place: `a.tsx:${line}`, made };
+      return app.save({}, {}, [
+        { ...mark, name, hover, only: true, text, attributes: { id } },
+      ]).marks.length;
+    };
+    return { ...app, file, put, wait };
+  };
+  for (const text of [code, code.replaceAll("\n", "\r\n")]) {
+    const app = start(text);
+    // The first of them moves all that's below it.
+    assert.equal(app.put("a", 3, "open", "off"), 1);
+    assert.equal(app.put("c", 9, undefined, "off"), 1);
+    assert.match(app.read("a.tsx"), /<button data-hover-sound="off" id="c">/);
+    assert.equal(app.put("b", 8, "delete"), 1);
+    assert.match(app.read("a.tsx"), /<button data-sound="delete" id="b">/);
+    assert.equal(app.put("c", 9, undefined, "none"), 1);
+    assert.equal(app.put("a", 3, "tap", "none"), 1);
+    assert.equal(
+      app.read("a.tsx").replaceAll("\r\n", "\n"),
+      code
+        .replace(`id="a"`, `data-sound="tap"\n      id="a"`)
+        .replace(`id="b"`, `data-sound="delete" id="b"`),
+    );
+  }
+
+  // Anyone else's change in between, and it's a guess again.
+  const app = start();
+  assert.equal(app.put("b", 8, "open"), 1);
+  app.wait();
+  writeFileSync(app.file, `// Mine\n${app.read("a.tsx")}`);
+  const mine = app.read("a.tsx");
+  assert.equal(app.put("b", 8, "delete"), 0);
+  assert.equal(app.put("c", 9, "delete"), 0);
+  assert.equal(app.read("a.tsx"), mine);
+});
+
 test("hover sounds: on and off in a tag", () => {
   const on = { given: false, next: true };
   const off = { given: true, next: false };

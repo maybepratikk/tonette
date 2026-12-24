@@ -743,7 +743,7 @@ export function forget(key: string) {
  * goes back to what it played before, though its element says something else.
  */
 export function adopt(key: string) {
-  const { parts, past, future } = get();
+  const { parts, past, future, picked } = get();
   const part = parts?.[key];
   if (!part?.where) return;
   const { where } = part;
@@ -767,7 +767,9 @@ export function adopt(key: string) {
       ...step,
       parts: {
         ...step.parts,
-        [key]: { ...before, where: own ? undefined : now },
+        [key]: own
+          ? { ...before, where: undefined }
+          : { ...before, before: { from: part.from }, where: now },
       },
     };
   };
@@ -783,6 +785,19 @@ export function adopt(key: string) {
     parts: Object.keys(rest).length ? rest : undefined,
     past: past.map(later),
     future: future.map(later),
+    // What's selected plays that now, with nothing changed about it.
+    ...(picked?.key === key &&
+      !own && {
+        picked: {
+          key,
+          part: {
+            label: part.label,
+            from: part.from,
+            before: { from: part.from },
+            where: now,
+          },
+        },
+      }),
   });
 }
 

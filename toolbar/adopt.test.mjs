@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { build } from "esbuild";
+
+// What the panel has once a change is in the app's code, and back and forth
+// from there.
+
+const { outputFiles } = await build({
+  entryPoints: ["src/lib/store.ts"],
+  bundle: true,
+  write: false,
+  format: "esm",
+  tsconfig: "tsconfig.json",
+});
+const store = await import(
+  `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
+);
+
+test("undo and redo go on after each save", () => {
+  const { adopt, pick, playInstead, playWith, read, redo, undo } = store;
+  playWith({ play: () => () => {}, claim() {} });
+  const where = { was: "tap", by: "source", classes: [], tag: "button" };
+  const before = { from: "tap" };
+  pick("archive", { label: "Archive", from: "tap", before, where });
+  /** What it would save, and what the panel shows. */
+  const now = () => {
+    const { parts, picked } = read();
+    const part = parts?.archive;
+    return [part && part.from !== part.where.was, (part ?? picked.part).from];
+  };
+  playInstead("open");
+  assert.deepEqual(now(), [true, "open"]);
+  adopt("archive");
+  assert.deepEqual(now(), [undefined, "open"]);
+  undo();
+  assert.deepEqual(now(), [true, "tap"]);
+  adopt("archive");
+  assert.deepEqual(now(), [undefined, "tap"]);
+  redo();
+  assert.deepEqual(now(), [true, "open"]);
+  adopt("archive");
+  undo();
+  assert.deepEqual(now(), [true, "tap"]);
+});

@@ -46,6 +46,7 @@ import {
   type File,
   type Start,
 } from "./find";
+import { codeFrom, remember } from "./written";
 
 // Puts what someone changed in the panel in their app's code. Whatever it
 // isn't certain about it leaves alone, and says so.
@@ -71,7 +72,7 @@ class Plan {
     return [...this.edits].map(([file, edits]) => {
       const text = withEdits(file.text, edits);
       read(file.path, text);
-      return { path: realpathSync(file.path), was: file.text, text };
+      return { path: realpathSync(file.path), was: file.text, text, edits };
     });
   }
 
@@ -98,12 +99,19 @@ class Plan {
       for (const { path, text, was } of files) add(path, text, was);
       for (const { path, was } of files)
         if (readFileSync(path, "utf8") !== was) throw new Different(path);
+      const since = files.map(({ path }) => statSync(path).mtimeMs);
       for (const each of ready) {
         if (each.was === undefined && existsSync(each.path))
           throw new Different(each.path);
         renameSync(each.from, each.path);
         done.push(each);
       }
+      for (const [i, { path, ...file }] of files.entries())
+        remember(path, {
+          ...file,
+          since: since[i],
+          at: statSync(path).mtimeMs,
+        });
     } catch (error) {
       for (const { path, was } of done)
         if (was === undefined) rmSync(path, { force: true });
@@ -347,21 +355,32 @@ function tagAt(
   if (!path) throw new Unclear("No place.");
   const full = join(project.root, path);
   if (!existsSync(full)) throw new Unclear("No such file.");
-  if (made && statSync(full).mtimeMs > made)
-    throw new Unclear("The page has older code.");
   const file = project.open(full);
-  // Next.js's link is a link too, and hands on what's put on it.
-  const links = name === "a" ? nextLinksIn(file) : [];
-  const found = [...within(file.tree as unknown as Node)].filter(
-    ({ node }) =>
-      node.type === "JSXOpeningElement" &&
-      node.loc?.start.line === Number(line) &&
-      (name === undefined ||
-        (node.name.type === "JSXIdentifier" &&
-          (node.name.name === name || links.includes(node.name.name)))),
-  ) as { node: Opening; around: Node[] }[];
-  if (found.length !== 1) throw new Unclear("Not one tag there.");
-  return { file, ...found[0] };
+  const tagsIn = (file: File, isThere: (node: Node) => boolean) => {
+    // Next.js's link is a link too, and hands on what's put on it.
+    const links = name === "a" ? nextLinksIn(file) : [];
+    const found = [...within(file.tree as unknown as Node)].filter(
+      ({ node }) =>
+        node.type === "JSXOpeningElement" &&
+        isThere(node) &&
+        (name === undefined ||
+          (node.name.type === "JSXIdentifier" &&
+            (node.name.name === name || links.includes(node.name.name)))),
+    ) as { node: Opening & Node; around: Node[] }[];
+    if (found.length !== 1) throw new Unclear("Not one tag there.");
+    return found[0];
+  };
+  const isOnLine = (node: Node) => node.loc?.start.line === Number(line);
+  if (!made || statSync(full).mtimeMs <= made)
+    return { file, ...tagsIn(file, isOnLine) };
+
+  // The page has older code. That's fine if only this has changed it.
+  const old = codeFrom(realpathSync(full), made, file.text);
+  if (!old) throw new Unclear("The page has older code.");
+  const tree = read(full, old.text);
+  const { node } = tagsIn({ path: full, text: old.text, tree }, isOnLine);
+  const now = old.now(node.start!);
+  return { file, ...tagsIn(file, ({ start }) => start === now) };
 }
 
 const squeezed = (text: string) => text.replace(/\s+/g, " ").trim();

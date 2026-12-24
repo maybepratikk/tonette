@@ -170,8 +170,12 @@ async function find(site: string): Promise<string | undefined> {
   if (!/^https?:/.test(file) || !column) return inProject(`${file}:${line}`);
   if (new URL(file).origin !== location.origin) return undefined;
   const path = pathOf(file);
-  if ((newest.get(path) ?? 0) - versionOf(file) > SAME) return inProject(path);
-  if (!maps.has(file)) maps.set(file, mapOf(file));
+  if (!maps.has(file)) {
+    // Asking now would give the code that came after it.
+    if ((newest.get(path) ?? 0) - versionOf(file) > SAME)
+      return inProject(path);
+    maps.set(file, mapOf(file));
+  }
   const { map, isNewer } = await maps.get(file)!;
   const place = map && lookUp(map, Number(line) - 1, Number(column) - 1);
   // A map can name only the file, as it's beside the one it's for.
