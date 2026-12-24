@@ -25,7 +25,54 @@ const LINES = [
   { code: "  <Sounds />", isNew: true },
   { code: "</body>" },
 ];
-const added = LINES.flatMap(({ code, isNew }) => (isNew ? code.trim() : []));
+/** The same for its helper, which installs an update when you ask for it. */
+const HELPER = [
+  { code: `import { withTonette } from "${packageName}/next";`, isNew: true },
+  { code: "" },
+  { code: "export default withTonette(nextConfig);", isNew: true },
+];
+
+type Lines = { code: string; isNew?: boolean }[];
+const added = (lines: Lines) =>
+  lines.flatMap(({ code, isNew }) => (isNew ? code.trim() : [])).join("\n");
+
+/** A file someone adds lines to, with a button for only those. */
+function InFile({
+  name,
+  or,
+  lines,
+  onCopied,
+}: {
+  name: string;
+  or: string;
+  lines: Lines;
+  onCopied: () => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between border-y p-3 pl-5">
+        <p className="text-sm/[1.5] text-muted-foreground">
+          <span className="text-foreground">{name}</span>, {or}
+        </p>
+        <CopyButton
+          label="Copy"
+          text={() => added(lines)}
+          onCopied={onCopied}
+        />
+      </div>
+      <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-muted-foreground">
+        <code>
+          {lines.map(({ code, isNew }, i) => (
+            <span key={i} className={cn(isNew && "text-foreground")}>
+              {code}
+              {"\n"}
+            </span>
+          ))}
+        </code>
+      </pre>
+    </>
+  );
+}
 
 /**
  * The same for everyone: what's changed on this page stays here. The sounds
@@ -49,7 +96,7 @@ export function Install() {
         <p className="text-body text-pretty">
           {isAgent
             ? "Paste this to your coding agent, and your React app has sounds."
-            : "Run this in your React app’s folder, then add two lines to the file that wraps every page."}
+            : "Run this in your React app’s folder, then add two lines to the file that wraps every page, and two to your config."}
         </p>
       </div>
 
@@ -89,27 +136,18 @@ export function Install() {
         </p>
         {!isAgent && (
           <>
-            <div className="flex items-center justify-between border-y p-3 pl-5">
-              <p className="text-sm/[1.5] text-muted-foreground">
-                <span className="text-foreground">app/layout.tsx</span>, or
-                App.tsx
-              </p>
-              <CopyButton
-                label="Copy"
-                text={() => added.join("\n")}
-                onCopied={() => copied("code")}
-              />
-            </div>
-            <pre className="px-5 py-4 font-mono text-xs/[1.7] whitespace-pre-wrap text-muted-foreground">
-              <code>
-                {LINES.map(({ code, isNew }, i) => (
-                  <span key={i} className={cn(isNew && "text-foreground")}>
-                    {code}
-                    {"\n"}
-                  </span>
-                ))}
-              </code>
-            </pre>
+            <InFile
+              name="app/layout.tsx"
+              or="or App.tsx"
+              lines={LINES}
+              onCopied={() => copied("code")}
+            />
+            <InFile
+              name="next.config.ts"
+              or="for updates"
+              lines={HELPER}
+              onCopied={() => copied("helper")}
+            />
           </>
         )}
       </div>
@@ -120,7 +158,7 @@ export function Install() {
         <OutsideLink href={`https://www.npmjs.com/package/${packageName}`}>
           README
         </OutsideLink>{" "}
-        has the rest.
+        has the rest, and the config for Vite.
       </p>
     </section>
   );

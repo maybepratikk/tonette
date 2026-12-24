@@ -49,6 +49,22 @@ import { Sounds } from "tonette";
 
 Add `<Sounds />` once, to the file that wraps every page. Start your app and press something. It has a sound.
 
+With Next.js or Vite, add its helper to your config too. **Update** in the panel then installs a newer version in one press:
+
+```ts
+// next.config.ts
+import { withTonette } from "tonette/next";
+
+export default withTonette(nextConfig);
+```
+
+```ts
+// vite.config.ts
+import { tonette } from "tonette/vite";
+
+export default defineConfig({ plugins: [react(), tonette()] });
+```
+
 Give your coding agent this line, in your project, if you'd rather it do the install:
 
 ```text

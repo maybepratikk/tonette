@@ -44,6 +44,8 @@ yarn add tonette
 bun add tonette
 ```
 
+pnpm waits a day before it takes a new version. To have the newest one sooner, name it: `pnpm add tonette@0.1.4`.
+
 Then add `<Sounds />` once, in the file that wraps every page:
 
 | Your app               | The file          | Where in it                         |
@@ -73,6 +75,8 @@ export default function RootLayout({
   );
 }
 ```
+
+With Next.js or Vite, add [the helper](toolbar.md#update-it) to your config as well. It's one line, and **Update** in the panel then installs a newer version by itself.
 
 And with Vite, like this:
 
