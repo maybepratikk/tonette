@@ -4,6 +4,7 @@ import { Collapse } from "@/components/collapse";
 import { Swap } from "@/components/swap";
 import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
 import { soundNames, type SoundId } from "@/lib/sounds";
+import { partsBefore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { copy } from "./copy";
 import {
@@ -147,7 +148,7 @@ export function findMissing(
     else together.set(place, [element]);
   }
 
-  const taken = { ...parts };
+  const taken = { ...partsBefore(), ...parts };
   const missing: Missing[] = [];
   for (const like of together.values()) {
     const [first] = like;

@@ -24,7 +24,7 @@ import {
   type Hover as Hovering,
 } from "@/lib/changes";
 import { isReal, type Sound } from "@/lib/engine";
-import { changedOnly, isOutcome, nameInCode, plain } from "@/lib/parts";
+import { changedOnly, hasOwn, isOutcome, nameInCode, plain } from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
@@ -40,6 +40,7 @@ import {
   starting,
   turnHover,
   useStudio,
+  read,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { useDrag } from "./drag";
@@ -54,6 +55,7 @@ import { MissingSounds, useMissing, type Missing } from "./missing";
 import { useNewest } from "./newest";
 import { Outlines } from "./outlines";
 import { hovers } from "./pointing";
+import { allFound } from "./place";
 import { inCode, isDone, promptFor } from "./prompt";
 import { saveAll } from "./save";
 import { setPanelHover, type Options } from "./listen";
@@ -341,10 +343,17 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   }, [open]);
   const [settling, setSettling] = useState(0);
   const save = async () => {
-    const saving = { given, was: starting(), now: studio };
+    await allFound();
+    const now = read();
     savingNow(true);
-    const saved = await saveAll(saving);
-    if (saved.changes) saveIn(saved.changes, hoverFrom(studio));
+    const saved = await saveAll({ given, was: starting(), now });
+    if (saved.changes) saveIn(saved.changes, hoverFrom(now));
+    // It's certain that these are there, wherever they are on the page by now.
+    // One with a sound of its own also needs that to have arrived.
+    for (const key of saved.marked) {
+      const part = now.parts?.[key];
+      if (part && !hasOwn(part) && read().parts?.[key] === part) adopt(key);
+    }
     // The page won't load again for it.
     if (!saved.wrote) savingNow(false);
     setSettling((count) => count + 1);

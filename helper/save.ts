@@ -348,7 +348,7 @@ const nextLinksIn = (file: File) =>
 /** The one tag of this name that starts on that line. */
 function tagAt(
   project: Project,
-  { place, made }: Pick<Mark, "place" | "made">,
+  { place, made, code }: Pick<Mark, "place" | "made" | "code">,
   name?: string,
 ) {
   const [, path, line] = place.match(PLACE) ?? [];
@@ -371,15 +371,14 @@ function tagAt(
     return found[0];
   };
   const isOnLine = (node: Node) => node.loc?.start.line === Number(line);
-  if (!made || statSync(full).mtimeMs <= made)
-    return { file, ...tagsIn(file, isOnLine) };
-
-  // The page has older code. That's fine if only this has changed it.
-  const old = codeFrom(realpathSync(full), made, file.text);
-  if (!old) throw new Unclear("The page has older code.");
-  const tree = read(full, old.text);
-  const { node } = tagsIn({ path: full, text: old.text, tree }, isOnLine);
-  const now = old.now(node.start!);
+  // A line only says something about the code it was in. That can be older, if
+  // nothing but this has changed it since.
+  const its = codeFrom(realpathSync(full), { made, code }, file.text);
+  if (!its) throw new Unclear("The page has other code.");
+  if (its.text === file.text) return { file, ...tagsIn(file, isOnLine) };
+  const tree = read(full, its.text);
+  const { node } = tagsIn({ path: full, text: its.text, tree }, isOnLine);
+  const now = its.now(node.start!);
   return { file, ...tagsIn(file, ({ start }) => start === now) };
 }
 
@@ -679,8 +678,9 @@ const isTagName = (tag: unknown) =>
 const isPlace = (place: unknown): place is string =>
   typeof place === "string" && PLACE.test(place) && !place.includes("..");
 
-const isTime = (value: unknown) =>
-  value === undefined || typeof value === "number";
+const isMade = ({ made, code }: { made?: unknown; code?: unknown }) =>
+  (made === undefined || typeof made === "number") &&
+  (code === undefined || (typeof code === "string" && code.length < 20));
 
 /** The request, if that's all it is. */
 export function asked(from: unknown): SaveRequest | undefined {
@@ -704,12 +704,12 @@ export function asked(from: unknown): SaveRequest | undefined {
         : isName(mark.name)) &&
       (mark.hover === undefined || /^(on|off|none)$/.test(mark.hover)) &&
       isPlace(mark.place) &&
-      isTime(mark.made) &&
+      isMade(mark) &&
       isTagName(mark.tag) &&
       (mark.within === undefined || typeof mark.within === "string") &&
       (mark.through === undefined ||
         (isPlace(mark.through?.place) &&
-          isTime(mark.through.made) &&
+          isMade(mark.through) &&
           isTagName(mark.through.tag))) &&
       typeof mark.text === "string" &&
       !!mark.attributes &&

@@ -27,6 +27,7 @@ import {
   partSound,
   plain,
   type Part,
+  type Parts,
 } from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
@@ -360,6 +361,17 @@ function step(from: "past" | "future", to: "past" | "future") {
     [to]: [...now[to], { ...workOf(now), label, about, part, fix }],
   });
   return label;
+}
+
+/**
+ * The parts that undo and redo know, besides one that's still selected. A new
+ * one with the name of one of those would take its place there.
+ */
+export function partsBefore(but?: string): Parts {
+  const { past, future } = get();
+  const all = Object.assign({}, ...[...past, ...future].map((s) => s.parts));
+  if (but) delete all[but];
+  return all;
 }
 
 /** Takes back the last change. Gives its name, if there was one. */

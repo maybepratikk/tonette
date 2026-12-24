@@ -1,5 +1,6 @@
 import { isReal, unnamed, type Sound } from "./engine";
 import type { Sounds } from "./match";
+import type { Place } from "./saving";
 import { applyEditsTo, withValues, type Edits } from "./set";
 import { originals, soundIds, type SoundId } from "./sounds";
 
@@ -60,6 +61,8 @@ export interface Where {
   source?: string;
   /** The same for where that component is used. */
   used?: string;
+  /** What Save goes by, once that's known for certain. */
+  at?: Place;
 }
 
 export interface Part {

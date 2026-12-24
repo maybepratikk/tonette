@@ -3,7 +3,7 @@ import type { Changes, Hover } from "./changes";
 // What the panel and the helper in the app's dev server say to each other when
 // someone presses Save.
 
-interface Tag {
+export interface Tag {
   /** Where it starts, as in src/card.tsx:12. */
   place: string;
   /**
@@ -11,30 +11,54 @@ interface Tag {
    * written after that, it can be on another line.
    */
   made?: number;
+  /** Which code that is, by `idOf`, for when a time can't tell or isn't enough. */
+  code?: string;
   /** What it's called there. */
   tag: string;
 }
 
+/** Where an element is in the code. */
+export interface Place extends Tag {
+  /** The component whose code that's in, where it has a name. */
+  within?: string;
+  /**
+   * For a component: the tag inside it that's the element. That has to pass on
+   * what it's given, or the `data-sound` would get lost.
+   */
+  through?: Tag;
+}
+
+/** Tells one text from another. How its lines end doesn't count. */
+export function idOf(text: string) {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (const char of text.replace(/^\ufeff/, "").replace(/\r\n/g, "\n")) {
+    const code = char.codePointAt(0)!;
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a =
+    Math.imul(a ^ (a >>> 16), 2246822507) ^
+    Math.imul(b ^ (b >>> 13), 3266489909);
+  b =
+    Math.imul(b ^ (b >>> 16), 2246822507) ^
+    Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
 /** An element whose `data-sound` or `data-hover-sound` has to change. */
-export interface Mark extends Tag {
+export interface Mark extends Place {
   /** The part it's for. */
   key: string;
   /** The value it gets. Left out, that stays as it is. */
   name?: string;
   /** The same for its `data-hover-sound`. None takes it out. */
   hover?: "on" | "off" | "none";
-  /** The component whose code that's in, where it has a name. */
-  within?: string;
   /** Whether it's for only one of them. */
   only: boolean;
   /** The words on it, and its attributes: what's in the code has to fit. */
   text: string;
   attributes: Record<string, string>;
-  /**
-   * For a component: the tag inside it that's the element. That has to pass on
-   * what it's given, or the `data-sound` would get lost.
-   */
-  through?: Tag;
 }
 
 export interface SaveRequest {

@@ -107,12 +107,21 @@ function currentOf(node: Node): Node | null {
   return found ?? null;
 }
 
+/** What's from the server can come in a wrapper of its own. */
+function arrived(given: unknown) {
+  const { _payload: from } = (given ?? {}) as {
+    _payload?: { status?: string; value?: unknown } | null;
+  };
+  return from?.status === "fulfilled" ? from.value : given;
+}
+
 /** What a component gave React for this the last time it ran. */
 function latestOf(node: Node) {
   const props = (node.return && currentOf(node.return))?.memoizedProps as
     { children?: unknown } | null | undefined;
   // A list has nothing around it, and is what it's given.
-  const given = Array.isArray(props) ? props : props?.children;
+  const all = Array.isArray(props) ? props : props?.children;
+  const given = Array.isArray(all) ? all.map(arrived) : arrived(all);
   const mine = [node, node.alternate].map((one) => one?.memoizedProps);
   const isIt = (one: { props?: unknown } | null | undefined) =>
     !!one?.props && mine.includes(one.props);
@@ -121,13 +130,32 @@ function latestOf(node: Node) {
   return (isIt(at) ? at : given.find(isIt)) as Node | undefined;
 }
 
-/** Where its JSX is, as the browser sees that file: address:line:column. */
-function siteOf(node: Node) {
+/** Where some JSX is, and what there is to say for it. */
+export interface Spot {
+  /** As the browser sees that file: address:line:column. */
+  site?: string;
+  /** Whether it's where that is in the code the page runs now. */
+  isLatest: boolean;
+  /** The code of the component it's in. */
+  code?: () => string | undefined;
+}
+
+function spotOf(node: Node): Spot {
   const source = node._debugSource;
-  if (source) return `${source.fileName}:${source.lineNumber}`;
+  const owner = ownerOf(node);
+  const code = () => {
+    const type = owner && (currentOf(owner) ?? owner).type;
+    const made = (type as { render?: unknown } | null)?.render ?? type;
+    return typeof made === "function" ? String(made) : undefined;
+  };
+  if (source)
+    return { site: `${source.fileName}:${source.lineNumber}`, isLatest: true };
   // One that stays while its code changes keeps the place it had at first.
   const latest = latestOf(node);
-  return (latest && writtenAt(latest)) ?? writtenAt(node);
+  const site = latest && writtenAt(latest);
+  if (site) return { site, isLatest: true, code };
+  // What's known of a component on the server comes along each time.
+  return { site: writtenAt(node), isLatest: node.tag === undefined, code };
 }
 
 function writtenAt(node: Node) {
@@ -171,10 +199,12 @@ export interface Origin {
   component?: string;
   /** Where that one's own JSX is. */
   inside?: string;
+  insideAt?: Spot;
   /** The component it's used in. */
   owner?: string;
   /** Where it's used. */
   site?: string;
+  siteAt?: Spot;
   /** Only the file it's used in, where nothing says the line. */
   file?: string;
 }
@@ -281,27 +311,29 @@ export function originOf(element: Element): Origin {
   }
   const origin: Origin = {};
   const { found, owner: rest } = wholes(fiber);
-  let site = siteOf(fiber);
+  let spot = spotOf(fiber);
   for (const node of found) {
     const name = nameOf(node);
     if (
       name &&
       /^[A-Z][\w$]*$/.test(name) &&
-      !isLibrary(site) &&
+      !isLibrary(spot.site) &&
       !(name === NEXT_LINK && isNextLink(node))
     ) {
       origin.component = name;
-      origin.inside = site;
+      origin.inside = spot.site;
+      origin.insideAt = spot;
     }
-    site = siteOf(node);
+    spot = spotOf(node);
   }
   // The nearest of the app's own, past any library's.
   let owner = rest;
-  for (let i = 0; owner && isLibrary(site) && i < 30; i++) {
-    site = siteOf(owner);
+  for (let i = 0; owner && isLibrary(spot.site) && i < 30; i++) {
+    spot = spotOf(owner);
     owner = ownerOf(owner);
   }
-  origin.site = site;
+  origin.site = spot.site;
+  origin.siteAt = spot;
   origin.owner = owner ? nameOf(owner) : undefined;
   return origin;
 }
@@ -874,7 +906,10 @@ export function pickedFrom(
   parts: Parts,
   options: Options,
   heard?: Heard,
+  /** Others that have had a name. */
+  before: Parts = {},
 ): Picked {
+  const names = { ...before, ...parts };
   const given = givenTo(element);
   const usual =
     given === NONE && !playsItself(element)
@@ -915,6 +950,19 @@ export function pickedFrom(
   // What it plays now, which its own sound starts from.
   const now: Part = theirs?.[1] ?? { label: short(name, 14), from: usual };
   const scopes: Scope[] = [];
+  // All of a component are the same ones each time.
+  const known =
+    where.by === "component"
+      ? Object.keys(before).find((key) => {
+          const { where: its } = before[key];
+          return (
+            !(key in parts) &&
+            its?.by === "component" &&
+            !its.only &&
+            its.component === component
+          );
+        })
+      : undefined;
   // Every switch is one kind of thing, whatever it's called in the code. A
   // button can be anything, so there the ones that look alike belong together.
   const isKind =
@@ -942,7 +990,7 @@ export function pickedFrom(
     scopes.push({
       id: "all",
       name,
-      key: theirs?.[0] ?? nameFor(component ?? word, word, parts),
+      key: theirs?.[0] ?? known ?? nameFor(component ?? word, word, names),
       part: theirs?.[1] ?? {
         ...now,
         before: { from: usual },
@@ -970,7 +1018,7 @@ export function pickedFrom(
       mine?.[0] ??
       // Not what all of them together are called.
       nameFor(words, component ?? word, {
-        ...parts,
+        ...names,
         ...(everyOne?.key &&
           everyOne.part && { [everyOne.key]: everyOne.part }),
       }),
@@ -1023,7 +1071,7 @@ export function pickedFrom(
             name: title,
             key:
               key ??
-              nameFor(`${text.split(" ")[0] || word} ${call}`, word, parts),
+              nameFor(`${text.split(" ")[0] || word} ${call}`, word, names),
             part: key
               ? parts[key]
               : {

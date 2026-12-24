@@ -42,3 +42,17 @@ test("undo and redo go on after each save", () => {
   undo();
   assert.deepEqual(now(), [true, "tap"]);
 });
+
+test("a new part doesn't take the name of one that undo knows", () => {
+  const { adopt, partsBefore, pick, playInstead, read, undo } = store;
+  const where = { was: "tap", by: "source", classes: [], tag: "button" };
+  const part = { label: "Go", from: "tap", before: { from: "tap" }, where };
+  pick("go", part);
+  playInstead("open");
+  adopt("go");
+  assert.equal(read().parts?.go, undefined);
+  assert.ok("go" in partsBefore());
+  assert.ok(!("go" in partsBefore("go")));
+  undo();
+  assert.equal(read().parts.go.from, "tap");
+});

@@ -24,6 +24,7 @@ import {
   hearFirst,
   keepUp,
   learn,
+  partsBefore,
   pick,
   playInstead,
   playsNow,
@@ -61,6 +62,7 @@ import {
 } from "./listen";
 import { Outlines } from "./outlines";
 import { Picker } from "./picker";
+import { lookingFor, placeOf } from "./place";
 import { hovers, without } from "./pointing";
 import { NONE, playHover, setPanelSounds } from "./sounds";
 import { sourceOf } from "./source";
@@ -192,7 +194,13 @@ export function useSelection({
       if (taken?.heard && scope && taken.element.isConnected) {
         const now = heard!(taken.element);
         if (JSON.stringify(now) !== JSON.stringify(taken.heard)) {
-          const next = pickedFrom(taken.element, parts, options, now);
+          const next = pickedFrom(
+            taken.element,
+            parts,
+            options,
+            now,
+            partsBefore(on?.key),
+          );
           setTaken(next);
           if (!next.plays.some(({ scopes }) => scopes.some(isIt)))
             begin(next.plays[next.first]);
@@ -239,10 +247,28 @@ export function useSelection({
     setShowing(false);
     if (covers()) show(false);
   };
+  /** Finds out where these are in the code, as it's now. */
+  const locate = (scopes: Pick<Scope, "key" | "part" | "elements">[]) => {
+    for (const { key, part, elements } of new Set(scopes)) {
+      if (!part?.where) continue;
+      lookingFor(
+        placeOf(part.where, elements()).then((at) => {
+          Object.assign(part.where!, { at });
+          learn(key!, { at });
+        }),
+      );
+    }
+  };
   const onPick = (element: Element, keyboard: boolean) => {
     cancel();
     setAdjusting(false);
-    const found = pickedFrom(element, parts, options, heard?.(element));
+    const found = pickedFrom(
+      element,
+      parts,
+      options,
+      heard?.(element),
+      partsBefore(),
+    );
     setTaken(found);
     // Clear of the panel, where that's a sheet over most of the page.
     const { top, bottom } = element.getBoundingClientRect();
@@ -254,6 +280,7 @@ export function useSelection({
     begin(found.plays[found.first]);
     if (keyboard)
       setTimeout(() => row.current?.querySelector("button")?.focus(), 50);
+    locate(found.plays.flatMap(({ scopes }) => scopes).concat(found.scopes));
     // The files it's in take a moment to look up.
     void Promise.all([
       sourceOf(found.origin.inside),
@@ -278,7 +305,13 @@ export function useSelection({
     setAdjusting(false);
     setTaken(null);
     if (elements.length === 1) {
-      const found = pickedFrom(element, parts, options, heard?.(element));
+      const found = pickedFrom(
+        element,
+        parts,
+        options,
+        heard?.(element),
+        partsBefore(),
+      );
       const [plays] = found.plays;
       setTaken(found);
       take(
@@ -289,7 +322,10 @@ export function useSelection({
     setShowing(true);
     playInstead(sound);
     const { picked } = read();
-    if (picked && source) learn(picked.key, { source });
+    if (picked) {
+      if (source) learn(picked.key, { source });
+      locate([{ ...picked, elements: () => elements }]);
+    }
     const { top, bottom } = element.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight)
       element.scrollIntoView({ block: "center", behavior: gently() });
@@ -313,7 +349,13 @@ export function useSelection({
    */
   const follow = (name: string, element: Element | null | undefined) => {
     if (!taken || !scope || !element || element !== taken.element) return false;
-    const now = pickedFrom(element, parts, options, heard?.(element));
+    const now = pickedFrom(
+      element,
+      parts,
+      options,
+      heard?.(element),
+      partsBefore(on?.key),
+    );
     const isName = ({ key, sound }: Scope) => (key ?? sound) === name;
     const next = now.plays.find(({ scopes }) => scopes.some(isName));
     // The press sounds first, and what comes after it is what counts.

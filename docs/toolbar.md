@@ -217,7 +217,9 @@ It takes a few [options](using-the-sounds.md#options), like playing lower or qui
 
 What you change in the panel stays in your browser until it's in your code. Press **Save** and it's there: what's about the sounds in `changes`, and a `data-sound` on the elements you picked. The first time, it makes a file called `sound-changes` for them.
 
-It changes nothing else in your files, and it never guesses. It leaves out what it can't be certain about, like one item of a list, a sound for when something has worked, or `changes` that your code works out. The panel then says how many are left, and **Copy prompt** has just those. In Vue and Svelte that's every element you picked, with the file it's in.
+It changes nothing else in your files, and it never guesses. It leaves out what it can't be certain about, like one item of a list, a sound for when something has worked, or `changes` that your code works out. The panel then says how many are left, and **Copy prompt** has just those. In Vue and Svelte that's every element you picked, with the file it's in. In Next.js with webpack it's those in client components.
+
+An element's place in your code is looked up when you select it. If you change that file before you save, that one is left too. To save it, select it again and choose its sound once more.
 
 Undo still goes back after a save. It only changes what you hear, so press **Save** again to have that in your code.
 

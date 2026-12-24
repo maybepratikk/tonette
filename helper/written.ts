@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { idOf, type Tag } from "@/lib/saving";
 import { moved, type Edit } from "./code";
 
 // What was written here since the server started. A page can still have the
@@ -21,15 +23,23 @@ export function remember(path: string, one: Written) {
 }
 
 /**
- * The code a page got at that time, and where each place in it went. Nothing
- * if anyone else has changed the file since.
+ * The code a page has of a file, and where each place in it is by now. Nothing
+ * if that can't be told, or if anyone else has changed the file since.
  */
-export function codeFrom(path: string, made: number, text: string) {
+export function codeFrom(
+  path: string,
+  { made, code }: Pick<Tag, "made" | "code">,
+  text: string,
+) {
+  if (made === undefined && code === undefined) return undefined;
+  const isIt = (text: string) => code === undefined || idOf(text) === code;
+  if (made === undefined ? isIt(text) : statSync(path).mtimeMs <= made)
+    return isIt(text) ? { text, now: (offset: number) => offset } : undefined;
   const all = written.get(path) ?? [];
-  const first = all.findLastIndex(
-    ({ since, at }) => since <= made && made < at,
+  const first = all.findLastIndex(({ since, at, was }) =>
+    made === undefined ? isIt(was) : since <= made && made < at,
   );
-  if (first < 0) return undefined;
+  if (first < 0 || !isIt(all[first].was)) return undefined;
   const after = all.slice(first);
   if (after.some((one, i) => one.text !== (after[i + 1]?.was ?? text)))
     return undefined;

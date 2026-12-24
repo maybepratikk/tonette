@@ -24,14 +24,29 @@ const work = realpathSync(mkdtempSync(join(tmpdir(), "tonette-save-")));
 after(() => rmSync(work, { recursive: true, force: true }));
 await build({
   absWorkingDir: repo,
-  entryPoints: ["helper/save.ts"],
-  outfile: join(work, "save.mjs"),
+  entryPoints: ["helper/save.ts", "src/lib/saving.ts"],
+  entryNames: "[name]",
+  outdir: work,
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   format: "esm",
   platform: "node",
   logLevel: "error",
 });
-const { save, asked } = await import(join(work, "save.mjs"));
+const { save: saveIn, asked } = await import(join(work, "save.mjs"));
+const { idOf } = await import(join(work, "saving.mjs"));
+
+/** From a page that has the code that's there now, unless it says otherwise. */
+const upToDate = (tag) =>
+  tag && ("made" in tag || "code" in tag ? tag : { ...tag, made: Infinity });
+const save = (root, request) =>
+  saveIn(root, {
+    ...request,
+    marks: request.marks.map((mark) => ({
+      ...upToDate(mark),
+      ...(mark.through && { through: upToDate(mark.through) }),
+    })),
+  });
 
 let count = 0;
 /** A project with these files, and what saving gives. */
@@ -789,7 +804,7 @@ test("only while the page has the code that's in the file", () => {
     };
     return app.save({}, {}, [mark]).marks.length;
   };
-  assert.deepEqual([save(), save(20), save(-20)], [1, 1, 0]);
+  assert.deepEqual([save(), save(20), save(-20)], [0, 1, 0]);
 });
 
 test("a page with the code from before it saved", () => {
@@ -850,6 +865,47 @@ test("a page with the code from before it saved", () => {
   assert.equal(app.put("b", 8, "delete"), 0);
   assert.equal(app.put("c", 9, "delete"), 0);
   assert.equal(app.read("a.tsx"), mine);
+});
+
+test("a page that says which code it has, and not since when", () => {
+  const button = `<button>Go</button>`;
+  const code = `const All = () => (\n  <p>\n    ${button}\n    ${button}\n  </p>\n);\n`;
+  const start = (text = code) => {
+    const app = project({ "a.tsx": text });
+    const put = (line, name, version) =>
+      app.save({}, {}, [
+        {
+          key: "k",
+          name,
+          tag: "button",
+          place: `a.tsx:${line}`,
+          only: true,
+          text: "Go",
+          attributes: {},
+          ...version,
+        },
+      ]).marks.length;
+    return { ...app, put };
+  };
+  const code1 = { code: idOf(code) };
+  const app = start(code.replaceAll("\n", "\r\n"));
+  assert.equal(app.put(4, "open", code1), 1);
+  assert.match(app.read("a.tsx"), /<button>Go[^]*<button data-sound="open">/);
+  // From before that was written, and then with it.
+  assert.equal(app.put(3, "tap", code1), 1);
+  const code2 = { code: idOf(app.read("a.tsx")) };
+  assert.equal(app.put(3, "delete", code2), 1);
+  assert.match(app.read("a.tsx"), /"delete">Go[^]*"open">Go/);
+
+  // The same line is another one of them once someone adds one.
+  const other = start();
+  const added = code.replace(button, `${button}\n    ${button}`);
+  writeFileSync(join(other.root, "a.tsx"), added);
+  assert.equal(other.put(4, "open", code1), 0);
+  // Not even if it's said to be new.
+  assert.equal(other.put(4, "open", { ...code1, made: Infinity }), 0);
+  assert.equal(other.put(4, "open", { made: undefined }), 0);
+  assert.equal(other.read("a.tsx"), added);
 });
 
 test("hover sounds: on and off in a tag", () => {
