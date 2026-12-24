@@ -5,7 +5,7 @@ import { newsFor, withNews } from "./changes";
 import { allOf, everything, originOf, partOf, steady, textOf } from "./find";
 import { saveWith } from "./helper";
 import { nameInCode, toMark, type Saving } from "./prompt";
-import { lookAgain, sourceOf } from "./source";
+import { lookAgain, madeAt, sourceOf } from "./source";
 
 // Has the helper in the app's dev server put what's changed in the code.
 
@@ -13,7 +13,9 @@ import { lookAgain, sourceOf } from "./source";
 async function placeOf(sites: (string | undefined)[]) {
   const isOne = new Set(sites.map(steady)).size === 1;
   const place = isOne ? await sourceOf(sites[0]) : undefined;
-  return place && /:\d+$/.test(place) ? place : undefined;
+  return place && /:\d+$/.test(place)
+    ? { place, made: madeAt(sites[0]) }
+    : undefined;
 }
 
 /** What has to change in the code for a part, or nothing if that's a guess. */
@@ -28,7 +30,7 @@ async function markFor(
   const here = allOf(where).filter((el) => partOf(el, parts) === key);
   if (!here.length) return undefined;
   const origins = here.map(originOf);
-  const [{ component, site }] = origins;
+  const [{ component, owner, site }] = origins;
   const tag = here[0].localName;
   if (here.some(({ localName }) => localName !== tag)) return undefined;
   const mark = {
@@ -44,7 +46,7 @@ async function markFor(
 
   if (where.by === "component" && !where.only) {
     const place = await inside();
-    return place ? { ...mark, place, tag } : undefined;
+    return place ? { ...mark, ...place, tag, within: component } : undefined;
   }
   if (origins.some((origin) => origin.component !== component))
     return undefined;
@@ -58,9 +60,10 @@ async function markFor(
   if (component && !through) return undefined;
   return {
     ...mark,
-    place,
+    ...place,
+    within: owner,
     tag: component ?? tag,
-    ...(through && { through: { place: through, tag } }),
+    ...(through && { through: { ...through, tag } }),
   };
 }
 

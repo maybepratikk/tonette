@@ -71,25 +71,56 @@ function inProject(place: string) {
   return known?.[1] ?? path.split("/").slice(-3).join("/");
 }
 
-// Vite gives a file that changed another address, and the new code at the old
-// one as well. A line in the old code is then no line in what's there.
+// A file can change while the page runs the code it had before, and then a line
+// in that is no line in what's there now. Vite gives the new code an address of
+// its own, and Next.js says when a file last changed.
+/** Several files that change together can each have the others made again. */
+const SAME = 1000;
 const newest = new Map<string, number>();
+const loaded = new Map<string, number>();
+const pathOf = (address: string) => address.replace(/(\?.*|:\d+:\d+)$/, "");
 if (typeof PerformanceObserver !== "undefined")
   new PerformanceObserver((list) => {
-    for (const { name } of list.getEntries())
-      if (versionOf(name)) {
-        const path = name.replace(/\?.*/, "");
-        newest.set(path, Math.max(versionOf(name), newest.get(path) ?? 0));
-      }
+    for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
+      // Only what the page itself has loaded, and not what's asked for here.
+      if (entry.initiatorType === "fetch") continue;
+      const path = pathOf(entry.name);
+      const version = versionOf(entry.name);
+      if (version > (newest.get(path) ?? 0)) newest.set(path, version);
+      if (!loaded.has(path))
+        loaded.set(path, performance.timeOrigin + entry.responseEnd);
+    }
   }).observe({ type: "resource", buffered: true });
 
-const maps = new Map<string, Promise<SourceMap | null>>();
+/** When the page got the code that a place is in, if that can be told. */
+export const madeAt = (site: string | undefined) =>
+  !site || site.includes("?id=")
+    ? undefined
+    : versionOf(site) || loaded.get(pathOf(site));
 
-async function mapOf(file: string): Promise<SourceMap | null> {
-  const code = await (await fetch(file)).text();
+interface Built {
+  map: SourceMap | null;
+  /** Whether the page runs older code than this is about. */
+  isNewer: boolean;
+}
+
+const maps = new Map<string, Promise<Built>>();
+
+async function mapOf(file: string): Promise<Built> {
+  // Turbopack's name for code that changed while the page was open. The file
+  // it's in still has all of the old code around it.
+  const [path, changed] = file.split(/(?=\?id=)/);
+  if (changed) {
+    const response = await fetch(`${path}.map${changed}`);
+    if (response.ok) return { map: await response.json(), isNewer: false };
+  }
+  const response = await fetch(file);
+  const at = Date.parse(response.headers.get("last-modified") ?? "");
+  const isNewer = at > (loaded.get(pathOf(file)) ?? Infinity);
+  const code = await response.text();
   const link = [...code.matchAll(/\/\/[#@] sourceMappingURL=(\S+)/g)].at(-1);
-  if (!link) return null;
-  return (await fetch(new URL(link[1], file))).json();
+  const map = link && (await fetch(new URL(link[1], file))).json();
+  return { map: (await map) ?? null, isNewer };
 }
 
 /** The place in the project for one in a file that ran on the server. */
@@ -137,24 +168,30 @@ async function find(site: string): Promise<string | undefined> {
   // Only what this app serves itself.
   if (!/^https?:/.test(file) || !column) return inProject(`${file}:${line}`);
   if (new URL(file).origin !== location.origin) return undefined;
-  const path = file.replace(/\?.*/, "");
-  if (versionOf(file) < (newest.get(path) ?? 0)) return inProject(path);
+  const path = pathOf(file);
+  if ((newest.get(path) ?? 0) - versionOf(file) > SAME) return inProject(path);
   if (!maps.has(file)) maps.set(file, mapOf(file));
-  const map = await maps.get(file);
+  const { map, isNewer } = await maps.get(file)!;
   const place = map && lookUp(map, Number(line) - 1, Number(column) - 1);
   // A map can name only the file, as it's beside the one it's for.
-  return place
-    ? inProject(
-        /\/.*\//.test(place)
-          ? place
-          : // Or it would take the name for a scheme, as a line follows it.
-            new URL(place.replace(/^(?!\.?\/)/, "./"), file).href,
-      )
-    : undefined;
+  const found =
+    place &&
+    inProject(
+      /\/.*\//.test(place)
+        ? place
+        : // Or it would take the name for a scheme, as a line follows it.
+          new URL(place.replace(/^(?!\.?\/)/, "./"), file).href,
+    );
+  return isNewer ? found?.replace(/:\d+$/, "") : (found ?? undefined);
 }
 
-/** Leaves out what was looked up before the code last changed. */
-export const lookAgain = () => maps.clear();
+/**
+ * Leaves out what was looked up under an address that later code gets as well.
+ * Anything else is about the code this page runs, also once the file is newer.
+ */
+export function lookAgain() {
+  for (const file of maps.keys()) if (file.includes("?id=")) maps.delete(file);
+}
 
 /** The file a place in the code is in, with the line where that can be told. */
 export async function sourceOf(site: string | undefined) {

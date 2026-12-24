@@ -232,11 +232,17 @@ const PLACE = /^(.+):(\d+)$/;
 type Opening = Tree.JSXOpeningElement & Node;
 
 /** The one tag of this name that starts on that line. */
-function tagAt(project: Project, place: string, name?: string) {
+function tagAt(
+  project: Project,
+  { place, made }: Pick<Mark, "place" | "made">,
+  name?: string,
+) {
   const [, path, line] = place.match(PLACE) ?? [];
   if (!path) throw new Unclear("No place.");
   const full = join(project.root, path);
   if (!existsSync(full)) throw new Unclear("No such file.");
+  if (made && statSync(full).mtimeMs > made)
+    throw new Unclear("The page has older code.");
   const file = project.open(full);
   const found = [...within(file.tree as unknown as Node)].filter(
     ({ node }) =>
@@ -371,9 +377,23 @@ function fits(tag: Opening, attributes: Mark["attributes"]) {
   });
 }
 
+/** Whether code is in the component that made the element. */
+function isWithin(around: Node[], component: string | undefined) {
+  const names = around.flatMap((node) =>
+    (node.type === "FunctionDeclaration" ||
+      node.type === "ClassDeclaration" ||
+      node.type === "VariableDeclarator") &&
+    node.id?.type === "Identifier"
+      ? [node.id.name]
+      : [],
+  );
+  return !component || !names.length || names.includes(component);
+}
+
 function putMark(project: Project, mark: Mark, plan: Plan) {
-  const { file, node, around } = tagAt(project, mark.place, mark.tag);
+  const { file, node, around } = tagAt(project, mark, mark.tag);
   const element = around.at(-1) as Tree.JSXElement & Node;
+  if (!isWithin(around, mark.within)) throw new Unclear("It's another one.");
   const words = wordsOn(element);
   if (words && words !== squeezed(mark.text))
     throw new Unclear("It says something else.");
@@ -387,9 +407,10 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
   if (/^[A-Z]/.test(mark.tag)) {
     // A component has to hand it on to its element.
     if (!mark.through) throw new Unclear("No way to tell what it does.");
-    const { place, tag } = mark.through;
-    const { node: inner, around } = tagAt(project, place);
+    const { tag } = mark.through;
+    const { node: inner, around } = tagAt(project, mark.through);
     const isPassed =
+      isWithin(around, mark.tag) &&
       isTag(inner, around, tag) &&
       inner.attributes.some(
         (each) =>
@@ -496,6 +517,9 @@ const isTagName = (tag: unknown) =>
 const isPlace = (place: unknown): place is string =>
   typeof place === "string" && PLACE.test(place) && !place.includes("..");
 
+const isTime = (value: unknown) =>
+  value === undefined || typeof value === "number";
+
 /** The request, if that's all it is. */
 export function asked(from: unknown): SaveRequest | undefined {
   const { given, next, marks } = (from ?? {}) as Partial<SaveRequest>;
@@ -514,9 +538,13 @@ export function asked(from: unknown): SaveRequest | undefined {
       isName(mark?.key) &&
       isName(mark.name) &&
       isPlace(mark.place) &&
+      isTime(mark.made) &&
       isTagName(mark.tag) &&
+      (mark.within === undefined || typeof mark.within === "string") &&
       (mark.through === undefined ||
-        (isPlace(mark.through?.place) && isTagName(mark.through.tag))) &&
+        (isPlace(mark.through?.place) &&
+          isTime(mark.through.made) &&
+          isTagName(mark.through.tag))) &&
       typeof mark.text === "string" &&
       !!mark.attributes &&
       typeof mark.attributes === "object",

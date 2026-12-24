@@ -3,16 +3,26 @@ import type { Changes } from "./changes";
 // What the panel and the helper in the app's dev server say to each other when
 // someone presses Save.
 
+interface Tag {
+  /** Where it starts, as in src/card.tsx:12. */
+  place: string;
+  /**
+   * When the page got the code that says so, if it can tell. In a file that was
+   * written after that, it can be on another line.
+   */
+  made?: number;
+  /** What it's called there. */
+  tag: string;
+}
+
 /** An element whose `data-sound` has to change. */
-export interface Mark {
+export interface Mark extends Tag {
   /** The part it's for. */
   key: string;
   /** The value it gets. */
   name: string;
-  /** Where its tag is, as in src/card.tsx:12. */
-  place: string;
-  /** What the tag there is called. */
-  tag: string;
+  /** The component whose code that's in, where it has a name. */
+  within?: string;
   /** Whether it's for only one of them. */
   only: boolean;
   /** The words on it, and its attributes: what's in the code has to fit. */
@@ -22,7 +32,7 @@ export interface Mark {
    * For a component: the tag inside it that's the element. That has to pass on
    * what it's given, or the `data-sound` would get lost.
    */
-  through?: { place: string; tag: string };
+  through?: Tag;
 }
 
 export interface SaveRequest {

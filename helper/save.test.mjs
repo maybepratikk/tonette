@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -646,4 +647,51 @@ test("only takes names, numbers and plain words", () => {
     { ...good, marks: [{ ...mark, tag: "a b" }] },
   ])
     assert.equal(asked(bad), undefined, JSON.stringify(bad));
+});
+
+test("only in the component that made the element", () => {
+  const twins = `export function One() {
+  return <button className="a">Buy</button>;
+}
+export const Two = () => <button className="a">Buy</button>;
+export default () => <button className="a">Buy</button>;
+`;
+  const at = (line, within) => {
+    const app = project({ "src/twins.tsx": twins });
+    const mark = {
+      key: "k",
+      name: "k",
+      tag: "button",
+      place: `src/twins.tsx:${line}`,
+      within,
+      only: true,
+      text: "Buy",
+      attributes: { class: "a" },
+    };
+    return app.save({}, {}, [mark]).marks.length;
+  };
+  assert.deepEqual(
+    [at(2, "One"), at(4, "Two"), at(5, "default"), at(2)],
+    [1, 1, 1, 1],
+  );
+  assert.deepEqual([at(2, "Two"), at(4, "One")], [0, 0]);
+});
+
+test("only while the page has the code that's in the file", () => {
+  const save = (made) => {
+    const app = project({ "a.tsx": `<button id="b">Go</button>;\n` });
+    const written = statSync(join(app.root, "a.tsx")).mtimeMs;
+    const mark = {
+      key: "k",
+      name: "k",
+      tag: "button",
+      place: "a.tsx:1",
+      made: made && written + made,
+      only: true,
+      text: "Go",
+      attributes: { id: "b" },
+    };
+    return app.save({}, {}, [mark]).marks.length;
+  };
+  assert.deepEqual([save(), save(20), save(-20)], [1, 1, 0]);
 });

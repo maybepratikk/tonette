@@ -34,6 +34,7 @@ interface Node {
   child?: Node | null;
   index?: number;
   alternate?: Node | null;
+  stateNode?: { current?: Node | null } | null;
   memoizedProps?: unknown;
   sibling?: Node | null;
   owner?: Node | null;
@@ -74,32 +75,51 @@ const ownerOf = (node: Node) => node._debugOwner ?? node.owner;
 // Writing out a stack is slow, and a page has thousands of elements.
 const sites = new WeakMap<object, string | undefined>();
 
-/** What React was given for this, by each of the two versions it keeps. */
-function givenFor(node: Node) {
-  const around = node.return;
+let current: WeakMap<Node, Node | null> | undefined;
+
+/**
+ * React keeps two of everything, and which of them is on the page only shows
+ * from the top. Kept until whatever asks is done, as it's asked a lot.
+ */
+function currentOf(node: Node): Node | null {
+  if (!current) {
+    current = new WeakMap();
+    queueMicrotask(() => (current = undefined));
+  }
+  const known = current.get(node);
+  if (known !== undefined) return known;
+  let found: Node | null | undefined = null;
+  if (node.tag === 3) found = node.stateNode?.current;
+  else if (node.return) {
+    found = currentOf(node.return)?.child;
+    while (found && found !== node && found !== node.alternate)
+      found = found.sibling;
+  }
+  current.set(node, found ?? null);
+  return found ?? null;
+}
+
+/** What a component gave React for this the last time it ran. */
+function latestOf(node: Node) {
+  const props = (node.return && currentOf(node.return))?.memoizedProps as
+    { children?: unknown } | null | undefined;
+  // A list has nothing around it, and is what it's given.
+  const given = Array.isArray(props) ? props : props?.children;
   const mine = [node, node.alternate].map((one) => one?.memoizedProps);
   const isIt = (one: { props?: unknown } | null | undefined) =>
     !!one?.props && mine.includes(one.props);
-  return [around, around?.alternate].flatMap((one) => {
-    const props = one?.memoizedProps as { children?: unknown } | undefined;
-    // A list has nothing around it, and is what it's given.
-    const given = Array.isArray(props) ? props : props?.children;
-    if (!Array.isArray(given)) return isIt(given!) ? [given as Node] : [];
-    const at = given[node.index ?? 0];
-    const found = isIt(at) ? at : given.find(isIt);
-    return found ? [found as Node] : [];
-  });
+  if (!Array.isArray(given)) return isIt(given!) ? (given as Node) : undefined;
+  const at = given[node.index ?? 0];
+  return (isIt(at) ? at : given.find(isIt)) as Node | undefined;
 }
 
 /** Where its JSX is, as the browser sees that file: address:line:column. */
 function siteOf(node: Node) {
   const source = node._debugSource;
   if (source) return `${source.fileName}:${source.lineNumber}`;
-  const first = writtenAt(node);
-  // One that stays while its code changes keeps the place it had before.
-  return givenFor(node)
-    .map(writtenAt)
-    .reduce((a, b) => (versionOf(b) > versionOf(a) ? b : a), first);
+  // One that stays while its code changes keeps the place it had at first.
+  const latest = latestOf(node);
+  return (latest && writtenAt(latest)) ?? writtenAt(node);
 }
 
 function writtenAt(node: Node) {
