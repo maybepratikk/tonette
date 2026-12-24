@@ -35,8 +35,8 @@ Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 1
 | Play what can't be seen from outside | `play("success")`                                                                 |
 | Give one element another sound       | `<button data-sound="delete">`                                                    |
 | Keep an element silent               | `<button data-sound="none">`                                                      |
-| Use it without React                 | `import { listen, play } from "tonette/vanilla"`                                  |
-| Tune them on localhost               | Open the panel, then press **Copy prompt** for a coding agent                     |
+| Use it without React                 | `import { start } from "tonette/vanilla"`, then `start()`                         |
+| Tune them on localhost               | Open the panel, then press **Save**, or **Copy prompt** for a coding agent        |
 | Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
 ## Use it
@@ -64,7 +64,7 @@ export default function RootLayout({
 
 It needs no `"use client"` there. With Vite, it goes in `src/App.tsx`, after everything else.
 
-Then add the update helper, one line in the config of Next.js or Vite. With it, **Update** in the panel installs a newer version by itself. It keeps everything else in the config as it is:
+Then add the helper, one line in the config of Next.js or Vite. With it, **Save** in the panel puts what you changed in your code, and **Update** installs a newer version by itself. It keeps everything else in the config as it is:
 
 ```ts
 // next.config.ts
@@ -80,7 +80,7 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
-It only runs in development. With anything else, leave it out.
+It only runs in development, and only for pages on your own computer. With anything else, leave it out.
 
 Now press something. That's half of it: every button has the same tap, as nothing on it says what it does.
 
@@ -201,7 +201,9 @@ What you leave out stays as it is. Keep the object outside your component, so it
 
 ## Save changes from the panel
 
-This is for whoever puts a copied list in the code. A line about sounds is an entry in `changes`, and a line about something on the page is a `data-sound` on it:
+With the [helper](#use-it) in your config, press **Save** and it's done. It writes `changes`, and `data-sound` on the elements you picked, and touches nothing else. What it can't be certain about, like one item of a list or sounds that your code works out, it leaves as it is and says so. **Copy prompt** then has just that.
+
+The rest of this is for whoever puts a copied list in the code. A line about sounds is an entry in `changes`, and a line about something on the page is a `data-sound` on it:
 
 ```tsx
 const changes: Changes = {
@@ -240,7 +242,7 @@ const changes: Changes = {
 ```
 
 - A line has everything about its sound, so it replaces the entry that's there. Entries without a line stay. **Back to normal** removes the entry.
-- If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`. Keep its other props, also `sounds`: `changes` go on top.
+- If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`, or `start({ changes })` [without React](#without-react). Keep its other props, also `sounds`: `changes` go on top.
 - **Move with Tap to** goes in `with`: Tap gets that setting, and all the others move as far.
 - For all sounds, `pitch` is in semitones and the rest in per cent. For one sound it's the setting itself, like `pitch` in Hz. Either way, the number is the one in the line.
 - A sound of its own starts from the other one as it is with everything else in the list.
@@ -326,21 +328,30 @@ They take settings, like `sounds.tap`. `animate` and `motionCss` respect reduced
 
 ## Without React
 
-`tonette/vanilla` doesn't need React. It has no panel or components, and the rest is the same:
+`tonette/vanilla` needs no React. In an app that Vite or another bundler builds, call `start` once, in the file that starts it:
 
 ```ts
-import { listen, play, setSounds } from "tonette/vanilla";
+// src/main.ts
+import { start } from "tonette/vanilla";
 
-// Buttons, switches and the like sound by themselves from here on.
-const stop = listen({ links: false, typing: false });
-
-// Your own settings, if you have any.
-setSounds({ tap: { pitch: 520, decay: 90 } });
-
-play("success");
+start();
 ```
 
-It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
+That's `<Sounds />` for everything else: buttons, switches and the like sound by themselves, and the panel is there in development. It takes `changes`, `sounds`, `links` and `typing`, and gives you a function that stops it. With `tonette()` in the [Vite config](#use-it), Save and Update work too. **Save** puts what's for all of a sound in `start({ changes })`. What's for a single element stays in the prompt.
+
+On a page that nothing builds, take it from `tonette/plain`, or straight from a CDN. The panel is only there on localhost:
+
+```html
+<script type="module">
+  import { start } from "https://unpkg.com/tonette@0.1.5/plain.js";
+
+  start();
+</script>
+```
+
+There, **Copy prompt** takes the place of Save.
+
+`tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`. To do it bit by bit, without the panel, there's `setSounds` for your own settings and `listen`, which is what makes controls sound by themselves.
 
 In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
 
@@ -356,7 +367,7 @@ npm install tonette@latest
 
 Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm when you open your app or come back to it, on localhost only.
 
-With the [update helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
+With the [helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
 
 ## In production
 

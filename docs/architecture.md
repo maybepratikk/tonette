@@ -50,14 +50,18 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 ## Installing
 
-`package/build.mjs` makes the npm package in `dist`. It has three parts:
+`package/build.mjs` makes the npm package in `dist`. It has these parts:
 
-| File         | What it is                                                               |
-| ------------ | ------------------------------------------------------------------------ |
-| `index.js`   | `<Sounds />`, `useMuted` and `play`, for React                           |
-| `vanilla.js` | The same without React or the panel                                      |
-| `shared-*`   | What those have in common, and the maths for a whole set, when it's used |
-| `panel.js`   | The panel. `<Sounds />` loads it in development, and production drops it |
+| File           | What it is                                                               |
+| -------------- | ------------------------------------------------------------------------ |
+| `index.js`     | `<Sounds />`, `useMuted` and `play`, for React                           |
+| `vanilla.js`   | The same without React, with `start` in place of `<Sounds />`            |
+| `plain.js`     | That, for a page nothing builds: the address says if it's in development |
+| `shared-*`     | What those have in common, and the maths for a whole set, when it's used |
+| `panel.js`     | The panel. `<Sounds />` loads it in development, and production drops it |
+| `own-react.js` | The React that the panel brings where an app has none                    |
+
+The panel is made with React, and never brings one to an app that has it. `react.ts` holds the one it uses: `app-react.ts` lends it the app's, and `own-react.ts` the one that comes along. The build has the panel's files read React from there.
 
 The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
 
