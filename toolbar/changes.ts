@@ -234,7 +234,8 @@ export function newsFor(given: Given, was: Panel, now: Panel): News {
 
 /** The code's `changes` once it has the news as well. */
 export function withNews({ changes }: Given, { all, sounds }: News): Changes {
-  const next: Changes = { ...changes, ...sounds };
+  // What's about all of them reads best first.
+  const next: Changes = { all: undefined, ...changes, ...sounds };
   if (all) next.all = all.now;
   for (const name of Object.keys(next))
     if (next[name] === undefined) delete next[name];

@@ -34,6 +34,8 @@ So for the people who use your app there's one entry, and only if they mute it.
 
 **When you press Update,** the panel asks the [helper](toolbar.md#update-it) in your own development server, if you added it. That runs your package manager, which gets the new version from npm. Until the page has loaded again, `tonette-updating` in session storage has its number.
 
+**When you press Save,** which comes with 0.1.5, the panel gives the same helper your changes, and for elements you picked the place in your code, the words on them and their attributes. That stays on your computer: the helper writes it in your project's files. For a few seconds `tonette-saved` in session storage says that it was just done, so the panel is open again if the page reloads.
+
 **What you copy** is a list of sound changes. It can quote a short label from your page, like the word on a button, to say which one you mean. It never has what's typed in a field. Read it before you paste it, as your agent sends what it reads to its own provider.
 
 ## The website

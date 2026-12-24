@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "node --test helper/*.test.mjs",
     "build:package": "node package/build.mjs"
   },
   "dependencies": {
@@ -23,6 +24,8 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.21",
+    "@babel/types": "7.29.20",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

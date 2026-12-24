@@ -78,35 +78,47 @@ async function mapOf(file: string): Promise<SourceMap | null> {
   return (await fetch(new URL(link[1], file))).json();
 }
 
+/** The place in the project for one in a file that ran on the server. */
+async function askNext(file: string, line: number, column: number) {
+  const response = await fetch("/__nextjs_original-stack-frames", {
+    method: "POST",
+    body: JSON.stringify({
+      frames: [
+        {
+          file,
+          methodName: "",
+          arguments: [],
+          line1: line,
+          column1: column,
+          // The names it had before.
+          lineNumber: line,
+          column,
+        },
+      ],
+      isServer: true,
+      isEdgeServer: false,
+      isAppDirectory: true,
+    }),
+  });
+  const [answer] = await response.json();
+  const frame = answer?.value?.originalStackFrame;
+  const at = frame?.line1 ?? frame?.lineNumber;
+  // What's built is no place to write in.
+  return frame?.file && at && !/(^|\/)\.next\//.test(frame.file)
+    ? inProject(`${frame.file}:${at}`)
+    : undefined;
+}
+
 async function find(site: string): Promise<string | undefined> {
   const [, file, line, column] = site.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
   if (!file) return undefined;
-  // What ran on the server is only known there. Next.js answers for it.
+  // What ran on the server is only known there.
   if (file.startsWith("about://React/")) {
-    const response = await fetch("/__nextjs_original-stack-frames", {
-      method: "POST",
-      body: JSON.stringify({
-        frames: [
-          {
-            file,
-            methodName: "",
-            arguments: [],
-            line1: Number(line),
-            column1: Number(column),
-            // The names it had before.
-            lineNumber: Number(line),
-            column: Number(column),
-          },
-        ],
-        isServer: true,
-        isEdgeServer: false,
-        isAppDirectory: true,
-      }),
-    });
-    const [answer] = await response.json();
-    const frame = answer?.value?.originalStackFrame;
-    const at = frame?.line1 ?? frame?.lineNumber;
-    return frame?.file && at ? inProject(`${frame.file}:${at}`) : undefined;
+    const place = [Number(line), Number(column)] as const;
+    // Under the name it was started with, Next.js knows the code that's running.
+    // Under any other it only knows the file as it was built last.
+    const running = file.replace(/%(?=5B|5D|28|29|40)/gi, "%25");
+    return (await askNext(running, ...place)) ?? askNext(file, ...place);
   }
   // Only what this app serves itself.
   if (!/^https?:/.test(file) || !column) return inProject(`${file}:${line}`);
@@ -124,6 +136,9 @@ async function find(site: string): Promise<string | undefined> {
       )
     : undefined;
 }
+
+/** Leaves out what was looked up before the code last changed. */
+export const lookAgain = () => maps.clear();
 
 /** The file and line a place in the code was written at, if it can be told. */
 export async function sourceOf(site: string | undefined) {

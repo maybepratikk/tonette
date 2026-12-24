@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { answering } from "./answer";
+import { answering } from "./lazy";
 
 const PATH = "/__tonette";
 

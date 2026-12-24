@@ -211,7 +211,10 @@ export declare function useMuted(): readonly [boolean, typeof setMuted];
 /** The licences of what's built into the panel, which ask to come along. */
 function notices() {
   const names = new Set(["tailwindcss"]);
-  for (const file of Object.keys(result.metafile.inputs)) {
+  const files = [result, saver].flatMap(({ metafile }) =>
+    Object.keys(metafile.inputs),
+  );
+  for (const file of files) {
     const [, name] = file.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/) ?? [];
     if (name) names.add(name);
   }
@@ -223,21 +226,36 @@ function notices() {
     if (!file) throw new Error(`${name} has no licence to bring along.`);
     return `${name}\n\n${readFileSync(join(folder, file), "utf8").trim()}\n`;
   });
-  return `The panel, which only runs in development, has parts of these in it.\n\n${texts.join(`\n${"-".repeat(72)}\n\n`)}`;
+  return `The panel and the helper, which only run in development, have parts of these in them.\n\n${texts.join(`\n${"-".repeat(72)}\n\n`)}`;
 }
 
 // What runs in the app's dev server, so none of it is in the browser.
-const helper = await build({
-  absWorkingDir: root,
-  entryPoints: ["helper/next.ts", "helper/vite.ts"],
-  outdir: out,
-  bundle: true,
-  write: false,
-  format: "esm",
-  platform: "node",
-  target: "node20",
-  legalComments: "none",
-});
+// Each asks for the next one only once it's needed.
+const [helper, saver] = await Promise.all(
+  [
+    {
+      next: "helper/next.ts",
+      vite: "helper/vite.ts",
+      helper: "helper/answer.ts",
+    },
+    { save: "helper/save.ts" },
+  ].map((entryPoints) =>
+    build({
+      absWorkingDir: root,
+      entryPoints,
+      outdir: out,
+      bundle: true,
+      write: false,
+      metafile: true,
+      // It has all of a parser in it.
+      minify: "save" in entryPoints,
+      format: "esm",
+      platform: "node",
+      target: "node20",
+      legalComments: "none",
+    }),
+  ),
+);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -253,7 +271,8 @@ for (const { path, text } of result.outputFiles) {
     path.endsWith("index.js") ? `"use client";\n${code}` : code,
   );
 }
-for (const { path, text } of helper.outputFiles) writeFileSync(path, text);
+for (const { path, text } of [...helper.outputFiles, ...saver.outputFiles])
+  writeFileSync(path, text);
 writeFileSync(join(out, "index.d.ts"), types);
 writeFileSync(
   join(out, "next.d.ts"),

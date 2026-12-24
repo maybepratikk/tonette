@@ -64,17 +64,26 @@ function isInCode(key: string, part: Part, parts: Parts) {
   );
 }
 
-/** The parts that only play another sound, when the elements say so by now. */
-export const inCode = (parts: Parts) =>
+/**
+ * The parts whose elements say so by now. One with a sound of its own needs
+ * that to be in the code too, and `was` has what is.
+ */
+export const inCode = (parts: Parts, was: Panel, now: Panel) =>
   Object.entries(parts)
-    .filter(
-      ([key, part]) =>
-        part.where && !hasOwn(part) && isInCode(key, part, parts),
-    )
+    .filter(([key, part]) => {
+      if (!part.where || !isInCode(key, part, parts)) return false;
+      const there = was.parts?.[key];
+      return (
+        !hasOwn(part) ||
+        (!!there &&
+          there.from !== null &&
+          same(partSound(was.sounds, there), partSound(now.sounds, part)))
+      );
+    })
     .map(([key]) => key);
 
 /** The parts whose elements have to change. */
-const toMark = (parts: Parts = {}) =>
+export const toMark = (parts: Parts = {}) =>
   Object.entries(parts).filter(
     ([key, part]) =>
       part.where &&

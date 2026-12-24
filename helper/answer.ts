@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { packageName } from "@/lib/site";
 import { after, isVersion } from "@/lib/version";
+import type * as Save from "./save";
 import { commandFor, install, installed } from "./install";
 
 const isLocal = (address: string | undefined) => {
@@ -15,18 +16,25 @@ const isLocal = (address: string | undefined) => {
 
 const say = (text: string) => console.log(` ${packageName}: ${text}`);
 
+/** Only for who saves, as it has to be able to read code. */
+const saver = (): Promise<typeof Save> =>
+  import(
+    new URL(`./save.js${new URL(import.meta.url).search}`, import.meta.url).href
+  );
+
 async function body(request: IncomingMessage) {
   let text = "";
   for await (const part of request) {
     text += part;
-    if (text.length > 200) throw new Error("Too long");
+    if (text.length > 200_000) throw new Error("Too long");
   }
   return JSON.parse(text);
 }
 
 /**
  * Answers the panel, on this computer only. A page anywhere else can't ask for
- * anything, and all there is to ask for is a newer version of this package.
+ * anything, and all there is to ask for is a newer version of this package, and to have the
+ * sounds in the app's code changed.
  */
 export function answering(root: string, restart: () => void) {
   // Another one says that the server has started again.
@@ -54,7 +62,8 @@ export function answering(root: string, restart: () => void) {
     )
       return reply(403);
     if (method === "OPTIONS") return reply(204);
-    if (method === "GET") return reply(200, { id, version: installed(root) });
+    if (method === "GET")
+      return reply(200, { id, version: installed(root), saves: true });
     // A form on a page can send text, but not this.
     if (
       method !== "POST" ||
@@ -64,9 +73,23 @@ export function answering(root: string, restart: () => void) {
       return reply(403);
 
     let version: unknown;
+    let saving: unknown;
     try {
-      ({ version } = await body(request));
+      ({ version, save: saving } = await body(request));
     } catch {}
+    if (saving) {
+      try {
+        const { asked, save } = await saver();
+        const wanted = asked(saving);
+        if (!wanted) return reply(400);
+        const { files, ...answer } = save(root, wanted);
+        if (files.length) say(`saved in ${files.join(", ")}`);
+        return reply(200, answer);
+      } catch (error) {
+        say(`it couldn't save.\n${error}`);
+        return reply(500);
+      }
+    }
     const now = installed(root);
     if (!isVersion(version) || !now) return reply(400);
     if (after(version, now)) {

@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
 import { packageName, packageVersion } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { copy } from "./copy-prompt";
+import { copy } from "./copy";
 import { hasHelper, update } from "./helper";
 
 /** With its number, as pnpm leaves out a version that's less than a day old. */
@@ -131,7 +131,8 @@ export function Update({
   );
 }
 
-function Press(props: {
+/** What to do about a line above the buttons. */
+export function Press(props: {
   onClick: () => void;
   title: string;
   children: ReactNode;

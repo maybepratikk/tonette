@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, utimesSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { answering } from "./answer";
+import { answering } from "./lazy";
 
 interface Config {
   env?: Record<string, string | undefined>;

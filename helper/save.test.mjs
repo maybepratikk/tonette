@@ -1,0 +1,649 @@
+// `pnpm test`: what Save does to people's code, and what it leaves alone.
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const work = realpathSync(mkdtempSync(join(tmpdir(), "tonette-save-")));
+after(() => rmSync(work, { recursive: true, force: true }));
+await build({
+  absWorkingDir: repo,
+  entryPoints: ["helper/save.ts"],
+  outfile: join(work, "save.mjs"),
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  logLevel: "error",
+});
+const { save, asked } = await import(join(work, "save.mjs"));
+
+let count = 0;
+/** A project with these files, and what saving gives. */
+function project(files) {
+  const root = join(work, `app-${++count}`);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
+  const read = (name) => readFileSync(join(root, name), "utf8");
+  return {
+    root,
+    read,
+    save: (given, next, marks = []) => save(root, { given, next, marks }),
+    /** Nothing in it is different, and nothing was left behind. */
+    untouched() {
+      for (const [name, text] of Object.entries(files))
+        assert.equal(read(name), text);
+      const all = readdirSync(root, { recursive: true, withFileTypes: true });
+      assert.equal(
+        all.filter((entry) => entry.isFile()).length,
+        Object.keys(files).length,
+      );
+    },
+  };
+}
+
+const LAYOUT = `import { Sounds } from "tonette";
+import { changes } from "./sound-changes";
+
+export default function Layout({ children }) {
+  return (
+    <body>
+      {children}
+      <Sounds changes={changes} />
+    </body>
+  );
+}
+`;
+const withFile = (text, layout = LAYOUT) =>
+  project({ "app/layout.tsx": layout, "app/sound-changes.ts": text });
+
+// ---- The changes ----
+
+test("starts a file beside the one with <Sounds />", () => {
+  const app = project({
+    "app/layout.tsx": `import type { Metadata } from "next";
+import { Sounds } from "tonette";
+import "./globals.css";
+
+// Everything's inside this.
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <body>{children}<Sounds /></body>;
+}
+`,
+  });
+  const answer = app.save(
+    {},
+    { all: { preset: "Glass" }, tap: { pitch: 300 } },
+  );
+  assert.deepEqual(answer, {
+    changes: true,
+    marks: [],
+    files: ["app/sound-changes.ts", "app/layout.tsx"],
+  });
+  assert.equal(
+    app.read("app/sound-changes.ts"),
+    `import type { Changes } from "tonette";
+
+export const changes: Changes = {
+  all: { preset: "Glass" },
+  tap: { pitch: 300 },
+};
+`,
+  );
+  assert.equal(
+    app.read("app/layout.tsx"),
+    `import type { Metadata } from "next";
+import { Sounds } from "tonette";
+import "./globals.css";
+import { changes } from "./sound-changes";
+
+// Everything's inside this.
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <body>{children}<Sounds changes={changes} /></body>;
+}
+`,
+  );
+});
+
+test("writes as the file does: quotes, semicolons and names in use", () => {
+  const app = project({
+    "src/App.jsx": `import { Sounds as Noise } from 'tonette'
+import Card from './Card.jsx'
+
+export default function App() {
+  const changes = 1
+  return <><Card n={changes} /><Noise links /></>
+}
+`,
+  });
+  assert.equal(app.save({}, { tap: { pitch: 300 } }).changes, true);
+  assert.equal(
+    app.read("src/sound-changes.js"),
+    `/** @type {import('tonette').Changes} */
+export const changes = {
+  tap: { pitch: 300 },
+}
+`,
+  );
+  const code = app.read("src/App.jsx");
+  assert.match(
+    code,
+    /^import \{ changes as soundChanges \} from '\.\/sound-changes\.js'$/m,
+  );
+  assert.match(code, /<Noise changes=\{soundChanges\} links \/>/);
+});
+
+test("changes only the values, and keeps comments and layout", () => {
+  const app = withFile(`// How it sounds.
+export const changes = {
+  // Quieter than it came.
+  all: { preset: "Glass", pitch: 2 }, // two up
+  tap:    { pitch: 300,
+            decay: 90 },
+  "select": { from: 'tap' },
+  copy: { pitch: 500 },
+};
+`);
+  const given = {
+    all: { preset: "Glass", pitch: 2 },
+    tap: { pitch: 300, decay: 90 },
+    select: { from: "tap" },
+    copy: { pitch: 500 },
+  };
+  const next = {
+    all: { preset: "Glass", pitch: 3 },
+    tap: { pitch: 300, decay: 120 },
+    select: { from: "tap" },
+    toggle: { volume: 20 },
+  };
+  assert.equal(app.save(given, next).changes, true);
+  assert.equal(
+    app.read("app/sound-changes.ts"),
+    `// How it sounds.
+export const changes = {
+  // Quieter than it came.
+  all: { preset: "Glass", pitch: 3 }, // two up
+  tap:    { pitch: 300,
+            decay: 120 },
+  "select": { from: 'tap' },
+  toggle: { volume: 20 },
+};
+`,
+  );
+});
+
+test("reads types, as const, negative numbers and other ways to export", () => {
+  for (const text of [
+    `import type { Changes } from "tonette/vanilla";\nexport const changes: Changes = { all: { pitch: -2 } };\n`,
+    `export const changes = { all: { pitch: -2 } } as const;\n`,
+    `const own = ({ all: { pitch: -2 } }) satisfies object;\nexport { own as changes };\n`,
+    `const changes = { all: { pitch: -2 } };\nexport { changes };\n`,
+  ]) {
+    const app = withFile(text);
+    const answer = app.save({ all: { pitch: -2 } }, { all: { pitch: -5 } });
+    assert.equal(answer.changes, true, text);
+    assert.equal(
+      app.read("app/sound-changes.ts"),
+      text.replace("pitch: -2", "pitch: -5"),
+    );
+  }
+});
+
+test("finds it in the same file, written in place, and through an alias", () => {
+  const inFile = project({
+    "a.tsx": `import { Sounds } from "tonette";\nconst mine = { tap: { pitch: 1 } };\nexport default () => <Sounds changes={mine} />;\n`,
+  });
+  assert.equal(
+    inFile.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    true,
+  );
+  assert.match(inFile.read("a.tsx"), /const mine = \{ tap: \{ pitch: 2 \} \};/);
+
+  const inPlace = project({
+    "a.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds changes={{ tap: { pitch: 1 } }} />;\n`,
+  });
+  assert.equal(
+    inPlace.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    true,
+  );
+  assert.match(inPlace.read("a.tsx"), /changes=\{\{ tap: \{ pitch: 2 \} \}\}/);
+
+  const aliased = project({
+    "tsconfig.json": `{\n  // Theirs\n  "compilerOptions": { "paths": { "~lib/*": ["./src/lib/*"], } },\n}`,
+    "src/a.tsx": `import { Sounds } from "tonette";\nimport c from "~lib/sounds";\nexport default () => <Sounds changes={c} />;\n`,
+    "src/lib/sounds.ts": `export default { tap: { pitch: 1 } };\n`,
+  });
+  assert.equal(
+    aliased.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    true,
+  );
+  assert.equal(
+    aliased.read("src/lib/sounds.ts"),
+    `export default { tap: { pitch: 2 } };\n`,
+  );
+});
+
+test("empties it, and fills it again", () => {
+  const app = withFile(`export const changes = {\n  tap: { pitch: 1 },\n};\n`);
+  assert.equal(app.save({ tap: { pitch: 1 } }, {}).changes, true);
+  assert.equal(
+    app.read("app/sound-changes.ts"),
+    `export const changes = {};\n`,
+  );
+  assert.equal(app.save({}, { tap: { pitch: 1 } }).changes, true);
+  assert.match(
+    app.read("app/sound-changes.ts"),
+    /changes = \{ tap: \{ pitch: 1 \} \};/,
+  );
+});
+
+test("Windows line ends stay", () => {
+  const app = withFile(
+    `export const changes = {\r\n  tap: { pitch: 1 },\r\n  copy: { pitch: 2 },\r\n};\r\n`,
+  );
+  const given = { tap: { pitch: 1 }, copy: { pitch: 2 } };
+  assert.equal(
+    app.save(given, { copy: { pitch: 2 }, toggle: { pitch: 4 } }).changes,
+    true,
+  );
+  assert.equal(
+    app.read("app/sound-changes.ts"),
+    `export const changes = {\r\n  copy: { pitch: 2 },\r\n  toggle: { pitch: 4 },\r\n};\r\n`,
+  );
+});
+
+test("leaves alone what isn't written out", () => {
+  for (const text of [
+    `const up = 1;\nexport const changes = { tap: { pitch: up } };\n`,
+    `const more = {};\nexport const changes = { ...more, tap: { pitch: 1 } };\n`,
+    `export const changes = { ["tap"]: { pitch: 1 } };\n`,
+    `export const changes = make({ tap: { pitch: 1 } });\n`,
+    `export let changes = { tap: { pitch: 1 } };\n`,
+    `export const changes = { tap: { pitch: process.env.UP ? 1 : 2 } };\n`,
+    `export const changes = { tap: { pitch: 1 }, tap: { pitch: 1 } };\n`,
+    `export const changes = { get tap() { return { pitch: 1 } } };\n`,
+    `export { changes } from "some-package";\n`,
+    `this isn't code\n`,
+  ]) {
+    const app = withFile(text);
+    const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
+    assert.deepEqual(
+      answer,
+      { changes: false, marks: [], files: [], why: "unclear" },
+      text,
+    );
+    app.untouched();
+  }
+});
+
+test("leaves alone props, and names that could be two things", () => {
+  for (const layout of [
+    LAYOUT.replace("changes={changes}", "{...props}"),
+    LAYOUT.replace("({ children })", "({ children, changes })"),
+    LAYOUT.replace("return (", "const changes = {};\n  return ("),
+    LAYOUT.replace("changes={changes}", "changes={useChanges()}"),
+    LAYOUT.replace("changes={changes}", "changes={a ? changes : {}}"),
+  ]) {
+    const app = withFile(
+      `export const changes = { tap: { pitch: 1 } };\n`,
+      layout,
+    );
+    const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
+    assert.equal(answer.changes, false, layout);
+    app.untouched();
+  }
+});
+
+test("doesn't save over a file that has something else by now", () => {
+  const app = withFile(`export const changes = { tap: { pitch: 9 } };\n`);
+  const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
+  assert.equal(answer.why, "different");
+  app.untouched();
+});
+
+test("two of them are only told apart when one is right", () => {
+  const two = (a, b) =>
+    project({
+      "a.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds changes={{ tap: { pitch: ${a} } }} />;\n`,
+      "b.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds changes={{ tap: { pitch: ${b} } }} />;\n`,
+    });
+  const right = two(1, 5);
+  assert.equal(
+    right.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    true,
+  );
+  assert.match(right.read("a.tsx"), /pitch: 2/);
+  assert.match(right.read("b.tsx"), /pitch: 5/);
+  const either = two(1, 1);
+  assert.equal(
+    either.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).why,
+    "unclear",
+  );
+  either.untouched();
+});
+
+test("a file it can't write to stays, and so does the rest", () => {
+  const app = withFile(`export const changes = { tap: { pitch: 1 } };\n`);
+  chmodSync(join(app.root, "app/sound-changes.ts"), 0o444);
+  const answer = app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } });
+  assert.deepEqual(answer, {
+    changes: false,
+    marks: [],
+    files: [],
+    why: "locked",
+  });
+  app.untouched();
+});
+
+test("a new file that can't be made leaves the layout as it was", () => {
+  const app = project({
+    "app/layout.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds />;\n`,
+  });
+  chmodSync(join(app.root, "app"), 0o555);
+  const answer = app.save({}, { tap: { pitch: 2 } });
+  chmodSync(join(app.root, "app"), 0o755);
+  assert.equal(answer.why, "locked");
+  app.untouched();
+});
+
+test("never outside the project, or in what it installed", () => {
+  const app = project({
+    "app/layout.tsx": LAYOUT.replace("./sound-changes", "../../outside"),
+    "node_modules/x/a.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds />;\n`,
+  });
+  const outside = join(work, "outside.ts");
+  writeFileSync(outside, `export const changes = { tap: { pitch: 1 } };\n`);
+  assert.equal(
+    app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    false,
+  );
+  assert.match(readFileSync(outside, "utf8"), /pitch: 1 /);
+
+  // A link that leads out of it.
+  const linked = project({ "app/layout.tsx": LAYOUT });
+  symlinkSync(outside, join(linked.root, "app/sound-changes.ts"));
+  assert.equal(
+    linked.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+    false,
+  );
+  assert.match(readFileSync(outside, "utf8"), /pitch: 1 /);
+
+  const mark = {
+    key: "a",
+    name: "copy",
+    tag: "button",
+    only: false,
+    text: "",
+    attributes: {},
+  };
+  for (const place of [
+    "../outside.ts:1",
+    "node_modules/x/a.tsx:2",
+    "/etc/hosts:1",
+  ])
+    assert.deepEqual(app.save({}, {}, [{ ...mark, place }]).marks, []);
+  app.untouched();
+});
+
+// ---- Without React ----
+
+test("start() in a script, in Vue and in Svelte", () => {
+  const plain = project({
+    "main.js": `import { start } from "tonette/page";\n\nstart();\n`,
+  });
+  assert.equal(plain.save({}, { tap: { pitch: 1 } }).changes, true);
+  assert.equal(
+    plain.read("main.js"),
+    `import { start } from "tonette/page";\nimport { changes } from "./sound-changes";\n\nstart({ changes });\n`,
+  );
+  const more = project({
+    "main.js": `import { start } from "tonette/page";\n\nstart({ links: true });\n`,
+  });
+  assert.equal(more.save({}, { tap: { pitch: 1 } }).changes, true);
+  assert.match(more.read("main.js"), /start\(\{ links: true, changes \}\);/);
+
+  for (const [name, text] of [
+    [
+      "src/App.vue",
+      `<!-- <script> isn't one --><script setup lang="ts">\nimport { start } from "tonette/page";\n\nstart();\n</script>\n\n<template>\n  <button>{{ "<b>" }}</button>\n</template>\n`,
+    ],
+    [
+      "src/routes/+layout.svelte",
+      `<script lang="ts">\n  import { start } from "tonette/page";\n\n  start();\n</script>\n\n{#if true}<button>Hi</button>{/if}\n`,
+    ],
+  ]) {
+    const app = project({ [name]: text });
+    assert.equal(app.save({}, { tap: { pitch: 1 } }).changes, true, name);
+    const code = app.read(name);
+    assert.match(code, /start\(\{ changes \}\);/);
+    assert.match(
+      code,
+      /\n {0,2}import \{ changes \} from "\.\/sound-changes";\n/,
+    );
+    assert.ok(existsSync(join(app.root, dirname(name), "sound-changes.ts")));
+    assert.equal(
+      code.slice(code.indexOf("</script>")),
+      text.slice(text.indexOf("</script>")),
+    );
+    // And again, now that it's there.
+    assert.equal(
+      app.save({ tap: { pitch: 1 } }, { tap: { pitch: 2 } }).changes,
+      true,
+    );
+  }
+});
+
+// ---- The elements ----
+
+const PAGE = `export function Page({ items }) {
+  return (
+    <main>
+      <button className="a" onClick={save}>Save it</button>
+      <button
+        type="button"
+        data-sound="tap"
+      >
+        <Icon /> Close
+      </button>
+      {items.map((item) => (
+        <button key={item}>Copy</button>
+      ))}
+      <Fancy tone="x">Go</Fancy>
+      <button data-sound={which}>Which</button>
+      <b>a</b><button>One</button><button>Two</button>
+      <button
+        // Why it's here.
+        id="b"
+      >{label}</button>
+    </main>
+  );
+}
+`;
+const FANCY = `export function Fancy({ tone, ...rest }) {
+  return <button {...rest} />;
+}
+export function Plain({ children }) {
+  return <button>{children}</button>;
+}
+`;
+const just = (text) => ({
+  only: true,
+  text,
+  attributes: { class: "a x", type: "button", id: "b" },
+});
+const page = () => project({ "src/page.tsx": PAGE, "src/fancy.tsx": FANCY });
+const line = (words, text = PAGE) =>
+  text.slice(0, text.indexOf(words)).split("\n").length;
+const at = (words, more) => ({
+  key: "k",
+  name: "copy",
+  tag: "button",
+  only: false,
+  text: "",
+  attributes: {},
+  place: `src/page.tsx:${line(words)}`,
+  ...more,
+});
+
+test("gives an element its data-sound, and changes nothing else", () => {
+  const app = page();
+  const mark = at(`<button className="a"`, just("Save it"));
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["k"]);
+  assert.equal(
+    app.read("src/page.tsx"),
+    PAGE.replace(
+      `<button className="a"`,
+      `<button data-sound="copy" className="a"`,
+    ),
+  );
+});
+
+test("changes one that's there, and follows how they're laid out", () => {
+  const app = page();
+  const mark = at(`<button\n        type`, just("Close"));
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["k"]);
+  assert.equal(
+    app.read("src/page.tsx"),
+    PAGE.replace(`data-sound="tap"`, `data-sound="copy"`),
+  );
+  const tall = page();
+  assert.deepEqual(
+    tall.save({}, {}, [
+      at(`<button\n        // Why`, { attributes: { id: "b" } }),
+    ]).marks,
+    ["k"],
+  );
+  assert.match(tall.read("src/page.tsx"), /<button\n? *(data-sound="copy")?/);
+  assert.match(tall.read("src/page.tsx"), /\/\/ Why it's here\.\n {8}id="b"/);
+});
+
+test("all of a list can have it, but not one of them", () => {
+  const all = page();
+  assert.deepEqual(
+    all.save({}, {}, [at("<button key", { text: "Copy" })]).marks,
+    ["k"],
+  );
+  assert.match(
+    all.read("src/page.tsx"),
+    /<button data-sound="copy" key=\{item\}>/,
+  );
+  const one = page();
+  const answer = one.save({}, {}, [at("<button key", just("Copy"))]);
+  assert.deepEqual([answer.marks, answer.why], [[], "unclear"]);
+  one.untouched();
+});
+
+test("leaves elements alone that it can't be sure of", () => {
+  for (const mark of [
+    // Worked out there.
+    at("<button data-sound={which}"),
+    // Two on the line.
+    at("<b>a</b>"),
+    // Its words come from somewhere else.
+    at("<button\n        // Why", just("Hello")),
+    // Other words than it had.
+    at(`<button className="a"`, just("Save")),
+    // Another one, by what's written on it.
+    at(`<button className="a"`, { attributes: { class: "b" } }),
+    at(`<button className="a"`, { text: "Red", attributes: { class: "a" } }),
+    // Something else is there now.
+    at("<main>"),
+    // A component that nothing is known about.
+    at("<Fancy", { tag: "Fancy" }),
+    // One that keeps it to itself.
+    at("<Fancy", {
+      tag: "Fancy",
+      through: { place: "src/fancy.tsx:5", tag: "button" },
+    }),
+    at("<main>", { place: "src/gone.tsx:3" }),
+  ]) {
+    const app = page();
+    const answer = app.save({}, {}, [mark]);
+    assert.deepEqual(
+      [answer.marks, answer.why],
+      [[], "unclear"],
+      JSON.stringify(mark),
+    );
+    app.untouched();
+  }
+});
+
+test("a component that hands it on can have it", () => {
+  const app = page();
+  const mark = at("<Fancy", {
+    tag: "Fancy",
+    text: "Go",
+    through: { place: "src/fancy.tsx:2", tag: "button" },
+  });
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["k"]);
+  assert.match(app.read("src/page.tsx"), /<Fancy data-sound="copy" tone="x">/);
+});
+
+test("saves the rest when one element is unclear", () => {
+  const app = project({
+    "src/page.tsx": PAGE,
+    "src/a.tsx": `import { Sounds } from "tonette";\nexport default () => <Sounds />;\n`,
+  });
+  const answer = app.save(
+    {},
+    { good: { from: "copy", pitch: 4 }, bad: { pitch: 1 } },
+    [
+      { ...at(`<button className="a"`, just("Save it")), key: "good" },
+      { ...at("<button data-sound={which}"), key: "bad" },
+    ],
+  );
+  assert.deepEqual(answer.marks, ["good"]);
+  assert.equal(answer.changes, true);
+  assert.equal(answer.why, "unclear");
+  // Nothing's there for the one that has no use for it yet.
+  assert.match(app.read("src/sound-changes.ts"), /good: /);
+  assert.doesNotMatch(app.read("src/sound-changes.ts"), /bad/);
+});
+
+// ---- What may be asked ----
+
+test("only takes names, numbers and plain words", () => {
+  const mark = {
+    key: "a",
+    name: "b",
+    tag: "button",
+    place: "a.tsx:1",
+    only: false,
+    text: "",
+    attributes: {},
+  };
+  const good = { given: {}, next: { tap: { from: "copy" } }, marks: [mark] };
+  assert.ok(asked(good));
+  for (const bad of [
+    null,
+    1,
+    {},
+    { ...good, next: [] },
+    { ...good, next: { tap: { from: `"};evil();//` } } },
+    { ...good, next: { "a b": {} } },
+    { ...good, next: { tap: { pitch: null } } },
+    { ...good, next: JSON.parse(`{"__proto__":{"a":1}}`) },
+    { ...good, next: { a: { b: { c: { d: { e: 1 } } } } } },
+    { ...good, marks: [null] },
+    { ...good, marks: [{ ...mark, name: `"><script>` }] },
+    { ...good, marks: [{ ...mark, place: "../a.tsx:1" }] },
+    { ...good, marks: [{ ...mark, tag: "a b" }] },
+  ])
+    assert.equal(asked(bad), undefined, JSON.stringify(bad));
+});

@@ -18,7 +18,7 @@ import {
   type Family,
   type Links,
 } from "./family";
-import { howItDiffers, partSound, plain, type Part } from "./parts";
+import { hasOwn, howItDiffers, partSound, plain, type Part } from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
   applyMix,
@@ -666,6 +666,45 @@ export function forget(key: string) {
   set({ parts: Object.keys(rest).length ? rest : undefined });
 }
 
+/**
+ * Leaves a part to the code, which has it by now. Not a change, and undo still
+ * goes back to what it played before, though its element says something else.
+ */
+export function adopt(key: string) {
+  const { parts, past, future } = get();
+  const part = parts?.[key];
+  if (!part?.where) return;
+  const { where } = part;
+  const own = hasOwn(part);
+  const said = own ? key : (part.from ?? "none");
+  const now: Part["where"] = {
+    ...where,
+    was: part.from,
+    ...(where.attribute?.[0] === "data-sound" && {
+      attribute: ["data-sound", said],
+    }),
+  };
+  const later = (step: Step): Step => {
+    const before = step.parts?.[key] ?? plain(part);
+    // By its name in the code, or by where it is if it has none there.
+    return {
+      ...step,
+      parts: {
+        ...step.parts,
+        [key]: { ...before, where: own ? undefined : now },
+      },
+    };
+  };
+  const rest = { ...parts };
+  delete rest[key];
+  if (own) rest[key] = initial.parts?.[key] ?? { ...part, where: undefined };
+  set({
+    parts: Object.keys(rest).length ? rest : undefined,
+    past: past.map(later),
+    future: future.map(later),
+  });
+}
+
 /** Whether it's on something picked on the page, which is changed alone. */
 export const isPicked = ({ picked, alone }: State) => !!(picked || alone);
 
@@ -723,7 +762,7 @@ export function hearFirst(id: SoundId | null) {
  * undo brings the rest back.
  */
 export function startFrom(work: Work, changed: boolean) {
-  initial = { ...initial, ...workOf(work), ...derive(work) };
+  savedAs(work);
   let saved = false;
   try {
     saved = localStorage.getItem(STORAGE_KEY) !== null;
@@ -734,6 +773,11 @@ export function startFrom(work: Work, changed: boolean) {
     !same([get().sounds, get().parts], [initial.sounds, initial.parts])
   )
     change(workOf(initial), { label: "sounds from your code", about: "all" });
+}
+
+/** Takes this as what the code has. What's in the panel stays as it is. */
+export function savedAs(work: Work) {
+  initial = { ...initial, ...workOf(work), ...derive(work) };
 }
 
 /** What the app's code has, and what "Reset" goes back to. */

@@ -1,3 +1,4 @@
+import type { SaveAnswer, SaveRequest } from "@/lib/saving";
 import { packageVersion } from "@/lib/site";
 
 // The other side of it is in `helper/`, in the app's dev server.
@@ -36,6 +37,51 @@ function remember(version: string | null) {
     if (version) sessionStorage.setItem(UPDATING, version);
     else sessionStorage.removeItem(UPDATING);
   } catch {}
+}
+
+const SAVED = "tonette-saved";
+const SOON = 8000;
+
+/** Whether the page is only here again because of what was just saved. */
+export function justSaved() {
+  try {
+    const at = Number(sessionStorage.getItem(SAVED));
+    sessionStorage.removeItem(SAVED);
+    return Date.now() - at < SOON;
+  } catch {
+    return false;
+  }
+}
+
+/** Has the panel open again if the page loads again because of a save. */
+export function savingNow(now: boolean) {
+  try {
+    if (now) sessionStorage.setItem(SAVED, String(Date.now()));
+    else sessionStorage.removeItem(SAVED);
+  } catch {}
+}
+
+/**
+ * Whether it can save as well. One from before that keeps running until the
+ * dev server is started again, even when the panel is a newer one by now.
+ */
+export async function canSave() {
+  if (!hasHelper()) return false;
+  try {
+    return !!(await (await fetch(address()!)).json()).saves;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveWith(save: SaveRequest): Promise<SaveAnswer> {
+  const answer = await fetch(address()!, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ save }),
+  });
+  if (!answer.ok) throw new Error();
+  return answer.json();
 }
 
 /** Once the server has started again, or after a while either way. */

@@ -1,0 +1,525 @@
+import {
+  accessSync,
+  chmodSync,
+  constants,
+  existsSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { randomUUID } from "node:crypto";
+import { dirname, join, relative } from "node:path";
+import type * as Tree from "@babel/types";
+import {
+  savedChanges,
+  type Mark,
+  type Reason,
+  type SaveAnswer,
+  type SaveRequest,
+} from "@/lib/saving";
+import { packageName } from "@/lib/site";
+import {
+  read,
+  same,
+  styleOf,
+  tall,
+  toBecome,
+  Unclear,
+  valueOf,
+  withEdits,
+  within,
+  type Edit,
+  type Node,
+} from "./code";
+import {
+  givenTo,
+  isTyped,
+  objectFor,
+  Project,
+  startsIn,
+  type File,
+  type Start,
+} from "./find";
+
+// Puts what someone changed in the panel in their app's code. Whatever it
+// isn't certain about it leaves alone, and says so.
+
+class Different extends Error {}
+class Locked extends Error {}
+
+/** What to do to the project's files, before any of it is done. */
+class Plan {
+  private edits = new Map<File, Edit[]>();
+  private made = new Map<string, string>();
+
+  edit(file: File, edits: Edit[]) {
+    if (edits.length)
+      this.edits.set(file, [...(this.edits.get(file) ?? []), ...edits]);
+  }
+  make(path: string, text: string) {
+    this.made.set(path, text);
+  }
+
+  /** The files as they'd be, all of which have to still make sense. */
+  private results() {
+    return [...this.edits].map(([file, edits]) => {
+      const text = withEdits(file.text, edits);
+      read(file.path, text);
+      return { path: realpathSync(file.path), was: file.text, text };
+    });
+  }
+
+  /** All of it or nothing. */
+  carryOut() {
+    const files = this.results();
+    for (const { path } of files)
+      try {
+        accessSync(path, constants.W_OK);
+      } catch {
+        throw new Locked(path);
+      }
+    // Beside the file first, so that a full disk can't leave half of one.
+    const ready: { path: string; from: string; was?: string }[] = [];
+    const done: typeof ready = [];
+    try {
+      const add = (path: string, text: string, was?: string) => {
+        const from = join(dirname(path), `.${packageName}-${randomUUID()}`);
+        ready.push({ path, from, was });
+        writeFileSync(from, text, { flag: "wx" });
+        if (was !== undefined) chmodSync(from, statSync(path).mode);
+      };
+      for (const [path, text] of this.made) add(path, text);
+      for (const { path, text, was } of files) add(path, text, was);
+      for (const { path, was } of files)
+        if (readFileSync(path, "utf8") !== was) throw new Different(path);
+      for (const each of ready) {
+        if (each.was === undefined && existsSync(each.path))
+          throw new Different(each.path);
+        renameSync(each.from, each.path);
+        done.push(each);
+      }
+    } catch (error) {
+      for (const { path, was } of done)
+        if (was === undefined) rmSync(path, { force: true });
+        else writeFileSync(path, was);
+      if (error instanceof Different) throw error;
+      throw new Locked(String(error));
+    } finally {
+      for (const { from } of ready) rmSync(from, { force: true });
+    }
+    return [...this.made.keys(), ...files.map(({ path }) => path)];
+  }
+}
+
+// ---- The changes ----
+
+/** Gives it `changes` of its own, in a new file beside it. */
+function begin(
+  { file, node, from }: Start,
+  next: SaveRequest["next"],
+  plan: Plan,
+): void {
+  const typed = isTyped(file);
+  const style = styleOf(file.text);
+  const { quote, semi } = style;
+  const path = join(dirname(file.path), `sound-changes.${typed ? "ts" : "js"}`);
+  if (existsSync(path)) throw new Unclear("There's a file already.");
+  const values = tall(next as Parameters<typeof tall>[0], style);
+  plan.make(
+    path,
+    typed
+      ? `import type { Changes } from ${quote}${from}${quote}${semi}\n\nexport const changes: Changes = ${values}${semi}\n`
+      : `/** @type {import(${quote}${from}${quote}).Changes} */\nexport const changes = ${values}${semi}\n`,
+  );
+
+  // As the file has its other imports, with or without the ending.
+  const imports = file.tree.body.filter(
+    (each) => each.type === "ImportDeclaration",
+  ) as (Tree.ImportDeclaration & Node)[];
+  const ending = imports
+    .map(({ source }) => source.value.match(/^[.@~$].*\.([cm]?[jt]sx?)$/)?.[1])
+    .find(Boolean);
+  const isTaken = [...within(file.tree as unknown as Node)].some(
+    ({ node }) =>
+      (node.type === "Identifier" || node.type === "JSXIdentifier") &&
+      node.name === "changes",
+  );
+  const name = isTaken ? "soundChanges" : "changes";
+  const what = isTaken ? "changes as soundChanges" : "changes";
+  const file_ = `./sound-changes${ending ? `.${typed && ending.includes("t") ? "ts" : "js"}` : ""}`;
+  const last = imports.at(-1)!;
+  const before = file.text
+    .slice(file.text.lastIndexOf("\n", last.start) + 1)
+    .match(/^[ \t]*/)![0];
+  const edits: Edit[] = [
+    {
+      start: last.end,
+      end: last.end,
+      text: `\n${before}import { ${what} } from ${quote}${file_}${quote}${semi}`,
+    },
+  ];
+
+  if (node.type === "JSXOpeningElement") {
+    const at = node.typeParameters?.end ?? node.name.end!;
+    edits.push({ start: at, end: at, text: ` changes={${name}}` });
+  } else {
+    const said = isTaken ? `changes: ${name}` : name;
+    const options = node.arguments[0] as Tree.ObjectExpression | undefined;
+    const property = options?.properties.at(-1);
+    if (property)
+      edits.push({
+        start: property.end!,
+        end: property.end!,
+        text: `, ${said}`,
+      });
+    else if (options)
+      edits.push({
+        start: options.start!,
+        end: options.end!,
+        text: `{ ${said} }`,
+      });
+    else
+      edits.push({
+        start: node.end - 1,
+        end: node.end - 1,
+        text: `{ ${said} }`,
+      });
+  }
+  plan.edit(file, edits);
+}
+
+function putChanges(
+  project: Project,
+  { given, next }: SaveRequest,
+  plan: Plan,
+) {
+  if (same(given as never, next as never)) return;
+  const starts = startsIn(project).map((start) => {
+    const from = givenTo(start);
+    const object = from && objectFor(project, start.file, from);
+    return { start, object, now: object ? valueOf(object.node) : {} };
+  });
+  if (!starts.length) throw new Unclear("It isn't there.");
+  // What the file says has to be what the app plays, or this isn't the one.
+  const right = starts.filter(({ now }) => same(now, given as never));
+  if (!right.length) throw new Different();
+  const objects = new Set(right.map(({ object }) => object?.node));
+  if (objects.size > 1 || (right.length > 1 && !right[0].object))
+    throw new Unclear("There are several.");
+  const [{ start, object }] = right;
+  if (!object) return begin(start, next, plan);
+
+  const { file, node } = object;
+  const edits = toBecome(file.text, node, next as never, styleOf(file.text));
+  // Reads it back, in case any of that went wrong.
+  const made = read(file.path, withEdits(file.text, edits));
+  const again = [...within(made as unknown as Node)].find(
+    (each) =>
+      each.node.start === node.start && each.node.type === "ObjectExpression",
+  );
+  if (!again || !same(valueOf(again.node), next as never))
+    throw new Unclear("It came out as something else.");
+  plan.edit(file, edits);
+}
+
+// ---- The elements ----
+
+const PLACE = /^(.+):(\d+)$/;
+
+type Opening = Tree.JSXOpeningElement & Node;
+
+/** The one tag of this name that starts on that line. */
+function tagAt(project: Project, place: string, name?: string) {
+  const [, path, line] = place.match(PLACE) ?? [];
+  if (!path) throw new Unclear("No place.");
+  const full = join(project.root, path);
+  if (!existsSync(full)) throw new Unclear("No such file.");
+  const file = project.open(full);
+  const found = [...within(file.tree as unknown as Node)].filter(
+    ({ node }) =>
+      node.type === "JSXOpeningElement" &&
+      node.loc?.start.line === Number(line) &&
+      (name === undefined ||
+        (node.name.type === "JSXIdentifier" && node.name.name === name)),
+  ) as { node: Opening; around: Node[] }[];
+  if (found.length !== 1) throw new Unclear("Not one tag there.");
+  return { file, ...found[0] };
+}
+
+const squeezed = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** The words on it, if all of them are written right there. */
+function wordsOn(element: Tree.JSXElement): string | undefined {
+  for (const each of element.openingElement.attributes)
+    if (each.type === "JSXAttribute" && each.name.name === "aria-label")
+      return each.value?.type === "StringLiteral"
+        ? squeezed(each.value.value)
+        : undefined;
+  let words = "";
+  for (const child of element.children) {
+    if (child.type === "JSXText") words += ` ${child.value}`;
+    else if (
+      child.type === "JSXExpressionContainer" &&
+      child.expression.type === "StringLiteral"
+    )
+      words += ` ${child.expression.value}`;
+    else if (child.type === "JSXElement") {
+      const inner = wordsOn(child);
+      // An icon has none, and says nothing about the rest.
+      if (inner) words += ` ${inner}`;
+    } else return undefined;
+  }
+  return squeezed(words);
+}
+
+/** Whether what's in a function can be there more than once. */
+function isRepeated(around: Node[]) {
+  return around.some((node, i) => {
+    if (/^(For|While|DoWhile)/.test(node.type)) return true;
+    const call = around[i - 1];
+    if (
+      !/^(Arrow)?FunctionExpression$/.test(node.type) ||
+      call?.type !== "CallExpression" ||
+      call.callee === node
+    )
+      return false;
+    const { callee } = call;
+    const name =
+      callee.type === "Identifier"
+        ? callee.name
+        : callee.type === "MemberExpression" &&
+            callee.property.type === "Identifier"
+          ? callee.property.name
+          : "";
+    return !/^(memo|forwardRef|observer|useMemo|useCallback)$/.test(name);
+  });
+}
+
+const isFunction = (node: Node): node is Node & Tree.Function =>
+  /^(Arrow)?Function(Declaration|Expression)$/.test(node.type);
+
+/** Whether a component got this from whoever uses it: `props`, or `...rest`. */
+function isGiven(name: string, around: Node[]) {
+  const [props] = (around.findLast(isFunction) as Tree.Function | undefined)
+    ?.params ?? [undefined];
+  if (props?.type === "Identifier") return props.name === name;
+  if (props?.type !== "ObjectPattern") return false;
+  const rest = props.properties.at(-1);
+  return (
+    rest?.type === "RestElement" &&
+    rest.argument.type === "Identifier" &&
+    rest.argument.name === name &&
+    // Otherwise it stops there.
+    !props.properties.some(
+      (each) =>
+        each.type === "ObjectProperty" &&
+        each.key.type === "StringLiteral" &&
+        each.key.value === "data-sound",
+    )
+  );
+}
+
+/** Whether a tag is that element: itself, or by `asChild ? Slot : "button"`. */
+function isTag({ name }: Opening, around: Node[], tag: string) {
+  if (name.type !== "JSXIdentifier") return false;
+  if (/^[a-z]/.test(name.name)) return name.name === tag;
+  const inside = around.findLast(isFunction);
+  if (!inside) return false;
+  for (const { node } of within(inside)) {
+    if (
+      node.type !== "VariableDeclarator" ||
+      node.id.type !== "Identifier" ||
+      node.id.name !== name.name ||
+      !node.init
+    )
+      continue;
+    const { init } = node;
+    const either =
+      init.type === "ConditionalExpression"
+        ? [init.consequent, init.alternate]
+        : [init];
+    return either.some(
+      (each) => each.type === "StringLiteral" && each.value === tag,
+    );
+  }
+  return false;
+}
+
+const SAME = /^(id|type|role|title|name|href|alt|placeholder|(aria|data)-.+)$/;
+
+/** Whether an element on the page can be from a tag, by what's written on it. */
+function fits(tag: Opening, attributes: Mark["attributes"]) {
+  return tag.attributes.every((each) => {
+    if (
+      each.type !== "JSXAttribute" ||
+      each.name.type !== "JSXIdentifier" ||
+      each.value?.type !== "StringLiteral"
+    )
+      return true;
+    const { name } = each.name;
+    const { value } = each.value;
+    if (name === "className") {
+      const has = (attributes.class ?? "").split(/\s+/);
+      return value.split(/\s+/).every((one) => !one || has.includes(one));
+    }
+    return (
+      name === "data-sound" || !SAME.test(name) || attributes[name] === value
+    );
+  });
+}
+
+function putMark(project: Project, mark: Mark, plan: Plan) {
+  const { file, node, around } = tagAt(project, mark.place, mark.tag);
+  const element = around.at(-1) as Tree.JSXElement & Node;
+  const words = wordsOn(element);
+  if (words && words !== squeezed(mark.text))
+    throw new Unclear("It says something else.");
+  if (mark.only) {
+    // One of a list, or of something used in several places, is a guess.
+    if (isRepeated(around)) throw new Unclear("There can be more of it.");
+    if (!words) throw new Unclear("Its words come from somewhere else.");
+  }
+  if (!/^[A-Z]/.test(mark.tag) && !fits(node, mark.attributes))
+    throw new Unclear("It isn't the one.");
+  if (/^[A-Z]/.test(mark.tag)) {
+    // A component has to hand it on to its element.
+    if (!mark.through) throw new Unclear("No way to tell what it does.");
+    const { place, tag } = mark.through;
+    const { node: inner, around } = tagAt(project, place);
+    const isPassed =
+      isTag(inner, around, tag) &&
+      inner.attributes.some(
+        (each) =>
+          each.type === "JSXSpreadAttribute" &&
+          each.argument.type === "Identifier" &&
+          isGiven(each.argument.name, around),
+      );
+    const isSet = inner.attributes.some(
+      (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
+    );
+    if (!isPassed || isSet) throw new Unclear("It may not be handed on.");
+  }
+
+  const there = node.attributes.find(
+    (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
+  ) as (Tree.JSXAttribute & Node) | undefined;
+  const said = JSON.stringify(mark.name);
+  if (there) {
+    if (there.value?.type !== "StringLiteral")
+      throw new Unclear("It's worked out there.");
+    // The page would have it, so something keeps it from getting there.
+    if (there.value.value === mark.name) throw new Unclear("It's there.");
+    return plan.edit(file, [
+      { start: there.value.start!, end: there.value.end!, text: said },
+    ]);
+  }
+  const at = node.typeParameters?.end ?? node.name.end!;
+  const first = node.attributes[0] as Node | undefined;
+  const gap = first ? file.text.slice(at, first.start) : "";
+  plan.edit(file, [
+    {
+      start: at,
+      end: at,
+      text: `${/^\s*\n\s*$/.test(gap) ? gap : " "}data-sound=${said}`,
+    },
+  ]);
+}
+
+// ---- All of it ----
+
+/** Saves what it can, and says what's left. */
+export function save(
+  root: string,
+  request: SaveRequest,
+): SaveAnswer & {
+  files: string[];
+} {
+  const project = new Project(realpathSync(root));
+  const plan = new Plan();
+  const answer: SaveAnswer & { files: string[] } = {
+    changes: false,
+    marks: [],
+    files: [],
+  };
+  const reasonFor = (error: unknown): Reason => {
+    if (error instanceof Unclear) return "unclear";
+    if (error instanceof Different) return "different";
+    if (error instanceof Locked) return "locked";
+    throw error;
+  };
+  const left: string[] = [];
+  for (const mark of request.marks)
+    try {
+      putMark(project, mark, plan);
+      answer.marks.push(mark.key);
+    } catch (error) {
+      answer.why = reasonFor(error);
+      left.push(mark.key);
+    }
+  try {
+    const next = savedChanges(request, left);
+    putChanges(project, { ...request, next }, plan);
+    answer.changes = true;
+    answer.files = plan.carryOut().map((path) => relative(project.root, path));
+  } catch (error) {
+    return { changes: false, marks: [], files: [], why: reasonFor(error) };
+  }
+  return answer;
+}
+
+// ---- What may be asked ----
+
+const isName = (name: unknown): name is string =>
+  typeof name === "string" && /^[\w$-]{1,60}$/.test(name);
+
+/** Only names, numbers, plain words and yes or no, a few levels deep. */
+function areValues(value: unknown, depth = 0): boolean {
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  if (typeof value === "string") return /^[\w -]{0,60}$/.test(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return (
+    depth < 4 &&
+    Object.entries(value).every(
+      ([key, value]) =>
+        isName(key) && key !== "__proto__" && areValues(value, depth + 1),
+    )
+  );
+}
+
+const isTagName = (tag: unknown) =>
+  typeof tag === "string" && /^[A-Za-z][\w-]{0,80}$/.test(tag);
+
+const isPlace = (place: unknown): place is string =>
+  typeof place === "string" && PLACE.test(place) && !place.includes("..");
+
+/** The request, if that's all it is. */
+export function asked(from: unknown): SaveRequest | undefined {
+  const { given, next, marks } = (from ?? {}) as Partial<SaveRequest>;
+  const isObject = (value: unknown) => typeof value === "object" && !!value;
+  if (
+    !isObject(given) ||
+    !isObject(next) ||
+    !areValues(given) ||
+    !areValues(next) ||
+    !Array.isArray(marks) ||
+    marks.length > 200
+  )
+    return undefined;
+  const isRight = marks.every(
+    (mark: Partial<Mark> | null) =>
+      isName(mark?.key) &&
+      isName(mark.name) &&
+      isPlace(mark.place) &&
+      isTagName(mark.tag) &&
+      (mark.through === undefined ||
+        (isPlace(mark.through?.place) && isTagName(mark.through.tag))) &&
+      typeof mark.text === "string" &&
+      !!mark.attributes &&
+      typeof mark.attributes === "object",
+  );
+  return isRight ? { given: given!, next: next!, marks } : undefined;
+}

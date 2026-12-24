@@ -15,32 +15,36 @@ import { PanelHead } from "@/components/panel-head";
 import { AllSounds, Group, Setting } from "@/components/panel-settings";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
-import type { Given } from "@/lib/changes";
+import type { Changes, Given } from "@/lib/changes";
 import type { Sound } from "@/lib/engine";
 import { isOutcome, plain } from "@/lib/parts";
+import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
 import {
+  adopt,
   current,
   forget,
   hear,
   pick,
+  savedAs,
   select,
   startFrom,
   starting,
   useStudio,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { CopyPrompt } from "./copy-prompt";
 import { useDrag } from "./drag";
-import { justUpdated } from "./helper";
+import { canSave, justSaved, justUpdated, savingNow } from "./helper";
 import { inPanel } from "./changes";
 import { callOf, partOf } from "./find";
 import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
 import { useInUse } from "./in-use";
+import { Keep } from "./keep";
 import { useNewest } from "./newest";
 import { inCode, isDone, nameInCode, promptFor } from "./prompt";
+import { saveAll } from "./save";
 import type { Options } from "./listen";
 import { usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
@@ -158,6 +162,7 @@ function taken() {
 
 // Asked once, as React may start a component more than once.
 const isUpdated = justUpdated();
+const isSaved = justSaved();
 
 function Toolbar({ given, options }: { given: Given; options: Options }) {
   const studio = useStudio();
@@ -165,7 +170,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   const muted = useSyncExternalStore(onMuted, isMuted);
   // Someone had it open when they pressed Update, before the page loaded again.
   const [updated, setUpdated] = useState(isUpdated);
-  const [open, setOpen] = useState(updated);
+  const [open, setOpen] = useState(updated || isSaved);
   const { shell, name, lead, moving, move } = useMorph();
   const { dragging, placed, onPointerDown, onClickCapture, onDoubleClick } =
     useDrag(shell, open);
@@ -255,7 +260,8 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   // when someone comes back to the panel.
   const [done, setDone] = useState(true);
   const check = useCallback(() => {
-    for (const key of inCode(studio.parts ?? {})) forget(key);
+    for (const key of inCode(studio.parts ?? {}, starting(), studio))
+      adopt(key);
     setDone(isDone({ was: starting(), now: studio }));
   }, [studio]);
   useEffect(() => {
@@ -263,6 +269,39 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const soon = setTimeout(check, 100);
     return () => clearTimeout(soon);
   }, [check, open, given]);
+
+  const [saves, setSaves] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    void canSave().then((can) => !gone && setSaves(can));
+    return () => {
+      gone = true;
+    };
+    // It can have started again since.
+  }, [open]);
+  const [settling, setSettling] = useState(0);
+  const save = async () => {
+    const saving = { given, was: starting(), now: studio };
+    savingNow(true);
+    const saved = await saveAll(saving);
+    if (saved.changes) saveIn(saved.changes);
+    else savingNow(false);
+    setSettling((count) => count + 1);
+    return saved;
+  };
+  // The app takes a moment to have what was saved.
+  useEffect(() => {
+    if (!settling) return;
+    const every = setInterval(check, 250);
+    const enough = setTimeout(() => {
+      clearInterval(every);
+      savingNow(false);
+    }, 6000);
+    return () => {
+      clearInterval(every);
+      clearTimeout(enough);
+    };
+  }, [settling, check]);
 
   // Other tools float in the corner it starts in. They may still be loading.
   useEffect(() => {
@@ -384,8 +423,11 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
 
             <div ref={foot} className={cn(shellStyles.fade, "border-t p-3")}>
               <Update version={newest.version} updated={updated} />
-              <CopyPrompt
+              <Keep
+                save={saves ? save : undefined}
                 empty={done}
+                at={`${studio.past.length} ${studio.future.length}`}
+                justSaved={isSaved}
                 text={() => promptFor({ given, was: starting(), now: studio })}
               >
                 {selection.button}
@@ -405,7 +447,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                     <IconVolumeFull size={18} />
                   )}
                 </button>
-              </CopyPrompt>
+              </Keep>
             </div>
           </div>
         </div>
@@ -417,16 +459,26 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
 // The app's sounds when they were last seen, to tell when they've changed.
 const CODE = "tonette-code";
 
-function start(given: Given) {
-  const { sounds = {}, changes } = given;
+/** Remembers what the code has, and gives whether that's something new. */
+function remember({ sounds = {}, changes }: Given) {
   // Only the sounds when that's all there is, as an earlier version wrote it.
   const now = JSON.stringify(changes ? [sounds, changes] : sounds);
-  let changed = false;
   try {
-    changed = (localStorage.getItem(CODE) ?? "{}") !== now;
+    const last = localStorage.getItem(CODE) ?? "{}";
     localStorage.setItem(CODE, now);
-  } catch {}
-  startFrom(inPanel(given), changed);
+    // What's saved can be in another order than it was worked out in.
+    return last !== now && !same(JSON.parse(last), JSON.parse(now));
+  } catch {
+    return false;
+  }
+}
+
+/** Goes on from what's in the code now, with nothing in the panel changed. */
+function saveIn(changes: Changes) {
+  const given = { ...shown!.given, changes };
+  remember(given);
+  savedAs(inPanel(given));
+  show(given, shown!.options);
 }
 
 // Presses in the panel are none of the app's business: they'd close its
@@ -435,13 +487,19 @@ const EVENTS =
   "pointerdown pointerup pointermove mousedown mouseup click dblclick contextmenu touchstart touchmove touchend wheel keydown keyup keypress focusin focusout input change copy cut paste";
 
 let root: Root | undefined;
+let shown: { given: Given; options: Options } | undefined;
 let host: HTMLElement | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
+
+function show(given: Given, options: Options) {
+  shown = { given, options };
+  root?.render(<Toolbar given={given} options={options} />);
+}
 
 /** Shows the panel over the app. Gives a function that takes it away. */
 export function mount(given: Given, options: Options = {}) {
   clearTimeout(leaving);
-  start(given);
+  startFrom(inPanel(given), remember(given));
   if (!root) {
     host = document.createElement(`${packageName}-panel`);
     host.dataset.tonette = "";
@@ -459,7 +517,7 @@ export function mount(given: Given, options: Options = {}) {
     document.documentElement.append(host);
     root = createRoot(container);
   }
-  root.render(<Toolbar given={given} options={options} />);
+  show(given, options);
   return () => {
     // Strict mode and new sounds take it away only to bring it right back.
     leaving = setTimeout(() => {

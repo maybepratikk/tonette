@@ -6,6 +6,10 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 ## 0.1.5
 
+### Added
+
+- **Save** puts what you changed in your code, with one press and no agent. It takes the helper from 0.1.4 in your Next.js or Vite config, changes nothing else in your files, and leaves out what it isn't certain about. Copy prompt is still there for that.
+
 ### Improved
 
 - You hear about a new version right away. The panel looks for one whenever you open your app, come back to it or open the panel, instead of once a day.
