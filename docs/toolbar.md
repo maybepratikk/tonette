@@ -247,7 +247,7 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
-It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only answers your own app's page, and can only do two things: install a newer version of Tonette, and [save your changes](#keep-your-changes) in your project's code.
+It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only does something for a page with your app's key, and can only do two things: install a newer version of Tonette, and [save your changes](#keep-your-changes) in your project's code.
 
 Without the helper, **Update** copies the command. Paste it in your project's terminal, then restart your dev server. It's for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`.
 
