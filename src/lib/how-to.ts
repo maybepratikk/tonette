@@ -18,6 +18,15 @@ export const howTos = {
       "Add interface sounds to Next.js, with the App Router or the Pages Router: which file they go in, server components, sounds for results, and muting.",
     updated: "2026-12-24",
   },
+  vs: {
+    path: "/guides/tonette-vs-use-sound-howler",
+    title:
+      "Tonette vs use-sound and Howler.js: Adding UI Sounds to React Without MP3 Files",
+    tab: "Tonette vs use-sound and Howler.js: Adding UI Sounds to React Without MP3 Files",
+    description:
+      "When to use Tonette, use-sound or Howler.js for UI sounds in React: your own MP3 files, or 44 sounds made in the browser with no audio files.",
+    updated: "2026-12-25",
+  },
 } as const;
 
 export type HowTo = (typeof howTos)[keyof typeof howTos];

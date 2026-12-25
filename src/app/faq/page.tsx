@@ -8,9 +8,21 @@ import { guides, repo, site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "FAQ",
+  tab: "UI Sound Effects in React and Web Audio API: Tonette FAQ",
   description: `Short answers about ${site.name}: what it costs, what it works with, how much it adds, why there’s no sound, and how people mute it.`,
   path: "/faq",
 });
+
+/** The words of an answer, for the FAQ structured data. */
+function plain(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(plain).join("");
+  if (typeof node === "object" && "props" in node) {
+    return plain((node as { props: { children?: ReactNode } }).props.children);
+  }
+  return "";
+}
 
 /** A link to another page of this site. */
 function To({ href, children }: { href: string; children: ReactNode }) {
@@ -209,10 +221,24 @@ const topics: {
 ];
 
 export default function Faq() {
+  const faq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: topics.flatMap(({ questions }) =>
+      questions.map(({ ask, answer }) => ({
+        "@type": "Question",
+        name: ask,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: plain(answer).replace(/\s+/g, " ").trim(),
+        },
+      })),
+    ),
+  };
   return (
     <TextPage
       path="/faq"
-      title="FAQ"
+      title="UI sound effects in React and Web Audio API: FAQ"
       about={
         <>
           Short answers to what people ask before and after they install it. The{" "}
@@ -221,6 +247,12 @@ export default function Faq() {
       }
       sections={topics.map(({ id, title }) => ({ id, title }))}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faq).replace(/</g, "\\u003c"),
+        }}
+      />
       {topics.map(({ id, title, questions }) => (
         <TextSection key={id} id={id} title={title}>
           <div className="flex flex-col gap-6">

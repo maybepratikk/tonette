@@ -8,12 +8,13 @@ import { repo, site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Compare",
-  description: `${site.name} beside use-sound, react-sounds, soundcn and Cuelume: what each one comes with, how much it adds, and which one suits your app.`,
+  tab: "Tonette vs use-sound, Howler.js, react-sounds and soundcn: React UI Sound Libraries",
+  description: `${site.name} beside use-sound, Howler.js, react-sounds, soundcn and Cuelume: what each one comes with, how much it adds, and which one suits your app.`,
   path: "/compare",
 });
 
 /** When everything on this page was last looked up. */
-const CHECKED = "December 24, 2026";
+const CHECKED = "December 25, 2026";
 
 const sections = [
   {
@@ -39,6 +40,11 @@ const others = [
     name: "use-sound",
     href: "https://github.com/joshwcomeau/use-sound",
     pick: "You have audio files of your own, and want a small hook that plays them.",
+  },
+  {
+    name: "Howler.js",
+    href: "https://github.com/goldfire/howler.js",
+    pick: "You already have MP3 or WAV files and want a well-tested audio player that works in any framework.",
   },
   {
     name: "react-sounds",
@@ -96,7 +102,7 @@ export default function Compare() {
   return (
     <TextPage
       path="/compare"
-      title="Compare"
+      title="Compare Tonette to use-sound, Howler.js, react-sounds and soundcn"
       about={`${site.name} beside other ways to give an app its sounds, and when one of those suits you better.`}
       sections={sections.map(({ id, title }) => ({ id, title }))}
     >
@@ -105,8 +111,9 @@ export default function Compare() {
         <div className="flex flex-col gap-4 text-body text-pretty">
           <p>
             Cuelume plays what you mark, and soundcn’s size and licence depend
-            on the sounds you add. Sizes are zipped, without React or audio
-            files. {site.name} is 17 KB if you change the whole set.
+            on the sounds you add. Howler.js is about 7 KB for its core build.
+            Sizes are zipped, without React or audio files. {site.name} is 17 KB
+            if you change the whole set.
           </p>
           <p>
             Checked on {CHECKED}. Out of date?{" "}
