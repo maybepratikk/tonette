@@ -50,6 +50,8 @@ const MOUNDS: readonly (readonly [at: number, height: number])[][] = [
 const BALLS = 3;
 /** Seconds that a ball lies there before it does so by itself. */
 const LASTS = 30;
+/** Seconds that the pieces of one lie there, at most. */
+const LIES = 14;
 /** Seconds that it takes the snow to fill most of what was dug. */
 const FILLS = 26;
 /** The steepest that snow lies. */
@@ -74,7 +76,53 @@ export interface Crumb {
   across: number;
   up: number;
   size: number;
+  /** How much snow it leaves where it lands. */
+  snow: number;
+  /** Which way round it is, and how fast it turns. */
+  turn: number;
+  spin: number;
 }
+
+/** A piece that lies on the snow, until that has taken it in. */
+export interface Piece {
+  x: number;
+  /** How far in front of the edge, from 0 to 1. */
+  near: number;
+  size: number;
+  turn: number;
+  /** Seconds until it's gone. */
+  left: number;
+}
+
+/** Powder that hangs in the air for a moment. */
+export interface Puff {
+  x: number;
+  y: number;
+  across: number;
+  up: number;
+  size: number;
+  /** From 0, and gone at 1. */
+  age: number;
+}
+
+/** What there is to hear, and where across. */
+export type Heard = { x: number } & (
+  | {
+      /** A ball rolled this far, over this much snow. */
+      kind: "roll";
+      far: number;
+      dug: number;
+      radius: number;
+      /** Pixels a second. */
+      speed: number;
+      angle: number;
+    }
+  /** It ran into another, or the side of the window. */
+  | { kind: "knock"; radius: number; speed: number }
+  | { kind: "burst"; radius: number }
+  /** A piece of one came down. */
+  | { kind: "land"; size: number; speed: number }
+);
 
 /** Where someone points, with the height from the bottom of the window. */
 export interface Hand {
@@ -126,6 +174,10 @@ export class Drift {
   readonly top: Float32Array;
   balls: Ball[] = [];
   crumbs: Crumb[] = [];
+  puffs: Puff[] = [];
+  pieces: Piece[] = [];
+  /** What the last step made a sound with. */
+  heard: Heard[] = [];
   /** What the last step changed at once, from left to right. */
   touched: [from: number, to: number][] = [];
   /** Whether it's still growing or filling up somewhere. */
@@ -137,7 +189,11 @@ export class Drift {
   private readonly count: number;
   private readonly largest: number;
   private travelled = 0;
+  /** Heard with the next step, as a press comes between two. */
+  private broken: Heard[] = [];
   private before: Hand | undefined;
+  /** Which are up against something, so they only knock once. */
+  private readonly against = new WeakSet<Ball>();
 
   constructor(
     readonly width: number,
@@ -195,7 +251,7 @@ export class Drift {
       }
       for (let i = 0; i < count; i++) top[i] = Math.max(top[i], layer[i]);
     });
-    this.restless = grown < 0.998 || most > 0.15;
+    this.restless = grown < 0.998 || most > 0.15 || !!this.pieces.length;
   }
 
   private touch(x: number, around: number) {
@@ -223,7 +279,10 @@ export class Drift {
     }
   }
 
-  /** Takes the snow from under a ball that comes past, and gives it to it. */
+  /**
+   * Takes the snow from under a ball that comes past, and gives it to it. Tells
+   * how much that was.
+   */
   private dig(ball: Ball, way: number, step: number) {
     const { x, radius } = ball;
     const ahead = this.heightAt(x + way * (radius + 3));
@@ -269,12 +328,27 @@ export class Drift {
         across: -way * Math.random() * 70 + ball.speed * 0.25,
         up: 40 + Math.random() * 130,
         size: 0.5 + Math.random() ** 2 * 1.4,
+        snow: 0,
+        turn: Math.random() * 6,
+        spin: 0,
       });
+    return dug;
+  }
+
+  /** Says once that it ran into something, if that was hard enough to hear. */
+  private knock(ball: Ball) {
+    const speed = Math.abs(ball.speed);
+    if (!this.against.has(ball) && speed > 90)
+      this.heard.push({ kind: "knock", x: ball.x, radius: ball.radius, speed });
+    this.against.add(ball);
   }
 
   /** Moves a ball over the snow, a few pixels at a time. */
   private roll(ball: Ball, by: number) {
     const way = Math.sign(by);
+    const start = ball.x;
+    let dug = 0;
+    let free = true;
     this.touch(ball.x, reachOf(ball));
     for (let left = Math.abs(by); left > 0; left -= 3) {
       const step = Math.min(left, 3);
@@ -285,18 +359,22 @@ export class Drift {
       );
       const went = to - ball.x;
       if (!went) {
+        this.knock(ball);
+        free = false;
         ball.speed = 0;
         break;
       }
       ball.x = to;
       ball.angle += went / ball.radius;
-      this.dig(ball, way, step);
+      dug += this.dig(ball, way, step);
       // Others in the way are pushed along.
       for (const other of this.balls) {
         if (other === ball) continue;
         const apart = other.x - ball.x;
         const close = (ball.radius + other.radius) * 0.97 - Math.abs(apart);
         if (close <= 0 || Math.sign(apart) !== way) continue;
+        this.knock(ball);
+        free = false;
         const was = other.x;
         other.x = clamp(
           other.x + way * close,
@@ -312,11 +390,81 @@ export class Drift {
         this.touch(other.x, reachOf(other) + close);
       }
     }
+    if (free) this.against.delete(ball);
     this.touch(ball.x, reachOf(ball));
+    this.heard.push({
+      kind: "roll",
+      x: ball.x,
+      far: Math.abs(ball.x - start),
+      dug,
+      radius: ball.radius,
+      speed: Math.abs(ball.speed),
+      angle: ball.angle,
+    });
+  }
+
+  /** The ball that a press here is for, which can be a little beside it. */
+  pressed(hand: Hand) {
+    return (
+      this.ballAt(hand) ??
+      this.balls.find(
+        ({ held, x, radius }) =>
+          held && Math.abs(hand.x - x) < radius + 9 && this.reaches(hand),
+      )
+    );
+  }
+
+  /** Breaks one into the snow it was made of, which falls where it falls. */
+  burst(ball: Ball) {
+    const { x, radius, floor, speed } = ball;
+    this.balls = this.balls.filter((other) => other !== ball);
+    this.travelled = 0;
+    this.broken.push({ kind: "burst", x, radius });
+    this.touch(x, reachOf(ball));
+
+    const middle = floor + radius;
+    const count = clamp(Math.round(radius * radius * 0.13 + 14), 16, 250);
+    const hard = 0.55 + (0.45 * radius) / this.largest;
+    const sizes = Array.from(
+      { length: count },
+      // Mostly fine, with a few lumps.
+      () => 0.6 + Math.random() ** 3.5 * (1 + radius * 0.075),
+    );
+    const all = sizes.reduce((sum, size) => sum + size * size, 0);
+    const area = Math.PI * radius * radius * 0.65;
+    for (const size of sizes) {
+      const way = Math.random() * 2 * Math.PI;
+      const out = Math.sqrt(Math.random());
+      // The outside flies furthest, and lumps are lazier than crumbs.
+      const fast =
+        (70 + 230 * out * Math.random() ** 0.6) * hard * (1.15 - size * 0.08);
+      this.crumbs.push({
+        x: x + Math.cos(way) * out * radius * 0.9,
+        y: middle + Math.sin(way) * out * radius * 0.9,
+        across: Math.cos(way) * fast + clamp(speed, -500, 500) * 0.35,
+        up: Math.sin(way) * fast * 0.75 + (60 + 110 * Math.random()) * hard,
+        size,
+        snow: (area * size * size) / all,
+        turn: Math.random() * 6,
+        spin: ((Math.random() - 0.5) * 22) / size,
+      });
+    }
+    for (let i = 0; i < 5 + radius / 5; i++) {
+      const way = Math.random() * 2 * Math.PI;
+      const fast = (20 + 70 * Math.random()) * hard;
+      this.puffs.push({
+        x: x + Math.cos(way) * radius * 0.5,
+        y: middle + Math.sin(way) * radius * 0.5,
+        across: Math.cos(way) * fast + speed * 0.15,
+        up: Math.sin(way) * fast * 0.6 + 18,
+        size: radius * (0.45 + 0.4 * Math.random()) + 3,
+        age: Math.random() * 0.2,
+      });
+    }
   }
 
   /** The ball someone points at. */
-  private ballAt({ x, y }: Hand) {
+  ballAt({ x, y }: Hand) {
     return this.balls.findLast(
       (ball) =>
         Math.hypot(x - ball.x, y - ball.floor - ball.radius) < ball.radius + 9,
@@ -350,6 +498,8 @@ export class Drift {
   /** Moves on by this many seconds, with someone's hand in it or not. */
   step(seconds: number, hand: Hand | undefined) {
     this.touched = [];
+    this.heard = this.broken;
+    this.broken = [];
     this.age += seconds;
     this.settle(seconds);
 
@@ -399,14 +549,49 @@ export class Drift {
     this.balls = this.balls.filter(({ radius }) => radius > 1.5);
 
     for (const crumb of this.crumbs) {
-      this.touch(crumb.x, 4);
-      crumb.up -= 620 * seconds;
+      this.touch(crumb.x, 8);
+      // The air holds back what's fine.
+      const held = Math.exp((-seconds * 1.1) / crumb.size);
+      crumb.across *= held;
+      crumb.up = crumb.up * held - 620 * seconds;
       crumb.x += crumb.across * seconds;
       crumb.y += crumb.up * seconds;
-      this.touch(crumb.x, 4);
+      crumb.turn += crumb.spin * seconds;
+      this.touch(crumb.x, 8);
     }
-    this.crumbs = this.crumbs.filter(
-      ({ x, y }) => x > 0 && x < this.width && y > this.heightAt(x, 0) - 1,
-    );
+    this.crumbs = this.crumbs.filter((crumb) => {
+      const { x, y, up, size, snow } = crumb;
+      if (x < 0 || x > this.width) return false;
+      if (up > 0 || y > this.heightAt(x, 0) - 1) return true;
+      if (snow) {
+        this.drop(x, snow, 13 + size * 5);
+        const left = LIES * (0.4 + 0.6 * Math.random());
+        const near = Math.random();
+        this.pieces.push({ x, near, size, turn: crumb.turn, left });
+        this.heard.push({ kind: "land", x, size, speed: -up });
+      }
+      return false;
+    });
+
+    // They sink in, or a ball that comes past takes them along.
+    this.pieces = this.pieces.filter((piece) => {
+      piece.left -= seconds;
+      const taken = this.balls.some(
+        ({ x, radius, speed }) => speed && Math.abs(piece.x - x) < radius * 0.8,
+      );
+      return piece.left > 0 && !taken;
+    });
+
+    for (const puff of this.puffs) {
+      this.touch(puff.x, puff.size * 2.2);
+      const held = Math.exp(-seconds * 3.2);
+      puff.across *= held;
+      puff.up = puff.up * held - 14 * seconds;
+      puff.x += puff.across * seconds;
+      puff.y += puff.up * seconds;
+      puff.age += seconds / 0.75;
+      this.touch(puff.x, puff.size * 2.2);
+    }
+    this.puffs = this.puffs.filter(({ age }) => age < 1);
   }
 }

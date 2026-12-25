@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import { isStill } from "@/components/playground/loop";
+import { burst, crunch, knock, patter } from "@/lib/christmas";
+import { claim } from "../../../toolbar/listen";
 import { flake } from "./colours";
-import { Drift, type Hand } from "./drift";
-import { followHand } from "./hand";
+import { Drift, type Hand, type Heard } from "./drift";
+import { controlAt, followHand, isCovered } from "./hand";
 import { SnowPainter } from "./paint-snow";
 
 /** How much of the window's bottom the drift can reach, in pixels. */
-const TALL = 210;
+const TALL = 260;
 /** How wide a piece of it is that's drawn at once while it slowly grows. */
 const STRIP = 120;
 
@@ -177,6 +179,14 @@ export function Snow() {
       falling.setTransform(1, 0, 0, 1, 0, 0);
     };
 
+    const hear = (one: Heard) => {
+      const at = (one.x / width) * 2 - 1;
+      if (one.kind === "roll") crunch(one, at);
+      else if (one.kind === "knock") knock(one.radius, one.speed, at);
+      else if (one.kind === "burst") burst(one.radius, at);
+      else patter(one.size, one.speed, at);
+    };
+
     /** Draws again what the last step changed, each part of it once. */
     const redraw = (drift: Drift) => {
       const parts = drift.touched.slice();
@@ -210,38 +220,58 @@ export function Snow() {
       if (!drift) return;
       drift.step(seconds, hand);
       redraw(drift);
+      for (const one of drift.heard) hear(one);
     };
     frame = requestAnimationFrame(run);
 
     const { body } = document;
     const stop = followHand((at) => {
-      hand = at && { x: at.x, y: window.innerHeight - at.y };
+      const over = at && { x: at.x, y: window.innerHeight - at.y };
+      // On something to press it lets go, so that it isn't rolled over.
+      hand = at?.control ? undefined : over;
       const on = !!hand && !!drift?.reaches(hand);
       // Words lie under it, but it isn't something to select.
-      body.style.cursor = on ? "default" : "";
+      body.style.cursor = !on
+        ? ""
+        : drift!.ballAt(hand!)
+          ? "pointer"
+          : "default";
     });
     // So that moving sideways rolls the snow, and only up and down scrolls.
     body.style.touchAction = "pan-y pinch-zoom";
+
+    const place = (event: MouseEvent) => ({
+      x: event.clientX,
+      y: window.innerHeight - event.clientY,
+    });
+    let pressed: Hand | undefined;
     // A press that starts in the snow doesn't select what's under it.
     const press = (event: MouseEvent) => {
-      const inSnow = drift?.reaches({
-        x: event.clientX,
-        y: window.innerHeight - event.clientY,
-      });
-      const { target } = event;
-      if (
-        inSnow &&
-        target instanceof Element &&
-        !target.closest("a, button, input, textarea, label, aside, [tabindex]")
-      )
-        event.preventDefault();
+      pressed = place(event);
+      if (drift?.reaches(pressed) && !controlAt(event)) event.preventDefault();
+    };
+    /** Pressing a ball breaks it, and not what's out of sight behind it. */
+    const release = (event: MouseEvent) => {
+      if (!event.detail || isCovered(event)) return;
+      const at = place(event);
+      const ball = controlAt(event) ? drift?.ballAt(at) : drift?.pressed(at);
+      // One that was dragged along was only rolled.
+      const far = pressed ? Math.abs(at.x - pressed.x) : 0;
+      if (!ball || far > 8) return;
+      drift!.burst(ball);
+      // So that a button behind it isn't heard either.
+      claim();
+      event.preventDefault();
+      event.stopPropagation();
     };
     window.addEventListener("mousedown", press);
+    window.addEventListener("click", release, true);
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", fit);
       window.removeEventListener("mousedown", press);
+      window.removeEventListener("click", release, true);
       body.style.cursor = body.style.touchAction = "";
       stop();
     };

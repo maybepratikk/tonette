@@ -4,10 +4,23 @@ export interface Pointing {
   y: number;
   /** It's a finger, which has only just come down. */
   tapped?: boolean;
+  /** It's on something to press. */
+  control?: boolean;
 }
 
 /** What lies over the snow and the lights: the editor and its menus. */
 const OVER = "aside, dialog, [role=dialog], [role=listbox], [role=menu]";
+
+const CONTROLS =
+  "a, button, input, textarea, select, label, summary, [role=button], [tabindex]:not([tabindex='-1'])";
+
+const inside = ({ target }: Event, what: string) =>
+  target instanceof Element ? target.closest(what) : null;
+
+/** Whether that's on something that lies over the page. */
+export const isCovered = (event: Event) => !!inside(event, OVER);
+/** What there is to press there, whatever snow lies over it. */
+export const controlAt = (event: Event) => inside(event, CONTROLS);
 
 /**
  * Follows the mouse, or a finger while it's down, across the whole window. It
@@ -15,10 +28,17 @@ const OVER = "aside, dialog, [role=dialog], [role=listbox], [role=menu]";
  * nothing once it's gone, or on something that lies over the page.
  */
 export function followHand(moved: (at: Pointing | undefined) => void) {
-  const at = (event: PointerEvent, tapped?: boolean) => {
-    const over = event.target instanceof Element && event.target.closest(OVER);
-    moved(over ? undefined : { x: event.clientX, y: event.clientY, tapped });
-  };
+  const at = (event: PointerEvent, tapped?: boolean) =>
+    moved(
+      isCovered(event)
+        ? undefined
+        : {
+            x: event.clientX,
+            y: event.clientY,
+            tapped,
+            control: !!controlAt(event),
+          },
+    );
   const move = (event: PointerEvent) => at(event);
   const down = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") at(event, true);

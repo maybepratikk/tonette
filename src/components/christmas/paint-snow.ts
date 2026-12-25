@@ -279,22 +279,58 @@ export class SnowPainter {
     ctx.rect(left, 0, wide, rows);
     ctx.clip();
     for (const { ball, front } of balls) this.ball(ball, front);
-    ctx.fillStyle = `rgb(${flake})`;
-    for (const { x, y, size } of drift.crumbs) {
-      if (x < from - 4 || x > to + 4) continue;
-      ctx.beginPath();
-      ctx.ellipse(
-        x * scale,
-        rows - y * scale,
-        size * scale,
-        size * scale * 0.72,
-        x + y / 9,
-        0,
-        7,
-      );
-      ctx.fill();
+    for (const { x, y, size, age } of drift.puffs) {
+      const reach = size * (0.8 + 1.3 * Math.sqrt(age)) * scale;
+      const left = x * scale;
+      const top = rows - y * scale;
+      const fill = ctx.createRadialGradient(left, top, 0, left, top, reach);
+      const seen = 0.3 * (1 - age) ** 1.6;
+      fill.addColorStop(0, `rgba(${flake}, ${seen})`);
+      fill.addColorStop(0.45, `rgba(${flake}, ${seen * 0.5})`);
+      fill.addColorStop(1, `rgba(${flake}, 0)`);
+      ctx.fillStyle = fill;
+      ctx.fillRect(left - reach, top - reach, reach * 2, reach * 2);
     }
+    for (const { x, near, size, turn, left } of drift.pieces) {
+      if (x < from - 8 || x > to + 8) continue;
+      const seen = size * Math.min(1, left / 4);
+      const high = drift.heightAt(x);
+      const y = high - near ** 1.6 * Math.min(24, high * 0.8) + seen * 0.35;
+      this.crumb(x, y, seen, turn);
+    }
+    for (const { x, y, size, turn } of drift.crumbs)
+      if (x > from - 8 && x < to + 8) this.crumb(x, y, size, turn);
     ctx.restore();
+  }
+
+  /** A crumb, or a broken lump with a side in the shade. */
+  private crumb(x: number, y: number, size: number, turn: number) {
+    const { ctx, scale, rows } = this;
+    const left = x * scale;
+    const top = rows - y * scale;
+    const shape = (across: number, down: number, wide: number) => {
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        // Uneven, and each in its own way.
+        const out = wide * (0.82 + 0.3 * Math.sin(i * i * 2.3 + size * 40));
+        const way = turn + (i / 7) * 2 * Math.PI;
+        ctx.lineTo(
+          across + Math.cos(way) * out,
+          down + Math.sin(way) * out * 0.85,
+        );
+      }
+      ctx.fill();
+    };
+    const wide = size * scale;
+    if (size > 1.3) {
+      const [r, g, b] = ballColours[1];
+      ctx.fillStyle = `rgb(${r + 34}, ${g + 34}, ${b + 34})`;
+      shape(left, top, wide);
+    }
+    const off = size > 1.3 ? wide * 0.2 : 0;
+    ctx.fillStyle = `rgb(${flake})`;
+    // Lit from the top left, whichever way round it is.
+    shape(left - off, top - off, wide - off * 1.2);
   }
 
   private ball(
