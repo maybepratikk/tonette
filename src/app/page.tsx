@@ -10,6 +10,7 @@ import { MeltedName } from "@/components/melted-name";
 import { PageSounds } from "@/components/page-sounds";
 import { textLinkClass } from "@/components/outside-link";
 import { Panel } from "@/components/panel";
+import { QuickInstall } from "@/components/quick-install";
 import { SectionNav, type Section } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
@@ -32,6 +33,7 @@ const sections: Section[] = [
   })),
   { id: "motion", title: "Sound and motion" },
   { id: "check", title: "Sound checker" },
+  { id: "match", title: "Match a site" },
   { id: "how", title: "How it works" },
   { id: "install", title: "Install", lit: true },
   { id: "reference", title: "Reference" },
@@ -71,7 +73,7 @@ export default async function Home() {
                 .
               </p>
             </div>
-            <MatchSite />
+            <QuickInstall />
           </header>
 
           <Examples />
@@ -79,6 +81,8 @@ export default async function Home() {
           <SoundMotion />
 
           <Checker />
+
+          <MatchSite />
 
           <HowItWorks />
 

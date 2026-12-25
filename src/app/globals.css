@@ -54,7 +54,9 @@
 
 /* On the home page: room for the contents with the other pages under them, when
    its longest section is open. */
-@custom-variant tall (@media (width >= 80rem) and (height >= 46rem));
+@custom-variant tall (@media (width >= 80rem) and (height >= 47.625rem));
+/* There too: no room for its contents alone at their usual height. */
+@custom-variant low (@media (height < 38.875rem));
 
 @theme inline {
   --color-background: var(--background);

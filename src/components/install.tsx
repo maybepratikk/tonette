@@ -22,7 +22,8 @@ type Method = (typeof METHODS)[number]["value"];
 export function Install() {
   const [method, setMethod] = useState<Method>("agent");
   const isAgent = method === "agent";
-  const copied = (what: string) => track("install_copy", { method, what });
+  const copied = (what: string) =>
+    track("install_copy", { method, what, place: "install" });
 
   return (
     <section

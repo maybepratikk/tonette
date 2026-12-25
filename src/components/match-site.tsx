@@ -34,7 +34,7 @@ async function find(text: string): Promise<Partial<Design>> {
 const siteName = (address: string) =>
   address.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#]/)[0];
 
-const HINT = "Every sound below is then made for your site.";
+const HINT = "Its CSS or design tokens work too.";
 
 /** What the sounds were made from, and what wasn't there to go by. */
 function describe({ buttons, duration, space, light }: Partial<Design>) {
@@ -136,124 +136,140 @@ export function MatchSite() {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      {done ? (
-        <div className="flex h-10 items-center gap-2.5 rounded-full bg-control pr-1 pl-2.5 inner-ring transition-opacity duration-200 ease-out starting:opacity-0">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[scale] duration-250 ease-out starting:scale-75">
-            <IconCheckmark2Medium size={16} />
-          </span>
-          <p className="min-w-0 flex-1 truncate text-sm" title={match.site}>
-            {/* On the smallest phones the name needs the room. */}
-            <span className="max-[359px]:sr-only">Matched to </span>
-            {match.site ?? "your CSS"}
-          </p>
-          <div className="flex shrink-0">
-            {undoesMatch(studio) && (
+    <section
+      id="match"
+      aria-labelledby="match-title"
+      className="flex flex-col gap-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="match-title" className="text-title">
+          Match a site
+        </h2>
+        <p className="text-body text-pretty">
+          Paste a link, and every sound on this page is made again to suit how
+          that site looks and moves. Square buttons click, round ones hum.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-3xl bg-card p-3">
+        {done ? (
+          <div className="flex h-10 items-center gap-2.5 rounded-full bg-control pr-1 pl-2.5 inner-ring transition-opacity duration-200 ease-out starting:opacity-0">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[scale] duration-250 ease-out starting:scale-75">
+              <IconCheckmark2Medium size={16} />
+            </span>
+            <p className="min-w-0 flex-1 truncate text-sm" title={match.site}>
+              {/* On the smallest phones the name needs the room. */}
+              <span className="max-[359px]:sr-only">Matched to </span>
+              {match.site ?? "your CSS"}
+            </p>
+            <div className="flex shrink-0">
+              {undoesMatch(studio) && (
+                <button
+                  type="button"
+                  aria-label="Undo the match"
+                  title="Undo the match"
+                  onClick={() => {
+                    focusNext.current = !!undo();
+                    if (focusNext.current) preview();
+                  }}
+                  className={buttonClass("icon", TOUCH)}
+                >
+                  <IconArrowUndoUp size={18} />
+                </button>
+              )}
+              <button
+                ref={change}
+                type="button"
+                aria-label="Change the site"
+                onClick={() => {
+                  focusNext.current = true;
+                  setText((last) => last || (match.site ?? ""));
+                  setChanging(true);
+                }}
+                className={buttonClass(
+                  "icon",
+                  cn(TOUCH, "w-auto px-3 pointer-coarse:w-auto"),
+                )}
+              >
+                Change
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="flex items-start gap-2">
+            <textarea
+              ref={field}
+              aria-label="Your site’s link, or its CSS"
+              aria-describedby="match-status"
+              aria-invalid={!!problem}
+              placeholder="Paste your site’s link"
+              rows={1}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              inputMode="url"
+              enterKeyHint="go"
+              readOnly={reading}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setProblem("");
+              }}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Escape" && changing && !reading) return keep();
+                const send = isAddress(text.trim()) || e.metaKey || e.ctrlKey;
+                if (e.key !== "Enter" || !send) return;
+                e.preventDefault();
+                e.currentTarget.form!.requestSubmit();
+              }}
+              className={cn(
+                FIELD,
+                "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none quiet-scrollbar rounded-[20px] py-[9.5px] pointer-coarse:py-2 pointer-coarse:placeholder:leading-6",
+                // A long link stays on its line.
+                !text.trim().includes("\n") &&
+                  "h-10 [scrollbar-width:none] whitespace-nowrap",
+              )}
+            />
+            <button
+              type="submit"
+              aria-disabled={reading}
+              className={buttonClass("primary", "h-10 min-w-24 px-4")}
+            >
+              {reading ? "Reading…" : "Match"}
+            </button>
+          </form>
+        )}
+        <p
+          id="match-status"
+          role="status"
+          className="px-4 pb-1 text-xs/[1.5] text-pretty text-muted-foreground"
+        >
+          {done ? (
+            <>
+              <span className="sr-only">
+                Matched to {match.site ?? "your CSS"}.{" "}
+              </span>
+              {describe(match.found)}
+            </>
+          ) : (
+            problem || HINT
+          )}
+          {changing && match && !reading && (
+            <>
+              {" "}
               <button
                 type="button"
-                aria-label="Undo the match"
-                title="Undo the match"
-                onClick={() => {
-                  focusNext.current = !!undo();
-                  if (focusNext.current) preview();
-                }}
-                className={buttonClass("icon", TOUCH)}
+                onClick={keep}
+                className="relative rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out before:absolute before:-inset-x-1 before:-inset-y-2.5 hover:decoration-foreground"
               >
-                <IconArrowUndoUp size={18} />
+                Keep {match.site ?? "your CSS"}
               </button>
-            )}
-            <button
-              ref={change}
-              type="button"
-              aria-label="Change the site"
-              onClick={() => {
-                focusNext.current = true;
-                setText((last) => last || (match.site ?? ""));
-                setChanging(true);
-              }}
-              className={buttonClass(
-                "icon",
-                cn(TOUCH, "w-auto px-3 pointer-coarse:w-auto"),
-              )}
-            >
-              Change
-            </button>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={submit} className="flex items-start gap-2">
-          <textarea
-            ref={field}
-            aria-label="Your site’s link, or its CSS"
-            aria-describedby="match-status"
-            aria-invalid={!!problem}
-            placeholder="Paste your site’s link"
-            rows={1}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            inputMode="url"
-            enterKeyHint="go"
-            readOnly={reading}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setProblem("");
-            }}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === "Escape" && changing && !reading) return keep();
-              const send = isAddress(text.trim()) || e.metaKey || e.ctrlKey;
-              if (e.key !== "Enter" || !send) return;
-              e.preventDefault();
-              e.currentTarget.form!.requestSubmit();
-            }}
-            className={cn(
-              FIELD,
-              "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none quiet-scrollbar rounded-[20px] py-[9.5px] pointer-coarse:py-2 pointer-coarse:placeholder:leading-6",
-              // A long link stays on its line.
-              !text.trim().includes("\n") &&
-                "h-10 [scrollbar-width:none] whitespace-nowrap",
-            )}
-          />
-          <button
-            type="submit"
-            aria-disabled={reading}
-            className={buttonClass("primary", "h-10 min-w-24 px-4")}
-          >
-            {reading ? "Reading…" : "Match"}
-          </button>
-        </form>
-      )}
-      <p
-        id="match-status"
-        role="status"
-        className="px-4 text-xs/[1.5] text-pretty text-muted-foreground"
-      >
-        {done ? (
-          <>
-            <span className="sr-only">
-              Matched to {match.site ?? "your CSS"}.{" "}
-            </span>
-            {describe(match.found)}
-          </>
-        ) : (
-          problem || HINT
-        )}
-        {changing && match && !reading && (
-          <>
-            {" "}
-            <button
-              type="button"
-              onClick={keep}
-              className="relative rounded-sm text-foreground underline decoration-muted-foreground underline-offset-3 transition-colors duration-150 ease-out before:absolute before:-inset-x-1 before:-inset-y-2.5 hover:decoration-foreground"
-            >
-              Keep {match.site ?? "your CSS"}
-            </button>
-          </>
-        )}
-      </p>
-    </div>
+            </>
+          )}
+        </p>
+      </div>
+    </section>
   );
 }
 

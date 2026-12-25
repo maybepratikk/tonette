@@ -2,7 +2,7 @@
 
 [Tonette](../README.md) / Matching a site
 
-Paste a link at the top of the page and press **Match**. Tonette reads how that site looks and moves, and makes all 44 sounds to suit it. They play on this page, to hear what that is like.
+Under **Match a site**, below the sound checker, paste a link and press **Match**. Tonette reads how that site looks and moves, and makes all 44 sounds to suit it. They play on this page, to hear what that is like.
 
 <p align="center">
   <img src="images/match.png" alt="What Tonette finds in a site and what you hear. Button corners: square clicks, round hums. Movement time: quick is short, slow rings. Easing curve: a slow start fades in, a spring bends the pitch. Spacing: more space, more room. Page lightness: dark is deep, light is bright." width="960">
