@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,11 +14,23 @@ import { HistoryKeys } from "@/components/history";
 import { useMorph } from "@/components/morph";
 import { PanelHead } from "@/components/panel-head";
 import { AllSounds, Group, Setting } from "@/components/panel-settings";
+import { SwitchTrack } from "@/components/switch";
 import shellStyles from "@/components/panel.module.css";
 import { controls, groups, type Control } from "@/lib/controls";
-import type { Changes, Given } from "@/lib/changes";
-import type { Sound } from "@/lib/engine";
-import { isOutcome, plain } from "@/lib/parts";
+import {
+  hoverFrom,
+  type Changes,
+  type Given,
+  type Hover as Hovering,
+} from "@/lib/changes";
+import { isReal, type Sound } from "@/lib/engine";
+import {
+  changedOnly,
+  isOutcome,
+  nameInCode,
+  plain,
+  type Part,
+} from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { packageName } from "@/lib/site";
 import type { SoundId } from "@/lib/sounds";
@@ -27,11 +40,14 @@ import {
   forget,
   hear,
   pick,
+  learn,
   savedAs,
   select,
   startFrom,
   starting,
+  turnHover,
   useStudio,
+  read,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { useDrag } from "./drag";
@@ -42,23 +58,40 @@ import { expect, heardFrom, lastHeard, leadsTo, wasNew, watch } from "./heard";
 import { IconChevronDownMedium, IconVolumeFull, IconVolumeOff } from "./icons";
 import { useInUse } from "./in-use";
 import { Keep } from "./keep";
+import { MissingSounds, useMissing, type Missing } from "./missing";
 import { useNewest } from "./newest";
-import { inCode, isDone, nameInCode, promptFor } from "./prompt";
+import { Outlines } from "./outlines";
+import { hovers } from "./pointing";
+import { allFound } from "./place";
+import { inCode, isDone, promptFor, toMark } from "./prompt";
 import { saveAll } from "./save";
-import type { Options } from "./listen";
-import { usePlaying, useSelection } from "./selection";
+import { setPanelHover, type Options } from "./listen";
+import { ROW, usePlaying, useSelection } from "./selection";
 import styles from "./panel.module.css";
-import { isMuted, NONE, onMuted, onPlay, setInstead, setMuted } from "./sounds";
+import {
+  isMuted,
+  NONE,
+  onSettings,
+  onPlay,
+  playHover,
+  setInstead,
+  setMuted,
+} from "./sounds";
 import { Update } from "./update";
+
+/** The most the page takes to have what was saved. */
+const ARRIVED = 6000;
 
 /** All of the panel's CSS. The build puts it here. */
 declare const PANEL_CSS: string;
 
-/** The settings that say most about a sound: its body, or only its click. */
+/** The settings that say most about a sound, by what it's made of. */
 const mainOf = (sound: Sound): (keyof Sound)[] =>
-  sound.tone > 0
-    ? ["pitch", "decay", "volume", "click", "room"]
-    : ["clickTone", "clickLength", "volume", "click", "room"];
+  isReal(sound)
+    ? ["pitch", "decay", "volume", "strike", "room"]
+    : sound.tone > 0
+      ? ["pitch", "decay", "volume", "click", "room"]
+      : ["clickTone", "clickLength", "volume", "click", "room"];
 
 /** A setting on its own, so its label can't lean on its group's name. */
 function main(key: keyof Sound): Control {
@@ -70,6 +103,15 @@ function OneSound({ settled }: { settled: boolean }) {
   const { sound } = current(useStudio());
   const [more, setMore] = useState(false);
   const keys = mainOf(sound);
+  // Something real has no use for some of the groups.
+  const rest = groups
+    .map((group) => ({
+      ...group,
+      controls: group.controls.filter(({ key }) => !keys.includes(key)),
+    }))
+    .filter(({ controls }) =>
+      controls.some(({ when }) => !when || when(sound)),
+    );
   return (
     <div>
       <div className="flex flex-col gap-1.5">
@@ -97,22 +139,40 @@ function OneSound({ settled }: { settled: boolean }) {
       </button>
       <Collapse open={more}>
         <div className="flex flex-col gap-5 pt-3">
-          {groups.map(({ id, name, controls }) => (
+          {rest.map(({ id, name, controls }) => (
             <Group key={id} name={name}>
-              {controls
-                .filter(({ key }) => !keys.includes(key))
-                .map((control) => (
-                  <Setting
-                    key={control.key}
-                    control={control}
-                    settled={settled}
-                  />
-                ))}
+              {controls.map((control) => (
+                <Setting
+                  key={control.key}
+                  control={control}
+                  settled={settled}
+                />
+              ))}
             </Group>
           ))}
         </div>
       </Collapse>
     </div>
+  );
+}
+
+/** One switch, as it's one sound. */
+function Hover({ on }: { on: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      title="A very quiet sound as you point at buttons, links, tabs and menu items"
+      onClick={() => {
+        turnHover(!on);
+        if (!on) playHover();
+      }}
+      className={cn(ROW, "group/switch shrink-0 hover:bg-control-hover")}
+    >
+      Hover sounds
+      <SwitchTrack on={on} />
+    </button>
   );
 }
 
@@ -167,7 +227,7 @@ const isSaved = justSaved();
 function Toolbar({ given, options }: { given: Given; options: Options }) {
   const studio = useStudio();
   const { all, active, alone } = studio;
-  const muted = useSyncExternalStore(onMuted, isMuted);
+  const muted = useSyncExternalStore(onSettings, isMuted);
   // Someone had it open when they pressed Update, before the page loaded again.
   const [updated, setUpdated] = useState(isUpdated);
   const [open, setOpen] = useState(updated || isSaved);
@@ -198,12 +258,24 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   const { known, follow } = selection;
   const used = useInUse(given, options, open);
   usePlaying(known, given);
+  const changed = useMemo(() => changedOnly(known), [known]);
+  const missing = useMissing(open && all, changed, heard);
+  const [pointed, setPointed] = useState<Missing>();
+  // Still open for the next one.
+  const [listing, setListing] = useState(false);
+  const { hover, pointing, parts } = studio;
+  useEffect(
+    () =>
+      setPanelHover(!!hover && ((one) => hovers(one, parts ?? {}, pointing))),
+    [hover, pointing, parts],
+  );
+  useEffect(() => () => setPanelHover(), []);
 
   // The app's own `play` has what's changed for the one that was pressed.
   useEffect(() => watch(), []);
   useEffect(() => {
     for (const [key, part] of Object.entries(known))
-      if (part.where?.call) expect(part.where, nameInCode(key, part));
+      if (part.where?.call) expect(part.where, nameInCode(key, part)!);
     const tell = (name: string) => {
       const element = leadsTo(name);
       const key = element && callOf(element, name, known);
@@ -246,22 +318,29 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
       onPlay((name, by) => {
         setPlayed((count) => count + 1);
         if (follow(name, by === undefined ? lastHeard() : by)) return;
-        const key = (by && partOf(by, known)) ?? name;
+        const key = (by && partOf(by, changed)) ?? name;
         const part = Object.hasOwn(known, key) ? known[key] : undefined;
         const id = part ? (part.from ?? "tap") : (name as SoundId);
         if (open && all) hear(id);
         else if (part) pick(key, plain(part));
         else if (!alone || id !== active) select(id);
       }),
-    [open, all, active, alone, known, follow],
+    [open, all, active, alone, known, changed, follow],
   );
 
   // Whether the code has it all depends on the page too, so it looks again
   // when someone comes back to the panel.
   const [done, setDone] = useState(true);
+  // Until the page has what was saved, it still shows what was there before.
+  // Someone can go back to that by then, and it isn't in the code any more.
+  const awaited = useRef(new Map<string, { part: Part; until: number }>());
   const check = useCallback(() => {
+    for (const [key, { part, until }] of awaited.current) {
+      const isThere = inCode({ [key]: part }, starting(), studio).length > 0;
+      if (isThere || Date.now() > until) awaited.current.delete(key);
+    }
     for (const key of inCode(studio.parts ?? {}, starting(), studio))
-      adopt(key);
+      if (!awaited.current.has(key)) adopt(key);
     setDone(isDone({ was: starting(), now: studio }));
   }, [studio]);
   useEffect(() => {
@@ -281,10 +360,20 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   }, [open]);
   const [settling, setSettling] = useState(0);
   const save = async () => {
-    const saving = { given, was: starting(), now: studio };
+    await allFound();
+    const now = read();
     savingNow(true);
-    const saved = await saveAll(saving);
-    if (saved.changes) saveIn(saved.changes);
+    const saved = await saveAll({ given, was: starting(), now });
+    if (saved.changes) saveIn(saved.changes, hoverFrom(now));
+    // It's certain that these are there, wherever they are on the page by now.
+    for (const key of saved.marked) {
+      const part = now.parts?.[key];
+      if (!part?.where) continue;
+      const handed = { ...part, where: { ...part.where, handed: true } };
+      const until = Date.now() + ARRIVED - 500;
+      awaited.current.set(key, { part: handed, until });
+      if (read().parts?.[key] === part) adopt(key);
+    }
     // The page won't load again for it.
     if (!saved.wrote) savingNow(false);
     setSettling((count) => count + 1);
@@ -297,7 +386,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
     const enough = setTimeout(() => {
       clearInterval(every);
       savingNow(false);
-    }, 6000);
+    }, ARRIVED);
     return () => {
       clearInterval(every);
       clearTimeout(enough);
@@ -336,6 +425,7 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
   return (
     <>
       {selection.overlay}
+      {pointed && open && all && <Outlines elements={pointed.elements} />}
       <aside
         ref={shell}
         aria-label="Sounds"
@@ -423,7 +513,22 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 ) : (
                   <div className="flex flex-col gap-5 p-3">
                     {all ? (
-                      <AllSounds settled={open} />
+                      <>
+                        <AllSounds settled={open} />
+                        <div className="-mt-3.5 flex flex-col gap-1.5">
+                          <Hover on={!!studio.hover} />
+                          <MissingSounds
+                            all={missing}
+                            open={listing}
+                            onToggle={() => setListing(!listing)}
+                            onPoint={setPointed}
+                            onFix={(one) => {
+                              setPointed(undefined);
+                              selection.fix(one);
+                            }}
+                          />
+                        </div>
+                      </>
                     ) : (
                       <OneSound settled={open} />
                     )}
@@ -439,7 +544,16 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
                 empty={done}
                 at={`${studio.past.length} ${studio.future.length}`}
                 justSaved={isSaved}
-                text={() => promptFor({ given, was: starting(), now: studio })}
+                text={() => {
+                  const text = promptFor({
+                    given,
+                    was: starting(),
+                    now: studio,
+                  });
+                  for (const { key } of toMark(studio))
+                    learn(key, { handed: true });
+                  return text;
+                }}
               >
                 {selection.button}
                 <button
@@ -470,23 +584,36 @@ function Toolbar({ given, options }: { given: Given; options: Options }) {
 // The app's sounds when they were last seen, to tell when they've changed.
 const CODE = "tonette-code";
 
+/** No changes and an empty list of them are the same. */
+function spelledOut(given: string) {
+  const it = JSON.parse(given);
+  const [sounds, changes = {}, hover = false] = Array.isArray(it) ? it : [it];
+  return [sounds, changes, hover];
+}
+
 /** Remembers what the code has, and gives whether that's something new. */
-function remember({ sounds = {}, changes }: Given) {
-  // Only the sounds when that's all there is, as an earlier version wrote it.
-  const now = JSON.stringify(changes ? [sounds, changes] : sounds);
+function remember({ sounds = {}, changes, hover }: Given) {
+  // Only what there is, as an earlier version wrote it.
+  const now = JSON.stringify(
+    hover
+      ? [sounds, changes ?? {}, hover]
+      : changes
+        ? [sounds, changes]
+        : sounds,
+  );
   try {
     const last = localStorage.getItem(CODE) ?? "{}";
     localStorage.setItem(CODE, now);
     // What's saved can be in another order than it was worked out in.
-    return last !== now && !same(JSON.parse(last), JSON.parse(now));
+    return last !== now && !same(spelledOut(last), spelledOut(now));
   } catch {
     return false;
   }
 }
 
 /** Goes on from what's in the code now, with nothing in the panel changed. */
-function saveIn(changes: Changes) {
-  const given = { ...shown!.given, changes };
+function saveIn(changes: Changes, hover: Hovering) {
+  const given = { ...shown!.given, changes, hover };
   remember(given);
   savedAs(inPanel(given));
   show(given, shown!.options);

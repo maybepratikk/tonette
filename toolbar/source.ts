@@ -1,10 +1,13 @@
-import { versionOf } from "./find";
+import { idOf, type Tag } from "@/lib/saving";
+import { lineIn, type Call } from "./call";
+import { versionOf, type Spot } from "./find";
 
 // Turns a place in the file the browser runs into the one that was written:
 // src/components/tile.tsx:5. Only to help find it, so it may well not know.
 
 interface SourceMap {
   sources: (string | null)[];
+  sourcesContent?: (string | null)[];
   sourceRoot?: string;
   mappings: string;
   sections?: { offset: { line: number; column: number }; map: SourceMap }[];
@@ -13,8 +16,14 @@ interface SourceMap {
 const DIGITS =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+interface Found {
+  place: string;
+  /** All of the file it's in, as it was for this map. */
+  text?: string | null;
+}
+
 /** The place a source map has for a line and column, both from 0. */
-function lookUp(map: SourceMap, line: number, column: number): string | null {
+function lookUp(map: SourceMap, line: number, column: number): Found | null {
   if (map.sections) {
     const section = map.sections.findLast(
       ({ offset }) =>
@@ -30,7 +39,7 @@ function lookUp(map: SourceMap, line: number, column: number): string | null {
   }
   let source = 0;
   let original = 0;
-  let found: string | null = null;
+  let found: Found | null = null;
   const lines = map.mappings.split(";");
   for (let at = 0; at <= line && at < lines.length; at++) {
     let start = 0;
@@ -52,7 +61,10 @@ function lookUp(map: SourceMap, line: number, column: number): string | null {
       source += fields[1];
       original += fields[2];
       if (at === line && start <= column && map.sources[source])
-        found = `${map.sourceRoot ?? ""}${map.sources[source]}:${original + 1}`;
+        found = {
+          place: `${map.sourceRoot ?? ""}${map.sources[source]}:${original + 1}`,
+          text: map.sourcesContent?.[source],
+        };
     }
   }
   return found;
@@ -78,25 +90,70 @@ function inProject(place: string) {
 const SAME = 1000;
 const newest = new Map<string, number>();
 const loaded = new Map<string, number>();
+/** The newest of each that didn't have an error in it. */
+const working = new Map<string, number>();
 const pathOf = (address: string) => address.replace(/(\?.*|:\d+:\d+)$/, "");
+
+// What Next.js made on the server comes with the page, and again whenever the
+// code changes. When that has an error the page stays as it was, and it doesn't
+// ask for anything. Going to another page only gets what isn't there yet.
+let served = 0;
+let showing: string | undefined;
+function noteServer(entry: PerformanceResourceTiming) {
+  if (typeof location === "undefined" || !/[?&]_rsc=/.test(entry.name)) return;
+  const bare = (address: string) => {
+    const url = new URL(address);
+    url.searchParams.delete("_rsc");
+    url.hash = "";
+    return url.href;
+  };
+  const from = bare(entry.name);
+  if (entry.responseStatus !== 200 || from !== bare(location.href)) return;
+  showing ??= bare(performance.getEntriesByType("navigation")[0]?.name ?? from);
+  if (from === showing) served = performance.timeOrigin + entry.requestStart;
+  showing = from;
+}
+/** When the page last got everything that's from the server. */
+function servedAt() {
+  const [first] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
+  return served || (first && performance.timeOrigin + first.requestStart);
+}
+
 if (typeof PerformanceObserver !== "undefined")
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
+      noteServer(entry);
       // Only what the page itself has loaded, and not what's asked for here.
       if (entry.initiatorType === "fetch") continue;
       const path = pathOf(entry.name);
       const version = versionOf(entry.name);
       if (version > (newest.get(path) ?? 0)) newest.set(path, version);
+      if (version > (working.get(path) ?? 0) && entry.responseStatus === 200)
+        working.set(path, version);
       if (!loaded.has(path))
         loaded.set(path, performance.timeOrigin + entry.responseEnd);
     }
   }).observe({ type: "resource", buffered: true });
 
 /** When the page got the code that a place is in, if that can be told. */
-export const madeAt = (site: string | undefined) =>
-  !site || site.includes("?id=")
-    ? undefined
-    : versionOf(site) || loaded.get(pathOf(site));
+function madeAt(site: string) {
+  if (/^https?:/.test(site))
+    return site.includes("?id=")
+      ? undefined
+      : versionOf(site) || loaded.get(pathOf(site));
+  if (site.startsWith("about://React/Server/")) return servedAt();
+  // React 18 gives the file itself, for the code that ran last.
+  const [path] = [...loaded.keys()]
+    .filter((address) => {
+      const { pathname } = new URL(address);
+      const file = decodeURI(pathname).replace(/^\/@fs/, "");
+      return file.length > 1 && pathOf(`${site}:1`).endsWith(file);
+    })
+    .sort((a, b) => b.length - a.length);
+  return path ? working.get(path) || loaded.get(path) : undefined;
+}
 
 interface Built {
   map: SourceMap | null;
@@ -107,13 +164,6 @@ interface Built {
 const maps = new Map<string, Promise<Built>>();
 
 async function mapOf(file: string): Promise<Built> {
-  // Turbopack's name for code that changed while the page was open. The file
-  // it's in still has all of the old code around it.
-  const [path, changed] = file.split(/(?=\?id=)/);
-  if (changed) {
-    const response = await fetch(`${path}.map${changed}`);
-    if (response.ok) return { map: await response.json(), isNewer: false };
-  }
   const response = await fetch(file);
   const at = Date.parse(response.headers.get("last-modified") ?? "");
   const isNewer = at > (loaded.get(pathOf(file)) ?? Infinity);
@@ -154,51 +204,153 @@ async function askNext(file: string, line: number, column: number) {
     : undefined;
 }
 
-async function find(site: string): Promise<string | undefined> {
-  const [, file, line, column] = site.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
+/** The code of what ran on the server, as it was when that place was right. */
+async function textFrom(file: string, place: string) {
+  const query = new URLSearchParams({ filename: file });
+  const response = await fetch(`/__nextjs_source-map?${query}`);
+  if (response.status !== 200) return undefined;
+  const map = (await response.json()) as SourceMap;
+  const path = place.replace(/:\d+$/, "");
+  const all = (map.sections?.map(({ map }) => map) ?? [map]).flatMap(
+    ({ sources, sourcesContent }) =>
+      sources.flatMap((source, i) =>
+        source && inProject(`${source}:1`) === `${path}:1`
+          ? [sourcesContent?.[i]]
+          : [],
+      ),
+  );
+  return all.length === 1 ? all[0] : undefined;
+}
+
+/** Where Turbopack puts code that changed while the page was open. */
+const MODULE = /^([^?]+)\?id=(.+)$/;
+/**
+ * That address is the same for each version, and its lines are of one that can
+ * be gone. So it goes by the code of the component that's running, which has to
+ * be in what there is now, and once only.
+ */
+async function inModule({ site, tag, code }: Spot): Promise<Found | null> {
+  const [, chunk, id] = pathWith(site!).match(MODULE)!;
+  const name = decodeURIComponent(decodeURIComponent(id));
+  const path = name.match(/^\[project\]\/(.+?)[ +]\[/)?.[1];
+  if (!path) return null;
+  const all = { place: `/${path}` };
+  const running = code?.();
+  if (!running) return all;
+  const { text, made } = running;
+  const others = made
+    .filter((one) => pathWith(one.site) === pathWith(site!))
+    .map((one) => callAt(one.site, one.tag));
+  const call = callAt(site!, tag);
+  const line = lineIn(text, call, others);
+  if (line === undefined) return all;
+
+  const get = async () => (await fetch(chunk)).text();
+  const now = await get();
+  const map = (await (await fetch(`${chunk}.map`)).json()) as SourceMap;
+  const [before, ...after] = now.split(text);
+  if (after.length !== 1 || now !== (await get())) return all;
+  const first = before.split("\n").length - 1;
+  return lookUp(map, first + line, call.column - 1) ?? all;
+}
+const pathWith = (site: string) => site.replace(/:\d+:\d+$/, "");
+function callAt(site: string, tag?: string): Call {
+  const [line, column] = site.split(":").slice(-2).map(Number);
+  return { line, column, tag };
+}
+
+async function find(spot: Spot): Promise<Found | undefined> {
+  const { site } = spot;
+  const [, file, line, column] = site!.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
+  const only = (place: string | undefined) => place && { place };
   // Vue only says the file.
-  if (!file) return /\.vue$/.test(site) ? inProject(site) : undefined;
+  if (!file)
+    return /\.vue$/.test(site!)
+      ? only(inProject(site!)) || undefined
+      : undefined;
   // What ran on the server is only known there.
   if (file.startsWith("about://React/")) {
-    const place = [Number(line), Number(column)] as const;
+    const at = [Number(line), Number(column)] as const;
     // Under the name it was started with, Next.js knows the code that's running.
     // Under any other it only knows the file as it was built last.
     const running = file.replace(/%(?=5B|5D|28|29|40)/gi, "%25");
-    return (await askNext(running, ...place)) ?? askNext(file, ...place);
+    const place =
+      (await askNext(running, ...at)) ?? (await askNext(file, ...at));
+    return only(place) || undefined;
   }
   // Only what this app serves itself.
-  if (!/^https?:/.test(file) || !column) return inProject(`${file}:${line}`);
+  if (!/^https?:/.test(file) || !column)
+    return only(inProject(`${file}:${line}`)) || undefined;
   if (new URL(file).origin !== location.origin) return undefined;
   const path = pathOf(file);
-  if ((newest.get(path) ?? 0) - versionOf(file) > SAME) return inProject(path);
-  if (!maps.has(file)) maps.set(file, mapOf(file));
-  const { map, isNewer } = await maps.get(file)!;
-  const place = map && lookUp(map, Number(line) - 1, Number(column) - 1);
+  let isNewer = false;
+  let found: Found | null;
+  if (MODULE.test(file)) found = await inModule(spot);
+  else {
+    if (!maps.has(file)) {
+      // Asking now would give the code that came after it.
+      if ((newest.get(path) ?? 0) - versionOf(file) > SAME)
+        return only(inProject(path)) || undefined;
+      maps.set(file, mapOf(file));
+    }
+    const built = await maps.get(file)!;
+    isNewer = built.isNewer;
+    found =
+      built.map && lookUp(built.map, Number(line) - 1, Number(column) - 1);
+  }
+  if (!found) return undefined;
   // A map can name only the file, as it's beside the one it's for.
-  const found =
-    place &&
-    inProject(
-      /\/.*\//.test(place)
-        ? place
-        : // Or it would take the name for a scheme, as a line follows it.
-          new URL(place.replace(/^(?!\.?\/)/, "./"), file).href,
-    );
-  return isNewer ? found?.replace(/:\d+$/, "") : (found ?? undefined);
-}
-
-/**
- * Leaves out what was looked up under an address that later code gets as well.
- * Anything else is about the code this page runs, also once the file is newer.
- */
-export function lookAgain() {
-  for (const file of maps.keys()) if (file.includes("?id=")) maps.delete(file);
+  const place = inProject(
+    /\/.*\//.test(found.place)
+      ? found.place
+      : // Or it would take the name for a scheme, as a line follows it.
+        new URL(found.place.replace(/^(?!\.?\/)/, "./"), file).href,
+  );
+  if (!place) return undefined;
+  return isNewer
+    ? { place: place.replace(/:\d+$/, "") }
+    : { place, text: found.text };
 }
 
 /** The file a place in the code is in, with the line where that can be told. */
-export async function sourceOf(site: string | undefined) {
-  if (!site) return undefined;
+export async function sourceOf(from: Spot | string | undefined) {
+  const spot = typeof from === "string" ? { site: from } : from;
+  if (!spot?.site) return undefined;
   try {
-    return await find(site);
+    return (await find({ isLatest: false, ...spot }))?.place;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The same for writing there: the line, and which code that's a line of. The
+ * helper can tell from that whether it still is. Nothing if it isn't certain.
+ */
+export async function provenAt(
+  spot: Spot,
+): Promise<Omit<Tag, "tag"> | undefined> {
+  const { site, isLatest } = spot;
+  if (!site) return undefined;
+  const isServer = site.startsWith("about://React/Server/");
+  const isModule = site.includes("?id=") && !isServer;
+  // These don't say which version they're from.
+  if ((isServer || isModule) && !isLatest) return undefined;
+  const made = madeAt(site);
+  if (!isModule && !made) return undefined;
+  try {
+    const found = await find(spot);
+    if (!found || !/:\d+$/.test(found.place)) return undefined;
+    const file = site
+      .replace(/^about:\/\/React\/Server\//, "")
+      .replace(/:\d+:\d+$/, "");
+    const text = isServer ? await textFrom(file, found.place) : found.text;
+    if (isModule && !text) return undefined;
+    return {
+      place: found.place,
+      ...(!isModule && { made }),
+      ...(text && { code: idOf(text) }),
+    };
   } catch {
     return undefined;
   }

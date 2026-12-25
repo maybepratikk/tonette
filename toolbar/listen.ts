@@ -1,3 +1,4 @@
+import type { Hover } from "@/lib/changes";
 import { down, up, type SoundId } from "@/lib/sounds";
 import {
   getReady,
@@ -5,6 +6,7 @@ import {
   isKnown,
   NONE,
   play as playSound,
+  playHover,
   type PlayOptions,
 } from "./sounds";
 
@@ -17,6 +19,8 @@ export interface Options {
   links?: boolean;
   /** Typing in a field sounds. Off unless asked for. */
   typing?: boolean;
+  /** Pointing at a button or a link sounds. Off unless asked for. */
+  hover?: Hover;
 }
 
 export const KINDS = {
@@ -71,6 +75,26 @@ let action: Action | null = null;
 /** Undefined for what only has a sound because the code gives it one. */
 export const kindOf = (control: Element) =>
   (Object.keys(KINDS) as Kind[]).find((kind) => control.matches(KINDS[kind]));
+
+/** The sound a control makes by itself, by what it is. */
+export function usualKind(
+  element: Element,
+  { links, typing }: Options = {},
+): SoundId | null {
+  const kind = kindOf(element);
+  if (kind === "toggle" || kind === "check") return kind;
+  if (kind === "choice" || kind === "option" || kind === "native")
+    return "select";
+  if (kind === "slider") return "tick";
+  if (kind === "link") return links ? "tap" : null;
+  if (typing && !kind && element.matches(FIELD)) return "type";
+  if (kind !== "button") return null;
+  if (element.hasAttribute("aria-pressed")) return "toggle";
+  const popup = element.getAttribute("aria-haspopup") ?? "false";
+  if (popup !== "false") return popup === "dialog" ? "dialog" : "open";
+  if (element.matches("summary, [aria-expanded]")) return "expand";
+  return "tap";
+}
 
 /** The sound an element is given, whatever it would play by itself. */
 export const givenTo = (element: Element) => element.getAttribute("data-sound");
@@ -230,6 +254,117 @@ export function claim() {
 /** What's being pressed, for a page that plays its sounds itself. */
 export const pressed = () => (window.event && action?.control) ?? null;
 
+/** What an event is about. Null when it isn't the app's. */
+function targetOf(event: Event) {
+  const [first] = event.composedPath();
+  if (!(first instanceof Node)) return null;
+  const element = first instanceof Element ? first : first.parentElement;
+  return (event.target as Element).closest?.(OURS) ? null : element;
+}
+
+// ---- Pointing ----
+
+/** What sounds when it's pointed at, unless someone says otherwise. */
+const POINTED = `${KINDS.button}, ${KINDS.link}, ${KINDS.option}, [role=tab], [role^=menuitem]`;
+/** How long the mouse is on something that it doesn't only pass, in ms. */
+const STAYS = 45;
+
+/** Whether it does by itself, with this as the sound it's given. */
+export const hoversItself = (control: Element, given: string | null) =>
+  control.matches(POINTED) &&
+  kindOf(control) !== "toggle" &&
+  // One that's silent, unless only its press is.
+  (given !== NONE || control.hasAttribute("data-plays"));
+
+/** What an element says about it, on or off. */
+export const HOVER = "data-hover-sound";
+export function hoverSaid(control: Element) {
+  const said = control.getAttribute(HOVER);
+  return said === null ? undefined : !/^(off|none|false)$/.test(said);
+}
+
+/** The same without that, going by the sound it plays. */
+export function hoversAs(control: Element, hover: Hover, given: string | null) {
+  const name = given ?? usualKind(control, { links: linked });
+  const said = typeof hover === "object" && name !== null && name !== NONE;
+  return (said ? hover[name] : undefined) ?? hoversItself(control, given);
+}
+
+/** Whether something can sound when it's pointed at: a control, as a mouse finds it. */
+export const canHover = (element: Element) => controlAt(element) === element;
+
+const soundsOnHover = (control: Element) =>
+  panels
+    ? panels(control)
+    : (hoverSaid(control) ?? hoversAs(control, apps, givenTo(control)));
+
+function hover() {
+  let over: Element | null = null;
+  let soon: ReturnType<typeof setTimeout>;
+  let at = "";
+  const place = ({ screenX, screenY }: MouseEvent) => `${screenX} ${screenY}`;
+  const stop = new AbortController();
+  const early = { capture: true, passive: true, signal: stop.signal };
+
+  const onPointerOver = (event: PointerEvent) => {
+    const target = targetOf(event);
+    const control = target && controlAt(target);
+    if (control === over) return;
+    over = control;
+    clearTimeout(soon);
+    // When the mouse is where it was, the page moved under it.
+    if (!control || event.pointerType !== "mouse" || place(event) === at)
+      return;
+    // Nor while something is dragged.
+    if (event.buttons || !soundsOnHover(control)) return;
+    soon = setTimeout(playHover, STAYS);
+  };
+  window.addEventListener("pointerover", onPointerOver, early);
+  window.addEventListener("pointermove", (event) => (at = place(event)), early);
+  window.addEventListener(
+    "pointerout",
+    ({ relatedTarget }) => {
+      // Out of the window.
+      if (relatedTarget) return;
+      over = null;
+      clearTimeout(soon);
+    },
+    early,
+  );
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      clearTimeout(soon);
+      getReady();
+    },
+    early,
+  );
+  return () => {
+    stop.abort();
+    clearTimeout(soon);
+  };
+}
+
+// What the app asks for, and what the panel has instead while it's there.
+let apps: Hover = false;
+let linked: boolean | undefined;
+let panels: false | ((control: Element) => boolean) | undefined;
+let stopHover: (() => void) | undefined;
+function updateHover() {
+  if (!!(panels ?? apps) === !!stopHover) return;
+  if (stopHover) stopHover();
+  stopHover = stopHover ? undefined : hover();
+}
+
+/**
+ * Has pointing sound at what this says, or not at all, whatever the app asks
+ * for. Without it that's what goes.
+ */
+export function setPanelHover(what?: typeof panels) {
+  panels = what;
+  updateHover();
+}
+
 /** Starts listening to the whole page. Gives a function that stops it. */
 export function listen(options: Options = {}) {
   let checking: ReturnType<typeof setTimeout>;
@@ -321,14 +456,6 @@ export function listen(options: Options = {}) {
     // Higher towards the end.
     const at = max > min ? (value - min) / (max - min) : 0.5;
     play("tick", slider, up("tick", Math.round(at * 10) - 6));
-  };
-
-  /** What an event is about. Null when it isn't the app's. */
-  const targetOf = (event: Event) => {
-    const [first] = event.composedPath();
-    if (!(first instanceof Node)) return null;
-    const element = first instanceof Element ? first : first.parentElement;
-    return (event.target as Element).closest?.(OURS) ? null : element;
   };
 
   const onPointerDown = (event: PointerEvent) => {
@@ -442,9 +569,14 @@ export function listen(options: Options = {}) {
   window.addEventListener("click", onClick, early);
   window.addEventListener("input", onInput, early);
   window.addEventListener("change", onChange, early);
+  apps = options.hover ?? false;
+  linked = options.links;
+  updateHover();
 
   return () => {
     stop.abort();
+    apps = false;
+    updateHover();
     observer.disconnect();
     clearTimeout(checking);
     clearTimeout(resting);

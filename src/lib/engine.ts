@@ -72,6 +72,11 @@ export interface Sound {
   pan: number;
   /** Random change in pitch on every play, in cents. */
   vary: number;
+  /**
+   * What's really struck, like "key tap", as the set Keys has it. The
+   * other settings then change that from how it comes.
+   */
+  real?: string;
 }
 
 /** What a sound uses for anything it leaves out. */
@@ -232,13 +237,43 @@ export function passing(swell: number, at: number): number {
   );
 }
 
+/** Plays what's named after something real. */
+export interface Real {
+  /** How long it lasts, in seconds, or nothing if there's no such thing. */
+  lasts: (sound: Sound) => number | undefined;
+  play: (
+    ctx: BaseAudioContext,
+    sound: Sound,
+    transpose: number,
+  ) => AudioBuffer | undefined;
+}
+
+let real: Real | undefined;
+/** Until it's here, those play from their settings like any other sound. */
+export const learn = (how: Real) => {
+  real = how;
+};
+
+/** Whether a sound is named after something real. */
+export const isReal = ({ real }: Partial<Sound>) => !!real && real !== "none";
+
+/** The same without saying that it isn't real, which goes without saying. */
+export function unnamed(sound: Sound): Sound {
+  if (sound.real !== "none") return sound;
+  const rest = { ...sound };
+  delete rest.real;
+  return rest;
+}
+
 /** How long a sound lasts, tails included, in seconds. */
 export function length(settings: Partial<Sound>): number {
   const s = { ...defaults, ...settings };
   const voice = s.tone > 0 ? s.attack + s.hold + s.decay : 0;
   const click =
     s.click > 0 ? s.clickLength + contacts(s.clicks)[s.clicks - 1] * 1000 : 0;
-  const body = ((s.notes - 1) * s.gap + Math.max(voice, click, 1)) / 1000;
+  const body =
+    (isReal(s) && real?.lasts(s)) ||
+    ((s.notes - 1) * s.gap + Math.max(voice, click, 1)) / 1000;
   // An echo is done once it has fallen to a thousandth.
   const echoes =
     s.echo > 0
@@ -356,15 +391,8 @@ export function schedule(
     (x) => Math.tanh(x * (1 + s.drive * 24)) * (1 - s.drive * 0.4),
   );
 
-  for (let i = 0; i < s.notes; i++) {
-    const start = at + sec(i * s.gap);
-    const shift = semitones(transpose + drift + i * s.interval);
-    const pitch = s.pitch * shift;
-    const peak = start + sec(Math.max(s.attack, 0.5));
-    const fall = peak + sec(s.hold);
-    const end = fall + sec(Math.max(s.decay, 2));
-
-    // Tone and click meet here, then go through the drive and the filter.
+  /** The way in for one note: through the drive and the filter. */
+  const through = (start: number, end: number) => {
     const mix = ctx.createGain();
     let last: AudioNode = mix;
     if (s.drive > 0) {
@@ -382,6 +410,29 @@ export function schedule(
       last = last.connect(filter);
     }
     last.connect(bus);
+    return mix;
+  };
+
+  const struck = isReal(s) ? real?.play(ctx, s, transpose) : undefined;
+  if (struck) {
+    const source = ctx.createBufferSource();
+    source.buffer = struck;
+    source.playbackRate.value = semitones(drift);
+    source.connect(through(at, at + struck.duration));
+    source.start(at);
+    return out;
+  }
+
+  for (let i = 0; i < s.notes; i++) {
+    const start = at + sec(i * s.gap);
+    const shift = semitones(transpose + drift + i * s.interval);
+    const pitch = s.pitch * shift;
+    const peak = start + sec(Math.max(s.attack, 0.5));
+    const fall = peak + sec(s.hold);
+    const end = fall + sec(Math.max(s.decay, 2));
+
+    // Tone and click meet here.
+    const mix = through(start, end);
 
     if (s.tone > 0) {
       const envelope = ctx.createGain();
@@ -578,6 +629,18 @@ function lookAfter(ctx: AudioContext) {
     window.addEventListener(type, isStuck, early);
   for (const type of ["pointerup", "click", "keydown"])
     window.addEventListener(type, onPress, early);
+}
+
+/** Whether it plays at once, as someone has pressed something before. */
+export const isAwake = (): boolean => context?.state === "running";
+
+/**
+ * Starts the audio outside a press, once there has been one anywhere on the
+ * page. Tells when it runs, which a browser can put off until the next press.
+ */
+export function rouse(): Promise<void> | undefined {
+  if (!navigator.userActivation?.hasBeenActive) return undefined;
+  return contextNow().resume();
 }
 
 /** Later than this, in milliseconds, and it's no longer for its press. */

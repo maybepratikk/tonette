@@ -1,5 +1,8 @@
 import {
+  isAwake,
+  isReal,
   play as playSound,
+  rouse,
   wake,
   type PlayOptions as EngineOptions,
   type Sound,
@@ -20,6 +23,13 @@ export interface PlayOptions extends EngineOptions {
   on?: Element | null;
 }
 
+/** Loads what plays real things, which only an app that has some needs. */
+function getReal(some: (Partial<Sound> | undefined)[]) {
+  const real = some.filter((sound) => sound && isReal(sound));
+  if (real.length && typeof window !== "undefined")
+    void import("@/lib/struck/real").then(({ prepare }) => prepare(real));
+}
+
 let sounds: SoundSet = originals;
 // What the app has, and what the panel has instead while it's there.
 let apps: SoundSet | undefined;
@@ -36,6 +46,7 @@ export const isKnown = (name: string) =>
 export function setSounds(set?: SoundSet) {
   apps = set;
   sounds = { ...originals, ...(panels ?? apps) };
+  getReal(Object.values(sounds));
 }
 
 /** Plays the panel's from now on, whatever the app has, or stops doing so. */
@@ -45,9 +56,11 @@ export function setPanelSounds(set?: SoundSet) {
 }
 
 const MUTED = "tonette-muted";
-const muteListeners = new Set<() => void>();
+const VOLUME = "tonette-volume";
+const settingListeners = new Set<() => void>();
 // Until the page is left, where the browser won't keep it.
 let mutedHere = false;
+let volumeHere = 1;
 
 /** Whether this browser asked for silence. */
 export function isMuted() {
@@ -66,18 +79,47 @@ export function setMuted(muted: boolean) {
   } catch {
     mutedHere = muted;
   }
-  muteListeners.forEach((listener) => listener());
+  settingListeners.forEach((listener) => listener());
 }
 
-/** Calls back when it's muted or unmuted, in another tab too. */
-export function onMuted(listener: () => void) {
+/** How loud this browser wants the app, from 0 to 1. */
+export function getVolume() {
+  try {
+    const kept = localStorage.getItem(VOLUME);
+    if (kept !== null) return between(Number(kept));
+  } catch {}
+  return volumeHere;
+}
+
+const between = (volume: number) =>
+  // Anything that isn't a number is as if nobody had said.
+  Number.isNaN(volume) ? 1 : Math.min(Math.max(volume, 0), 1);
+
+/** Turns the app down in this browser. 1 is as loud as it was made. */
+export function setVolume(volume: number) {
+  const next = between(volume);
+  try {
+    if (next < 1) localStorage.setItem(VOLUME, String(next));
+    else localStorage.removeItem(VOLUME);
+    volumeHere = 1;
+  } catch {
+    volumeHere = next;
+  }
+  settingListeners.forEach((listener) => listener());
+}
+
+/** Halfway has to sound like half, and ears take more than half off for that. */
+const level = () => getVolume() ** 2;
+
+/** Calls back when it's muted, unmuted, or louder or quieter, in another tab too. */
+export function onSettings(listener: () => void) {
   const onStorage = ({ key }: StorageEvent) => {
-    if (key === MUTED || key === null) listener();
+    if (key === MUTED || key === VOLUME || key === null) listener();
   };
-  muteListeners.add(listener);
+  settingListeners.add(listener);
   window.addEventListener("storage", onStorage);
   return () => {
-    muteListeners.delete(listener);
+    settingListeners.delete(listener);
     window.removeEventListener("storage", onStorage);
   };
 }
@@ -103,6 +145,31 @@ export function getReady() {
   if (!isMuted()) requestAnimationFrame(() => setTimeout(wake));
 }
 
+/** How loud pointing at something is, beside Tick. */
+const POINTING = 0.5;
+/** How late it can still be for what someone does now, in ms. */
+const LATE = 500;
+
+/**
+ * Plays the one sound for pointing at something: the app's own Tick, only just
+ * there, or what it calls hover. Nothing is told about it, as nothing happened.
+ */
+export function playHover() {
+  const loud = level();
+  if (isMuted() || !loud) return;
+  if (!isAwake()) {
+    // The only press so far can have been in the panel. A browser that waits
+    // for the next one would play it with that, so then it's left out.
+    const asked = performance.now();
+    void rouse()?.then(() => {
+      if (isAwake() && performance.now() - asked < LATE) playHover();
+    });
+    return;
+  }
+  if (sounds.hover) playSound(sounds.hover, { gain: loud });
+  else playSound(sounds.tick!, { gain: loud * POINTING });
+}
+
 let instead = (name: string) => name;
 
 /** Has the panel say what the app's own `play` plays, for what's changed there. */
@@ -118,11 +185,14 @@ export function play(
 ) {
   // Without what it's for, it's the app's own code that asks.
   if (by === undefined && typeof sound === "string") sound = instead(sound);
-  if (isMuted()) return () => {};
+  const loud = level();
+  if (isMuted() || !loud) return () => {};
   const settings = typeof sound === "string" ? sounds[sound] : sound;
   if (!settings) return () => {};
+  // One made from settings isn't in any set.
+  if (typeof sound !== "string") getReal([settings]);
   if (on) animate(on, settings);
   if (typeof sound === "string")
     playListeners.forEach((listener) => listener(sound as string, by));
-  return playSound(settings, options);
+  return playSound(settings, { ...options, gain: (options.gain ?? 1) * loud });
 }

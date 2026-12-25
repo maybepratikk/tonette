@@ -4,6 +4,35 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 <!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
+## 0.1.5 - 2026-12-25
+
+What you change in the panel is in your code with one press, and the panel is no longer only for React. None of it changes the sounds you have.
+
+### Added
+
+- **Save** puts what you changed in your code, with one press and no agent. It takes the helper from 0.1.4 in your Next.js or Vite config, changes nothing else in your files, and leaves out what it isn't certain about. Copy prompt is still there for that.
+- **Keys**, a new preset that sounds like a real keyboard. Instead of a wave it works out what happens when a key is pressed, lands and comes back up, so no two presses are quite the same. The sliders move it like any other preset, and only an app that uses it loads the 5 KB it takes. The sounds you have now stay exactly as they are.
+- **Hover sounds**, off until you want them. One switch in the panel, or `<Sounds hover />`, gives buttons, links, tabs and menu items the same very quiet sound when a mouse stops on them. **Select** something to turn it off there, for all of its kind or only that one.
+- **Missing sounds** in the panel lists what has no fitting sound yet on the page you're on, like a Delete button that only taps. Press one to give it the sound, or copy a prompt for all of them.
+- `<SoundSettings />`, a switch and a volume slider for your app's settings page. It takes the font and the colour of the page around it, and remembers what each person chose. `soundSettings` does the same without React, and `useVolume` and `setVolume` are there for a control of your own.
+- The panel without React. `start()` from `tonette/vanilla` is one line in a Vue or Svelte app, or any other that Vite builds, and `tonette/plain` is the same for a page that nothing builds.
+
+### Improved
+
+- You hear about a new version right away. The panel looks for one whenever you open your app, come back to it or open the panel, instead of once a day.
+- With a mouse or the keyboard, the first sound after a page loads comes as fast as the ones after it. On a touch screen it still takes a moment, as browsers wait for the finger to lift.
+- Many sounds at the same moment add up to far less, so they rarely distort. Up to three sound as they always have.
+- **Select** is easier to aim: just beside a link in a list is the link. Links made with Next.js's `<Link>` are called Link, and Save can give them a sound, also inside a component of your own.
+- Escape closes the panel when you're in it.
+- The helper only does something for a page that has your app's key, and only your app's page is given it.
+
+### Fixed
+
+- On an iPhone, sounds come back after a call, or after you've been in another app or tab. They could stay off until the page was loaded again.
+- In Safari, what your code plays long after a press is heard, also when that press made no sound of its own.
+- Sounds from while the page couldn't play no longer all come at once with the next press.
+- **Update** no longer says that it failed when pnpm installed the new version and only left out another package's build script.
+
 ## 0.1.4 - 2026-12-24
 
 From here on, updating takes one press, and what you change in the panel no longer gets lost. Thanks to [sethihq](https://github.com/maybepratikk/tonette/pull/3), who found and fixed both of the bugs below.

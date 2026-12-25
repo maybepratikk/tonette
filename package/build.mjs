@@ -195,6 +195,13 @@ export interface Options {
   links?: boolean;
   /** Typing in a field sounds. Off unless asked for. */
   typing?: boolean;
+  /**
+   * Pointing at a button, a link, a tab or a menu item sounds, very quietly.
+   * Off unless asked for. A sound of your own called \`hover\` replaces it.
+   * \`{ tap: false }\` turns it on, but not for what plays Tap. One element has
+   * \`data-hover-sound="off"\`, or "on".
+   */
+  hover?: boolean | { [sound: string]: boolean };
 }
 
 /** The package's own sounds, by name. */
@@ -233,6 +240,26 @@ export declare function start(options?: StartOptions): () => void;
 export declare function setMuted(muted: boolean): void;
 /** Whether this browser is muted. */
 export declare function isMuted(): boolean;
+/** Turns the app down in this browser. 1 is as loud as it was made, 0 silent. */
+export declare function setVolume(volume: number): void;
+/** How loud this browser wants the app, from 0 to 1. */
+export declare function getVolume(): number;
+
+export interface SettingsLabels {
+  /** For the switch. "Sounds" unless you say so. */
+  sounds?: string;
+  /** For the slider. "Volume" unless you say so. */
+  volume?: string;
+}
+/**
+ * Puts a switch and a volume slider for your app's sounds in an element, for
+ * the people who use it. Gives a function that takes them away. With React,
+ * \`<SoundSettings />\` does this.
+ */
+export declare function soundSettings(
+  into: Element,
+  options?: { labels?: SettingsLabels },
+): () => void;
 
 ${declarationsOf("src/lib/motion.ts")
   .replace(/^import .*\n/m, "")
@@ -242,14 +269,30 @@ ${changeTypes.trim()}
 `;
 
 const types = `import type { ReactNode } from "react";
-import type { Changes, Options, SoundSet, setMuted } from "./vanilla.js";
+import type {
+  Changes,
+  Options,
+  SettingsLabels,
+  SoundSet,
+  setMuted,
+  setVolume,
+} from "./vanilla.js";
 
-export { animate, motion, motionCss, play, setMuted, sounds } from "./vanilla.js";
+export {
+  animate,
+  motion,
+  motionCss,
+  play,
+  setMuted,
+  setVolume,
+  sounds,
+} from "./vanilla.js";
 export type {
   Changes,
   Motion,
   PlayOptions,
   PresetName,
+  SettingsLabels,
   Sound,
   SoundChange,
   SoundName,
@@ -275,6 +318,20 @@ export interface SoundsProps extends Options {
 export declare function Sounds(props: SoundsProps): ReactNode;
 /** Whether the app is muted in this browser, and a function to change it. */
 export declare function useMuted(): readonly [boolean, typeof setMuted];
+/** How loud this browser wants the app, from 0 to 1, and a function to change it. */
+export declare function useVolume(): readonly [number, typeof setVolume];
+
+export interface SoundSettingsProps {
+  /** What it says, in another language or other words. */
+  labels?: SettingsLabels;
+  className?: string;
+}
+/**
+ * A switch and a volume slider for your app's settings page, for the people who
+ * use it. It has your app's font and colour, and \`--tonette-accent\` gives it
+ * another. What they choose stays in their browser.
+ */
+export declare function SoundSettings(props: SoundSettingsProps): ReactNode;
 `;
 
 /** The licences of what's built into the panel, which ask to come along. */

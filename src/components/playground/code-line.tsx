@@ -11,7 +11,7 @@ import {
 } from "@/lib/playground";
 import { track } from "@/lib/track";
 
-const written = (value: Sound[keyof Sound]) =>
+const written = (value: Required<Sound>[keyof Sound]) =>
   typeof value === "string" ? `"${value}"` : `${Number(value.toFixed(3))}`;
 
 /** What plays the example's sound in an app, as it's set in the panel now. */

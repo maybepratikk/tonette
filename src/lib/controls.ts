@@ -1,8 +1,8 @@
-import type { Sound } from "./engine";
+import { isReal, type Sound } from "./engine";
 import { ranges } from "./ranges";
 
 type NumberKey = {
-  [K in keyof Sound]: Sound[K] extends number ? K : never;
+  [K in keyof Sound]-?: Sound[K] extends number ? K : never;
 }[keyof Sound];
 type ChoiceKey = "wave" | "material" | "filter";
 
@@ -97,8 +97,7 @@ export interface Group {
   controls: Control[];
 }
 
-/** Every setting of a sound, in the panel's groups and order. */
-export const groups: Group[] = [
+const every: Group[] = [
   {
     id: "tone",
     name: "Tone",
@@ -553,6 +552,38 @@ export const groups: Group[] = [
     ],
   },
 ];
+
+/** What changes something real. The rest is how the others are made. */
+const FOR_REAL: Partial<Record<keyof Sound, true>> = {
+  strike: true,
+  pitch: true,
+  vary: true,
+  volume: true,
+  decay: true,
+  gap: true,
+  filter: true,
+  cutoff: true,
+  resonance: true,
+  sweep: true,
+  drive: true,
+  echo: true,
+  echoTime: true,
+  echoRepeats: true,
+  room: true,
+  roomSize: true,
+  pan: true,
+};
+
+/** Every setting of a sound, in the panel's groups and order. */
+export const groups: Group[] = every.map((group) => ({
+  ...group,
+  controls: group.controls.map((control) => ({
+    ...control,
+    when: (sound) =>
+      (!isReal(sound) || !!FOR_REAL[control.key]) &&
+      (!control.when || control.when(sound)),
+  })),
+}));
 
 export const controls = new Map<keyof Sound, Control>(
   groups.flatMap(({ controls }) =>

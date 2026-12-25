@@ -1,4 +1,4 @@
-import { defaults, type Sound } from "./engine";
+import { defaults, unnamed, type Sound } from "./engine";
 import type { SoundId } from "./sounds";
 
 // What an app's code says about its sounds, as short as the change was: "Glass,
@@ -7,7 +7,15 @@ import type { SoundId } from "./sounds";
 // loaded for an app that changes the whole set.
 
 export type PresetName =
-  "Wood" | "Glass" | "Bubble" | "Soft" | "Bell" | "Arcade" | "Switch" | "Air";
+  | "Wood"
+  | "Glass"
+  | "Bubble"
+  | "Soft"
+  | "Bell"
+  | "Arcade"
+  | "Switch"
+  | "Air"
+  | "Keys";
 
 /** What's changed about all the sounds together. */
 export interface WholeChange {
@@ -38,7 +46,25 @@ export type Changes = { all?: WholeChange } & {
 export interface Given {
   sounds?: Record<string, Partial<Sound> | undefined>;
   changes?: Changes;
+  /** Whether pointing at a button or a link sounds. */
+  hover?: Hover;
 }
+
+/**
+ * Whether pointing at something sounds, or that it does but for these: things
+ * by the sound they play, as in `{ tap: false }`.
+ */
+export type Hover = boolean | { [name: string]: boolean };
+
+/** The same for what the panel has: whether it's on, and what differs. */
+export const hoverFrom = ({
+  hover,
+  pointing,
+}: {
+  hover?: boolean;
+  pointing?: { [name: string]: boolean };
+}): Hover =>
+  !!hover && (pointing && Object.keys(pointing).length ? pointing : true);
 
 /** Makes no sound at all. */
 export const silence: Sound = { ...defaults, volume: 0 };
@@ -59,7 +85,7 @@ export function withChanges(
         : from && !asked.includes(from)
           ? make(from, [...asked, name])
           : (own ?? set.tap);
-    return { ...start, ...values };
+    return unnamed({ ...start, ...values });
   };
   const names = Object.keys({ ...set, ...changes });
   return Object.fromEntries(

@@ -117,6 +117,42 @@ export default function Colophon() {
               </To>{" "}
               by Moss, Yeh, Hong, Lin and Manocha
             </Entry>
+            <Entry label="How things touch">
+              <To
+                href="https://www.cs.mcgill.ca/~kry/pubs/foleyautomatic/foleyautomatic.pdf"
+                preview="foley"
+              >
+                FoleyAutomatic
+              </To>{" "}
+              by van den Doel, Kry and Pai
+            </Entry>
+            <Entry label="Timing of a key">
+              <To
+                href="https://web.eecs.umich.edu/~genkin/teaching/fall2019/EECS598-12_files/kbdacoustic.pdf"
+                preview="keystrokes"
+              >
+                Keyboard acoustic emanations
+              </To>{" "}
+              by Asonov and Agrawal
+            </Entry>
+            <Entry label="Clear switches">
+              <To
+                href="https://www.jstage.jst.go.jp/article/jamdsm/16/5/16_2022jamdsm0053/_article/-char/en"
+                preview="switches"
+              >
+                Intelligible operating sound
+              </To>{" "}
+              by Miyairi and others
+            </Entry>
+            <Entry label="Keycaps">
+              <To
+                href="https://koreascience.or.kr/article/JAKO200520828254854.page"
+                preview="plastic"
+              >
+                Damping properties of plastic
+              </To>{" "}
+              by Shin and others
+            </Entry>
           </dl>
         </section>
       </LinkPreviews>

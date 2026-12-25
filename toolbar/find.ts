@@ -1,13 +1,21 @@
-import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
+import {
+  changedOnly,
+  nameFor,
+  type Part,
+  type Parts,
+  type Where,
+} from "@/lib/parts";
 import { soundGroups } from "@/lib/examples";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
 import {
   ANY,
   FIELD,
   givenTo,
+  hoverSaid,
   kindOf,
   KINDS,
   OURS as SILENT,
+  usualKind,
   type Kind,
   type Options,
 } from "./listen";
@@ -99,12 +107,21 @@ function currentOf(node: Node): Node | null {
   return found ?? null;
 }
 
+/** What's from the server can come in a wrapper of its own. */
+function arrived(given: unknown) {
+  const { _payload: from } = (given ?? {}) as {
+    _payload?: { status?: string; value?: unknown } | null;
+  };
+  return from?.status === "fulfilled" ? from.value : given;
+}
+
 /** What a component gave React for this the last time it ran. */
 function latestOf(node: Node) {
   const props = (node.return && currentOf(node.return))?.memoizedProps as
     { children?: unknown } | null | undefined;
   // A list has nothing around it, and is what it's given.
-  const given = Array.isArray(props) ? props : props?.children;
+  const all = Array.isArray(props) ? props : props?.children;
+  const given = Array.isArray(all) ? all.map(arrived) : arrived(all);
   const mine = [node, node.alternate].map((one) => one?.memoizedProps);
   const isIt = (one: { props?: unknown } | null | undefined) =>
     !!one?.props && mine.includes(one.props);
@@ -113,13 +130,60 @@ function latestOf(node: Node) {
   return (isIt(at) ? at : given.find(isIt)) as Node | undefined;
 }
 
-/** Where its JSX is, as the browser sees that file: address:line:column. */
-function siteOf(node: Node) {
+/** Where some JSX is, and what there is to say for it. */
+export interface Spot {
+  /** As the browser sees that file: address:line:column. */
+  site?: string;
+  tag?: string;
+  /** Whether it's where that is in the code the page runs now. */
+  isLatest: boolean;
+  /** The code of the component it's in, and where that made what there is. */
+  code?: () => Running | undefined;
+}
+export interface Running {
+  text: string;
+  made: { site: string; tag?: string }[];
+}
+
+/** Plenty to tell the calls in a component apart. */
+const ENOUGH = 2000;
+
+function madeBy(owner: Node) {
+  const made: Running["made"] = [];
+  let left = ENOUGH;
+  const look = (first: Node | null | undefined) => {
+    for (let node = first; node && left-- > 0; node = node.sibling) {
+      const by = ownerOf(node);
+      const latest =
+        by && (by === owner || by === owner.alternate) && latestOf(node);
+      const site = latest && writtenAt(latest);
+      if (site) made.push({ site, tag: tagOf(node) });
+      look(node.child);
+    }
+  };
+  look(owner.child);
+  return made;
+}
+const tagOf = ({ type }: Node) => (typeof type === "string" ? type : undefined);
+
+function spotOf(node: Node): Spot {
   const source = node._debugSource;
-  if (source) return `${source.fileName}:${source.lineNumber}`;
+  const owner = ownerOf(node);
+  const code = () => {
+    const now = owner && (currentOf(owner) ?? owner);
+    const type = now?.type as { render?: unknown } | null | undefined;
+    const made = type?.render ?? type;
+    if (!now || typeof made !== "function") return undefined;
+    return { text: String(made), made: madeBy(now) };
+  };
+  if (source)
+    return { site: `${source.fileName}:${source.lineNumber}`, isLatest: true };
   // One that stays while its code changes keeps the place it had at first.
   const latest = latestOf(node);
-  return (latest && writtenAt(latest)) ?? writtenAt(node);
+  const site = latest && writtenAt(latest);
+  if (site) return { site, tag: tagOf(node), isLatest: true, code };
+  // What's known of a component on the server comes along each time.
+  return { site: writtenAt(node), isLatest: node.tag === undefined, code };
 }
 
 function writtenAt(node: Node) {
@@ -163,10 +227,12 @@ export interface Origin {
   component?: string;
   /** Where that one's own JSX is. */
   inside?: string;
+  insideAt?: Spot;
   /** The component it's used in. */
   owner?: string;
   /** Where it's used. */
   site?: string;
+  siteAt?: Spot;
   /** Only the file it's used in, where nothing says the line. */
   file?: string;
 }
@@ -273,27 +339,29 @@ export function originOf(element: Element): Origin {
   }
   const origin: Origin = {};
   const { found, owner: rest } = wholes(fiber);
-  let site = siteOf(fiber);
+  let spot = spotOf(fiber);
   for (const node of found) {
     const name = nameOf(node);
     if (
       name &&
       /^[A-Z][\w$]*$/.test(name) &&
-      !isLibrary(site) &&
+      !isLibrary(spot.site) &&
       !(name === NEXT_LINK && isNextLink(node))
     ) {
       origin.component = name;
-      origin.inside = site;
+      origin.inside = spot.site;
+      origin.insideAt = spot;
     }
-    site = siteOf(node);
+    spot = spotOf(node);
   }
   // The nearest of the app's own, past any library's.
   let owner = rest;
-  for (let i = 0; owner && isLibrary(site) && i < 30; i++) {
-    site = siteOf(owner);
+  for (let i = 0; owner && isLibrary(spot.site) && i < 30; i++) {
+    spot = spotOf(owner);
     owner = ownerOf(owner);
   }
-  origin.site = site;
+  origin.site = spot.site;
+  origin.siteAt = spot;
   origin.owner = owner ? nameOf(owner) : undefined;
   return origin;
 }
@@ -378,26 +446,6 @@ export const usualOf = (element: Element, options?: Options) =>
 /** Whether the page plays its sound, at a time of its own. */
 export const playsItself = (element: Element) =>
   givenTo(element) === NONE && !!toldOf(element);
-
-/** The same, only by what it is. */
-export function usualKind(
-  element: Element,
-  { links, typing }: Options = {},
-): SoundId | null {
-  const kind = kindOf(element);
-  if (kind === "toggle" || kind === "check") return kind;
-  if (kind === "choice" || kind === "option" || kind === "native")
-    return "select";
-  if (kind === "slider") return "tick";
-  if (kind === "link") return links ? "tap" : null;
-  if (typing && !kind && element.matches(FIELD)) return "type";
-  if (kind !== "button") return null;
-  if (element.hasAttribute("aria-pressed")) return "toggle";
-  const popup = element.getAttribute("aria-haspopup") ?? "false";
-  if (popup !== "false") return popup === "dialog" ? "dialog" : "open";
-  if (element.matches("summary, [aria-expanded]")) return "expand";
-  return "tap";
-}
 
 const classesOf = (element: Element) => [...element.classList];
 const insideOf = (element: Element) =>
@@ -563,6 +611,8 @@ function selectorOf(element: Element) {
   return steps.join(" > ");
 }
 
+export { usualKind };
+
 // ---- Everything like it ----
 
 /** Whether an element is one of these, leaving out "only this one". */
@@ -673,7 +723,7 @@ export const callOf = (element: Element, call: string, parts: Parts) =>
     return where?.call === call && isPart(element, where);
   });
 
-function describe(
+export function describe(
   element: Element,
   origin: Origin,
   how: Pick<Where, "by" | "attribute">,
@@ -690,6 +740,7 @@ function describe(
     classes: classesOf(element),
     inside: insideOf(element),
     was,
+    ...(givenTo(element) === null && { unsaid: was }),
     told: toldOf(element),
     text: textOf(element),
     selector: selectorOf(element),
@@ -776,6 +827,8 @@ export interface Picked {
   word: string;
   /** Usually one. The first is what to show. */
   plays: Plays[];
+  /** What it can be taken as, whether or not its press is one of those. */
+  scopes: Scope[];
   first: number;
   heard?: Heard;
   /** Nothing says what it does yet, only that it's pressed. */
@@ -882,7 +935,10 @@ export function pickedFrom(
   parts: Parts,
   options: Options,
   heard?: Heard,
+  /** Others that have had a name. */
+  before: Parts = {},
 ): Picked {
+  const names = { ...before, ...parts };
   const given = givenTo(element);
   const usual =
     given === NONE && !playsItself(element)
@@ -891,6 +947,7 @@ export function pickedFrom(
         ? (given as SoundId)
         : usualOf(element, options);
   const own = Object.entries(parts);
+  const changed = changedOnly(parts);
   const mine = own.find(
     ([, { where }]) => where?.only && !where.call && isPart(element, where),
   );
@@ -922,6 +979,19 @@ export function pickedFrom(
   // What it plays now, which its own sound starts from.
   const now: Part = theirs?.[1] ?? { label: short(name, 14), from: usual };
   const scopes: Scope[] = [];
+  // All of a component are the same ones each time.
+  const known =
+    where.by === "component"
+      ? Object.keys(before).find((key) => {
+          const { where: its } = before[key];
+          return (
+            !(key in parts) &&
+            its?.by === "component" &&
+            !its.only &&
+            its.component === component
+          );
+        })
+      : undefined;
   // Every switch is one kind of thing, whatever it's called in the code. A
   // button can be anything, so there the ones that look alike belong together.
   const isKind =
@@ -942,14 +1012,14 @@ export function pickedFrom(
           (el) =>
             usualOf(el, options) === usual &&
             !givenTo(el) &&
-            !partOf(el, parts),
+            !partOf(el, changed),
         ),
     });
   else if (theirs || component || count > 1)
     scopes.push({
       id: "all",
       name,
-      key: theirs?.[0] ?? nameFor(component ?? word, word, parts),
+      key: theirs?.[0] ?? known ?? nameFor(component ?? word, word, names),
       part: theirs?.[1] ?? {
         ...now,
         before: { from: usual },
@@ -977,7 +1047,7 @@ export function pickedFrom(
       mine?.[0] ??
       // Not what all of them together are called.
       nameFor(words, component ?? word, {
-        ...parts,
+        ...names,
         ...(everyOne?.key &&
           everyOne.part && { [everyOne.key]: everyOne.part }),
       }),
@@ -1030,7 +1100,7 @@ export function pickedFrom(
             name: title,
             key:
               key ??
-              nameFor(`${text.split(" ")[0] || word} ${call}`, word, parts),
+              nameFor(`${text.split(" ")[0] || word} ${call}`, word, names),
             part: key
               ? parts[key]
               : {
@@ -1057,18 +1127,25 @@ export function pickedFrom(
     ];
   });
   for (const { scopes } of played) settle(element, scopes[1].part!.where!);
+  // Its code says something about it that it doesn't about the others.
+  const said = hoverSaid(element);
+  const isApart =
+    said !== undefined &&
+    !!everyOne?.elements().some((one) => hoverSaid(one) !== said);
   const press: Plays = {
     name: usual ? soundNames[usual] : "Press",
     scopes,
     // With nothing beside it to choose from, every button in the app would
     // change with this one, and nobody could tell.
     first:
-      mine || (asks && everyOne?.sound && shown(everyOne.elements()).length < 2)
+      mine ||
+      isApart ||
+      (asks && everyOne?.sound && shown(everyOne.elements()).length < 2)
         ? "only"
         : scopes[0].id,
   };
   // What's silent, or claimed by the code, isn't one of its sounds.
   const isSilent = !(mine ?? theirs)?.[1].from && (!usual || heard?.instead);
   const plays = played.length && isSilent ? played : [press, ...played];
-  return { element, origin, word, plays, first: 0, heard, asks };
+  return { element, origin, word, plays, scopes, first: 0, heard, asks };
 }

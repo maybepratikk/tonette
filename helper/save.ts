@@ -13,6 +13,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { dirname, join, relative } from "node:path";
 import type * as Tree from "@babel/types";
+import type { Hover } from "@/lib/changes";
 import {
   savedChanges,
   type Mark,
@@ -23,6 +24,7 @@ import {
 import { packageName, site } from "@/lib/site";
 import {
   Broken,
+  print,
   read,
   same,
   styleOf,
@@ -44,6 +46,7 @@ import {
   type File,
   type Start,
 } from "./find";
+import { codeFrom, remember } from "./written";
 
 // Puts what someone changed in the panel in their app's code. Whatever it
 // isn't certain about it leaves alone, and says so.
@@ -69,7 +72,7 @@ class Plan {
     return [...this.edits].map(([file, edits]) => {
       const text = withEdits(file.text, edits);
       read(file.path, text);
-      return { path: realpathSync(file.path), was: file.text, text };
+      return { path: realpathSync(file.path), was: file.text, text, edits };
     });
   }
 
@@ -96,12 +99,19 @@ class Plan {
       for (const { path, text, was } of files) add(path, text, was);
       for (const { path, was } of files)
         if (readFileSync(path, "utf8") !== was) throw new Different(path);
+      const since = files.map(({ path }) => statSync(path).mtimeMs);
       for (const each of ready) {
         if (each.was === undefined && existsSync(each.path))
           throw new Different(each.path);
         renameSync(each.from, each.path);
         done.push(each);
       }
+      for (const [i, { path, ...file }] of files.entries())
+        remember(path, {
+          ...file,
+          since: since[i],
+          at: statSync(path).mtimeMs,
+        });
     } catch (error) {
       for (const { path, was } of done)
         if (was === undefined) rmSync(path, { force: true });
@@ -117,12 +127,122 @@ class Plan {
 
 // ---- The changes ----
 
-/** Gives it `changes` of its own, in a new file beside it. */
+/** Something to give it: a name alone where that's enough, or with a value. */
+type Added = [name: string, value: string];
+
+/** What's between two things in a tag or an object: a line of its own, or not. */
+function gapIn({ text }: File, start: number, next: Tree.Node | undefined) {
+  const gap = next ? text.slice(start, next.start!) : "";
+  return /^\s*\n\s*$/.test(gap) ? gap : " ";
+}
+
+/** Puts these in the tag, or in the options of `start()`. */
+function add({ file, node }: Start, added: Added[], plan: Plan) {
+  if (!added.length) return;
+  if (node.type === "JSXOpeningElement") {
+    const at = node.typeParameters?.end ?? node.name.end!;
+    const gap = gapIn(file, at, node.attributes[0]);
+    const text = added
+      .map(([name, value]) => (value === "true" ? name : `${name}={${value}}`))
+      .map((each) => gap + each)
+      .join("");
+    return plan.edit(file, [{ start: at, end: at, text }]);
+  }
+  const said = added.map(([name, value]) =>
+    name === value ? name : `${name}: ${value}`,
+  );
+  const options = node.arguments[0] as Tree.ObjectExpression | undefined;
+  const last = options?.properties.at(-1);
+  if (options && last) {
+    const gap = gapIn(file, options.start! + 1, options.properties[0]);
+    const text = said.map((each) => `,${gap}${each}`).join("");
+    return plan.edit(file, [{ start: last.end!, end: last.end!, text }]);
+  }
+  const [start, end] = options
+    ? [options.start!, options.end!]
+    : [node.end - 1, node.end - 1];
+  plan.edit(file, [{ start, end, text: `{ ${said.join(", ")} }` }]);
+}
+
+/** Whether pointing at something sounds, and where that's written. */
+function hoverIn({ node }: Start): { now: Hover; at?: Node; value?: Node } {
+  const isTag = node.type === "JSXOpeningElement";
+  const all = isTag
+    ? node.attributes
+    : ((node.arguments[0] as Tree.ObjectExpression | undefined)?.properties ??
+      []);
+  // Whether there's anything else than names in there has been looked at.
+  const found = all.filter(
+    (each) =>
+      (each.type === "JSXAttribute" && each.name.name === "hover") ||
+      (each.type === "ObjectProperty" &&
+        (each.key.type === "StringLiteral"
+          ? each.key.value
+          : (each.key as Tree.Identifier).name) === "hover"),
+  ) as (Node & (Tree.JSXAttribute | Tree.ObjectProperty))[];
+  if (!found.length) return { now: false };
+  const [at] = found;
+  if (found.length > 1) throw new Unclear("It's there twice.");
+  if (at.type === "JSXAttribute" && !at.value) return { now: true, at };
+  const value =
+    at.type === "JSXAttribute"
+      ? at.value?.type === "JSXExpressionContainer" && at.value.expression
+      : at.value;
+  if (!value) throw new Unclear("It's worked out there.");
+  const now: unknown = valueOf(value);
+  if (!isHover(now)) throw new Unclear("It's something else.");
+  return { now, at, value: value as Node };
+}
+
+/** On, off, or on with some that differ, which none do in an empty one. */
+const isHover = (value: unknown): value is Hover =>
+  typeof value === "boolean" ||
+  (!!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([name, on]) => isName(name) && typeof on === "boolean",
+    ));
+const simply = (hover: Hover) =>
+  typeof hover === "object" && !Object.keys(hover).length ? true : hover;
+
+/** Turns that on or off. Gives what's still to be put in, if it isn't there. */
+function turnHover(
+  start: Start,
+  { given, next }: NonNullable<SaveRequest["hover"]>,
+  plan: Plan,
+): Added[] {
+  const { now, at, value } = hoverIn(start);
+  if (!same(simply(now) as never, simply(given) as never))
+    throw new Different();
+  if (same(simply(now) as never, simply(next) as never)) return [];
+  const { file } = start;
+  const said = print(next as never, styleOf(file.text));
+  if (!at) return [["hover", said]];
+  const isTag = at.type === "JSXAttribute";
+  if (value && !(isTag && next === true && typeof now === "object"))
+    plan.edit(file, [{ start: value.start, end: value.end, text: said }]);
+  else if (next)
+    plan.edit(file, [
+      {
+        start: at.start,
+        end: at.end,
+        text: next === true ? "hover" : `hover={${said}}`,
+      },
+    ]);
+  else {
+    const [gap] = file.text.slice(0, at.start).match(/\s*$/)!;
+    plan.edit(file, [{ start: at.start - gap.length, end: at.end, text: "" }]);
+  }
+  return [];
+}
+
+/** Makes `changes` for it in a new file beside it, and gives what to add. */
 function begin(
-  { file, node, from }: Start,
+  { file, from }: Start,
   next: SaveRequest["next"],
   plan: Plan,
-): void {
+): Added {
   const typed = isTyped(file);
   const style = styleOf(file.text);
   const { quote, semi } = style;
@@ -156,49 +276,23 @@ function begin(
   const before = file.text
     .slice(file.text.lastIndexOf("\n", last.start) + 1)
     .match(/^[ \t]*/)![0];
-  const edits: Edit[] = [
+  plan.edit(file, [
     {
       start: last.end,
       end: last.end,
       text: `\n${before}import { ${what} } from ${quote}${file_}${quote}${semi}`,
     },
-  ];
-
-  if (node.type === "JSXOpeningElement") {
-    const at = node.typeParameters?.end ?? node.name.end!;
-    edits.push({ start: at, end: at, text: ` changes={${name}}` });
-  } else {
-    const said = isTaken ? `changes: ${name}` : name;
-    const options = node.arguments[0] as Tree.ObjectExpression | undefined;
-    const property = options?.properties.at(-1);
-    if (property)
-      edits.push({
-        start: property.end!,
-        end: property.end!,
-        text: `, ${said}`,
-      });
-    else if (options)
-      edits.push({
-        start: options.start!,
-        end: options.end!,
-        text: `{ ${said} }`,
-      });
-    else
-      edits.push({
-        start: node.end - 1,
-        end: node.end - 1,
-        text: `{ ${said} }`,
-      });
-  }
-  plan.edit(file, edits);
+  ]);
+  return ["changes", name];
 }
 
 function putChanges(
   project: Project,
-  { given, next }: SaveRequest,
+  { given, next, hover }: SaveRequest,
   plan: Plan,
 ) {
-  if (same(given as never, next as never)) return;
+  const isSame = same(given as never, next as never);
+  if (isSame && !hover) return;
   const starts = startsIn(project).map((start) => {
     const from = givenTo(start);
     const object = from && objectFor(project, start.file, from);
@@ -209,10 +303,13 @@ function putChanges(
   const right = starts.filter(({ now }) => same(now, given as never));
   if (!right.length) throw new Different();
   const objects = new Set(right.map(({ object }) => object?.node));
-  if (objects.size > 1 || (right.length > 1 && !right[0].object))
+  if (objects.size > 1 || (right.length > 1 && (hover || !right[0].object)))
     throw new Unclear("There are several.");
   const [{ start, object }] = right;
-  if (!object) return begin(start, next, plan);
+  const added = hover ? turnHover(start, hover, plan) : [];
+  if (!isSame && !object) added.push(begin(start, next, plan));
+  add(start, added, plan);
+  if (isSame || !object) return;
 
   const { file, node } = object;
   const edits = toBecome(file.text, node, next as never, styleOf(file.text));
@@ -251,28 +348,38 @@ const nextLinksIn = (file: File) =>
 /** The one tag of this name that starts on that line. */
 function tagAt(
   project: Project,
-  { place, made }: Pick<Mark, "place" | "made">,
+  { place, made, code }: Pick<Mark, "place" | "made" | "code">,
   name?: string,
 ) {
   const [, path, line] = place.match(PLACE) ?? [];
   if (!path) throw new Unclear("No place.");
   const full = join(project.root, path);
   if (!existsSync(full)) throw new Unclear("No such file.");
-  if (made && statSync(full).mtimeMs > made)
-    throw new Unclear("The page has older code.");
   const file = project.open(full);
-  // Next.js's link is a link too, and hands on what's put on it.
-  const links = name === "a" ? nextLinksIn(file) : [];
-  const found = [...within(file.tree as unknown as Node)].filter(
-    ({ node }) =>
-      node.type === "JSXOpeningElement" &&
-      node.loc?.start.line === Number(line) &&
-      (name === undefined ||
-        (node.name.type === "JSXIdentifier" &&
-          (node.name.name === name || links.includes(node.name.name)))),
-  ) as { node: Opening; around: Node[] }[];
-  if (found.length !== 1) throw new Unclear("Not one tag there.");
-  return { file, ...found[0] };
+  const tagsIn = (file: File, isThere: (node: Node) => boolean) => {
+    // Next.js's link is a link too, and hands on what's put on it.
+    const links = name === "a" ? nextLinksIn(file) : [];
+    const found = [...within(file.tree as unknown as Node)].filter(
+      ({ node }) =>
+        node.type === "JSXOpeningElement" &&
+        isThere(node) &&
+        (name === undefined ||
+          (node.name.type === "JSXIdentifier" &&
+            (node.name.name === name || links.includes(node.name.name)))),
+    ) as { node: Opening & Node; around: Node[] }[];
+    if (found.length !== 1) throw new Unclear("Not one tag there.");
+    return found[0];
+  };
+  const isOnLine = (node: Node) => node.loc?.start.line === Number(line);
+  // A line only says something about the code it was in. That can be older, if
+  // nothing but this has changed it since.
+  const its = codeFrom(realpathSync(full), { made, code }, file.text);
+  if (!its) throw new Unclear("The page has other code.");
+  if (its.text === file.text) return { file, ...tagsIn(file, isOnLine) };
+  const tree = read(full, its.text);
+  const { node } = tagsIn({ path: full, text: its.text, tree }, isOnLine);
+  const now = its.now(node.start!);
+  return { file, ...tagsIn(file, ({ start }) => start === now) };
 }
 
 const squeezed = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -328,7 +435,7 @@ const isFunction = (node: Node): node is Node & Tree.Function =>
   /^(Arrow)?Function(Declaration|Expression)$/.test(node.type);
 
 /** Whether a component got this from whoever uses it: `props`, or `...rest`. */
-function isGiven(name: string, around: Node[]) {
+function isGiven(name: string, around: Node[], attributes: string[]) {
   const [props] = (around.findLast(isFunction) as Tree.Function | undefined)
     ?.params ?? [undefined];
   if (props?.type === "Identifier") return props.name === name;
@@ -343,7 +450,7 @@ function isGiven(name: string, around: Node[]) {
       (each) =>
         each.type === "ObjectProperty" &&
         each.key.type === "StringLiteral" &&
-        each.key.value === "data-sound",
+        attributes.includes(each.key.value),
     )
   );
 }
@@ -393,7 +500,10 @@ function fits(tag: Opening, attributes: Mark["attributes"]) {
       return value.split(/\s+/).every((one) => !one || has.includes(one));
     }
     return (
-      name === "data-sound" || !SAME.test(name) || attributes[name] === value
+      name === "data-sound" ||
+      name === "data-hover-sound" ||
+      !SAME.test(name) ||
+      attributes[name] === value
     );
   });
 }
@@ -412,6 +522,17 @@ function isWithin(around: Node[], component: string | undefined) {
 }
 
 function putMark(project: Project, mark: Mark, plan: Plan) {
+  const wanted: [name: string, value: string | undefined][] = [];
+  if (mark.name !== undefined)
+    wanted.push(["data-sound", mark.name ?? undefined]);
+  if (mark.hover)
+    wanted.push([
+      "data-hover-sound",
+      mark.hover === "none" ? undefined : mark.hover,
+    ]);
+  const names = wanted.map(([name]) => name);
+  const isWanted = (each: Tree.Node) =>
+    each.type === "JSXAttribute" && names.includes(String(each.name.name));
   const { file, node, around } = tagAt(project, mark, mark.tag);
   const element = around.at(-1) as Tree.JSXElement & Node;
   if (!isWithin(around, mark.within)) throw new Unclear("It's another one.");
@@ -437,37 +558,42 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
         (each) =>
           each.type === "JSXSpreadAttribute" &&
           each.argument.type === "Identifier" &&
-          isGiven(each.argument.name, around),
+          isGiven(each.argument.name, around, names),
       );
-    const isSet = inner.attributes.some(
-      (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
-    );
+    const isSet = inner.attributes.some(isWanted);
     if (!isPassed || isSet) throw new Unclear("It may not be handed on.");
   }
 
-  const there = node.attributes.find(
-    (each) => each.type === "JSXAttribute" && each.name.name === "data-sound",
-  ) as (Tree.JSXAttribute & Node) | undefined;
-  const said = JSON.stringify(mark.name);
-  if (there) {
-    if (there.value?.type !== "StringLiteral")
-      throw new Unclear("It's worked out there.");
-    // The page would have it, so something keeps it from getting there.
-    if (there.value.value === mark.name) throw new Unclear("It's there.");
-    return plan.edit(file, [
-      { start: there.value.start!, end: there.value.end!, text: said },
-    ]);
-  }
-  const at = node.typeParameters?.end ?? node.name.end!;
-  const first = node.attributes[0] as Node | undefined;
-  const gap = first ? file.text.slice(at, first.start) : "";
-  plan.edit(file, [
-    {
+  const edits = wanted.map(([name, value]): Edit => {
+    const there = node.attributes.find(
+      (each) => each.type === "JSXAttribute" && each.name.name === name,
+    ) as (Tree.JSXAttribute & Node) | undefined;
+    if (there) {
+      if (there.value?.type !== "StringLiteral")
+        throw new Unclear("It's worked out there.");
+      // The page would have it, so something keeps it from getting there.
+      if (there.value.value === value) throw new Unclear("It's there.");
+      if (value !== undefined)
+        return {
+          start: there.value.start!,
+          end: there.value.end!,
+          text: JSON.stringify(value),
+        };
+      const [gap] = file.text.slice(0, there.start).match(/\s*$/)!;
+      return { start: there.start - gap.length, end: there.end, text: "" };
+    }
+    // It comes from somewhere else.
+    if (value === undefined) throw new Unclear("It isn't there.");
+    const at = node.typeParameters?.end ?? node.name.end!;
+    const first = node.attributes[0] as Node | undefined;
+    const gap = first ? file.text.slice(at, first.start) : "";
+    return {
       start: at,
       end: at,
-      text: `${/^\s*\n\s*$/.test(gap) ? gap : " "}data-sound=${said}`,
-    },
-  ]);
+      text: `${/^\s*\n\s*$/.test(gap) ? gap : " "}${name}=${JSON.stringify(value)}`,
+    };
+  });
+  plan.edit(file, edits);
 }
 
 // ---- All of it ----
@@ -553,12 +679,13 @@ const isTagName = (tag: unknown) =>
 const isPlace = (place: unknown): place is string =>
   typeof place === "string" && PLACE.test(place) && !place.includes("..");
 
-const isTime = (value: unknown) =>
-  value === undefined || typeof value === "number";
+const isMade = ({ made, code }: { made?: unknown; code?: unknown }) =>
+  (made === undefined || typeof made === "number") &&
+  (code === undefined || (typeof code === "string" && code.length < 20));
 
 /** The request, if that's all it is. */
 export function asked(from: unknown): SaveRequest | undefined {
-  const { given, next, marks } = (from ?? {}) as Partial<SaveRequest>;
+  const { given, next, marks, hover } = (from ?? {}) as Partial<SaveRequest>;
   const isObject = (value: unknown) => typeof value === "object" && !!value;
   if (
     !isObject(given) ||
@@ -566,24 +693,35 @@ export function asked(from: unknown): SaveRequest | undefined {
     !areValues(given) ||
     !areValues(next) ||
     !Array.isArray(marks) ||
-    marks.length > 200
+    marks.length > 200 ||
+    (hover !== undefined && (!isHover(hover?.given) || !isHover(hover.next)))
   )
     return undefined;
   const isRight = marks.every(
     (mark: Partial<Mark> | null) =>
       isName(mark?.key) &&
-      isName(mark.name) &&
+      (mark.name === undefined
+        ? mark.hover !== undefined
+        : mark.name === null || isName(mark.name)) &&
+      (mark.hover === undefined || /^(on|off|none)$/.test(mark.hover)) &&
       isPlace(mark.place) &&
-      isTime(mark.made) &&
+      isMade(mark) &&
       isTagName(mark.tag) &&
       (mark.within === undefined || typeof mark.within === "string") &&
       (mark.through === undefined ||
         (isPlace(mark.through?.place) &&
-          isTime(mark.through.made) &&
+          isMade(mark.through) &&
           isTagName(mark.through.tag))) &&
       typeof mark.text === "string" &&
       !!mark.attributes &&
       typeof mark.attributes === "object",
   );
-  return isRight ? { given: given!, next: next!, marks } : undefined;
+  return isRight
+    ? {
+        given: given!,
+        next: next!,
+        marks,
+        ...(hover && { hover: { given: hover.given, next: hover.next } }),
+      }
+    : undefined;
 }

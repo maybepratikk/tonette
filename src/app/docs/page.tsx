@@ -166,7 +166,7 @@ export default function Docs() {
           </Part>
           <Part
             id="by-hand"
-            about="Run this in your app’s folder, then add two lines to the file that wraps every page, and two to your config. It needs React 18 or newer."
+            about="Run this in your app’s folder, then add two lines to the file that wraps every page, and two to your config. It needs React 18 or newer, and there’s a line for everything else."
           >
             <ByHand />
             <p className="text-body text-pretty">
@@ -198,9 +198,14 @@ export default function Docs() {
                 Press it, click anything in your app and choose its sound, or
                 none.
               </Entry>
-              <Entry label="Copy prompt">
+              <Entry label="Missing sounds">
+                Lists what has no fitting sound yet, like a Delete button that
+                only taps. Press one to give it the sound.
+              </Entry>
+              <Entry label="Save">
                 Your changes stay in your browser until they’re in your code.
-                This gives you a short list of them to paste to your agent.
+                This puts them there. What it can’t be certain about, Copy
+                prompt has for your agent.
               </Entry>
             </dl>
           </Part>
@@ -215,8 +220,8 @@ export default function Docs() {
           >
             <Rows of={usual} />
             <p className="mt-1 text-body text-pretty">
-              Links and typing are silent.{" "}
-              <Code>{"<Sounds links typing />"}</Code> turns them on.
+              Links, typing and hovering are silent.{" "}
+              <Code>{"<Sounds links typing hover />"}</Code> turns them on.
             </p>
           </Part>
           <Part
@@ -262,7 +267,7 @@ export default function Docs() {
           </Part>
           <Part
             id="change-the-set"
-            about="What the panel’s Copy prompt has your agent write. What you leave out stays as it is."
+            about="What Save in the panel writes for you. What you leave out stays as it is."
           >
             <CodeBlock>
               {`import { Sounds, type Changes } from "tonette";\n\nconst changes: Changes = {\n`}
@@ -272,22 +277,28 @@ export default function Docs() {
           </Part>
           <Part
             id="mute"
-            about="Not everyone wants sounds, so put this in your settings or your footer. What they choose is remembered in their browser."
+            about="Not everyone wants sounds, so put this in your app’s settings. It’s a switch and a volume slider, and remembers what they choose."
           >
             <CodeBlock>
-              {`import { useMuted } from "tonette";\n\n`}
-              <New>{"const [muted, setMuted] = useMuted();"}</New>
-              {`\n\n<button onClick={() => setMuted(!muted)}>\n  {muted ? "Turn sounds on" : "Turn sounds off"}\n</button>;`}
+              {`import { SoundSettings } from "tonette";\n\n`}
+              <New>{"<SoundSettings />;"}</New>
             </CodeBlock>
+            <p className="text-body text-pretty">
+              It has the font and colour of your page. For a control of your
+              own, there’s{" "}
+              <OutsideLink href={`${guide("toolbar")}#let-people-mute-it`}>
+                useMuted and useVolume
+              </OutsideLink>
+              .
+            </p>
           </Part>
           <Part
             id="without-react"
-            about="For Vue, Svelte or no framework at all. It has the same sounds, without the panel."
+            about="For Vue, Svelte or no framework at all. Put it in the file that starts your app, and you have the same sounds and the same panel."
           >
             <CodeBlock>
-              {`import { listen, play } from "tonette/vanilla";\n\n`}
-              <New>listen();</New>
-              {` // Buttons and switches sound from here on\nplay("success");`}
+              {`import { start } from "tonette/vanilla";\n\n`}
+              <New>start();</New>
             </CodeBlock>
           </Part>
         </div>

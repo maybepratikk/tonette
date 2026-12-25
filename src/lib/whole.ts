@@ -3,8 +3,9 @@ import type { Sound } from "./engine";
 import { applyLinks, asItCame, change, type Family } from "./family";
 import type { Sounds } from "./match";
 import type { Work } from "./saved";
-import { applyMix, flat, setFrom, type Mix } from "./set";
-import { presets, type SoundId } from "./sounds";
+import { applyMix, flat, type Mix } from "./set";
+import type { SoundId } from "./sounds";
+import { setNamed } from "./struck/sets";
 
 // Works out all the sounds from what an app's code says about them together.
 // People's apps depend on what comes out: the same words must always give the
@@ -33,8 +34,7 @@ export function workOf(
   own: Sounds,
   all: WholeChange = {},
 ): Pick<Work, "base" | "mix" | "links"> {
-  const preset = presets.find(({ name }) => name === all.preset);
-  const base = preset ? setFrom(preset.sound) : own;
+  const base = setNamed(all.preset) ?? own;
   const mix = { ...flat, ...mixOf(all) };
   let family: Family = { links: asItCame, edits: {}, detached: {} };
   if (all.with) {

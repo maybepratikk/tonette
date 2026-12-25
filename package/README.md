@@ -35,8 +35,8 @@ Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 1
 | Play what can't be seen from outside | `play("success")`                                                                 |
 | Give one element another sound       | `<button data-sound="delete">`                                                    |
 | Keep an element silent               | `<button data-sound="none">`                                                      |
-| Use it without React                 | `import { listen, play } from "tonette/vanilla"`                                  |
-| Tune them on localhost               | Open the panel, then press **Copy prompt** for a coding agent                     |
+| Use it without React                 | `import { start } from "tonette/vanilla"`, then `start()`                         |
+| Tune them on localhost               | Open the panel, then press **Save**, or **Copy prompt** for a coding agent        |
 | Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
 ## Use it
@@ -64,7 +64,7 @@ export default function RootLayout({
 
 It needs no `"use client"` there. With Vite, it goes in `src/App.tsx`, after everything else.
 
-Then add the update helper, one line in the config of Next.js or Vite. With it, **Update** in the panel installs a newer version by itself. It keeps everything else in the config as it is:
+Then add the helper, one line in the config of Next.js or Vite. With it, **Save** in the panel puts what you changed in your code, and **Update** installs a newer version by itself. It keeps everything else in the config as it is:
 
 ```ts
 // next.config.ts
@@ -80,7 +80,7 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
-It only runs in development. With anything else, leave it out.
+It only runs in development, and only for pages on your own computer. With anything else, leave it out.
 
 Now press something. That's half of it: every button has the same tap, as nothing on it says what it does.
 
@@ -143,7 +143,7 @@ async function onSave() {
 - One action, one sound. Play a result when it's there, never on the press. If the app has one place for results, like a toast, play them there and nowhere else.
 - Find these moments by what the code does: the clipboard, requests and their errors, form checks, uploads, and what adds, removes or restores.
 - Leave ordinary buttons on `tap`, and never give everything the same sound. A button that only asks "Are you sure?" keeps its own: the one that deletes has `delete`.
-- Nothing on hover, on scrolling or as a page loads.
+- Nothing on scrolling or as a page loads. Nothing on hover either, unless the person asks for it: that's [one word](#what-plays-by-itself), for the whole app.
 - When you're done, say what you added and where, in a short list.
 
 Set up already, and most of it sounds the same? Give your coding agent this line:
@@ -166,8 +166,13 @@ Update tonette to the latest version, then go through my whole app and give each
 | Move a slider                      | `tick`, higher towards the end               |
 | Follow a link                      | Nothing, unless you ask: `<Sounds links />`  |
 | Type in a field                    | Nothing, unless you ask: `<Sounds typing />` |
+| Point at a button, link or tab     | Nothing, unless you ask: `<Sounds hover />`  |
 
 It goes by roles and states, like `role="switch"` and `aria-expanded`, so it works with any component library that sets them. One action plays one sound.
+
+`hover` is one very quiet Tick for buttons, links, tabs and menu items, when a mouse stops on them. It's silent until the first press on the page, as browsers want it, and it's never there for touch, for the keyboard or for what's disabled. The panel has a switch for it. For another sound, put one called `hover` in `sounds`.
+
+To leave something out, put `data-hover-sound="off"` on that element. For everything that plays a sound, name it: `<Sounds hover={{ tap: false }} />` turns hover sounds on, but not for plain buttons. `"on"` and `true` are for what has none by itself, like a switch or a checkbox.
 
 An element can have another sound, or none:
 
@@ -197,11 +202,15 @@ const changes: Changes = {
 <Sounds changes={changes} />;
 ```
 
+The presets are Wood, Glass, Bubble, Soft, Bell, Arcade, Switch and Air, and Keys, which sounds like a real keyboard.
+
 What you leave out stays as it is. Keep the object outside your component, so it isn't a new one on every render.
 
 ## Save changes from the panel
 
-This is for whoever puts a copied list in the code. A line about sounds is an entry in `changes`, and a line about something on the page is a `data-sound` on it:
+With the [helper](#use-it) in your config, press **Save** and it's done. It writes `changes`, `hover`, and `data-sound` and `data-hover-sound` on the elements you picked, and touches nothing else. What it can't be certain about, like one item of a list or sounds that your code works out, it leaves as it is and says so. **Copy prompt** then has just that.
+
+The rest of this is for whoever puts a copied list in the code. A line about sounds is an entry in `changes`, and a line about something on the page is a `data-sound` on it:
 
 ```tsx
 const changes: Changes = {
@@ -240,12 +249,16 @@ const changes: Changes = {
 ```
 
 - A line has everything about its sound, so it replaces the entry that's there. Entries without a line stay. **Back to normal** removes the entry.
-- If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`. Keep its other props, also `sounds`: `changes` go on top.
+- If the app has no `changes` yet, make them in a file called `sound-changes` beside the one with `<Sounds />` and pass them in: `<Sounds changes={changes} />`, or `start({ changes })` [without React](#without-react). Keep its other props, also `sounds`: `changes` go on top.
 - **Move with Tap to** goes in `with`: Tap gets that setting, and all the others move as far.
+- **Hover sounds: on** is `<Sounds hover />`, or `start({ hover: true })`. **Off** takes it out.
+- **Hover sounds of everything that plays Tap: off** is `<Sounds hover={{ tap: false }} />`, and **on** is `true` there. That's instead of plain `hover`, as it's on for everything else. Others that are there stay. **Back to normal** takes that name out, and with none left it's `hover` again.
+- **Hover sound off** or **on** for something on the page is `data-hover-sound="off"` or `"on"` on it, in the same place as its `data-sound` would be. **Back to normal** takes it out. Its `data-sound` stays as it is.
+- **Sound back to normal** for something on the page takes its `data-sound` out.
 - For all sounds, `pitch` is in semitones and the rest in per cent. For one sound it's the setting itself, like `pitch` in Hz. Either way, the number is the one in the line.
 - A sound of its own starts from the other one as it is with everything else in the list.
 - Copy names and numbers exactly. All 44 [names](#where-each-sound-goes) are in small letters in code.
-- **Every** goes in the component itself, on the element people press. **The 3 buttons like** goes where all of them are made. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` on to its element. If a list makes it, give it to that item only, by its id or name. **Just** wins over a line for all of them.
+- **Every** goes in the component itself, on the element people press. **The 3 buttons like** goes where all of them are made. **Just** goes only where that one is used. If that's a component, let it pass `data-sound` or `data-hover-sound` on to its element. If a list makes it, give it to that item only, by its id or name. **Just** wins over a line for all of them.
 - **When it plays** is about the `play()` in that element's code. Change the name there and in its `data-plays`, and leave its `data-sound`. If other elements use the same code, pass the name in, so only this one changes. **Silent** takes that `play()` out, and its name from `data-plays`, which stays there even when it's empty.
 - **Once it has worked** is about the result, so it's never on the press. Play the line's sound with `play()` where the code knows it worked, and `failure` where it knows it didn't, and name both in `data-plays`. Add `data-sound="none"` if the result comes at once, as with copying. One that takes a moment, like a save, keeps its tap.
 - If nothing there can fail, leave the Failure out: it's only a `data-sound`.
@@ -293,7 +306,25 @@ stop();
 
 ## Let people mute it
 
-Not everyone wants sounds, so give them a way out. It's remembered in their browser:
+Not everyone wants sounds, so give them a way out. This is a switch and a volume slider, ready for the app's settings page:
+
+```tsx
+import { SoundSettings } from "tonette";
+
+<SoundSettings />;
+```
+
+It takes the font and the text colour of what's around it. For another colour, set `--tonette-accent` on it or on anything around it. `className` is for the rest, and `labels={{ sounds: "Ljud", volume: "Volym" }}` for other words. What people choose is remembered in their browser.
+
+Without React, `soundSettings(element, { labels })` puts the same in an element, and returns a function that takes it out:
+
+```ts
+import { soundSettings } from "tonette/vanilla";
+
+soundSettings(document.querySelector("#sounds")!);
+```
+
+For a control of your own, there's `useMuted`:
 
 ```tsx
 "use client";
@@ -310,7 +341,7 @@ export function MuteButton() {
 }
 ```
 
-`setMuted` also works on its own, outside a component.
+`useVolume` is the same for how loud it is, from 0 to 1. `setMuted` and `setVolume` also work on their own, outside a component.
 
 ## Move with the sound
 
@@ -326,21 +357,30 @@ They take settings, like `sounds.tap`. `animate` and `motionCss` respect reduced
 
 ## Without React
 
-`tonette/vanilla` doesn't need React. It has no panel or components, and the rest is the same:
+`tonette/vanilla` needs no React. In a Vue or Svelte app, or any other that Vite builds, call `start` once, in the file that starts it:
 
 ```ts
-import { listen, play, setSounds } from "tonette/vanilla";
+// src/main.ts
+import { start } from "tonette/vanilla";
 
-// Buttons, switches and the like sound by themselves from here on.
-const stop = listen({ links: false, typing: false });
-
-// Your own settings, if you have any.
-setSounds({ tap: { pitch: 520, decay: 90 } });
-
-play("success");
+start();
 ```
 
-It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
+That's `<Sounds />` for everything else: buttons, switches and the like sound by themselves, and the panel is there in development. It takes `changes`, `sounds`, `links`, `typing` and `hover`, and gives you a function that stops it. With `tonette()` in the [Vite config](#use-it), Save and Update work too. **Save** puts what's for all of a sound in `start({ changes })`. What's for a single element stays in the prompt, with the file it's in for Vue and Svelte.
+
+On a page that nothing builds, take it from `tonette/plain`, or straight from a CDN. The panel is only there on localhost:
+
+```html
+<script type="module">
+  import { start } from "https://unpkg.com/tonette@0.1.5/plain.js";
+
+  start();
+</script>
+```
+
+There, **Copy prompt** takes the place of Save.
+
+`tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `getVolume`, `setVolume`, `soundSettings`, `animate`, `motion`, `motionCss` and `sounds`. To do it bit by bit, without the panel, there's `setSounds` for your own settings and `listen`, which is what makes controls sound by themselves.
 
 In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
 
@@ -354,9 +394,9 @@ For video, prototypes and native apps, open a sound in the panel on the [website
 npm install tonette@latest
 ```
 
-Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm once a day, on localhost only.
+Nothing updates by itself. The panel shows a small dot when a newer version is out. It asks npm when you open your app or come back to it, on localhost only.
 
-With the [update helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
+With the [helper](#use-it) in your config, press **Update** in the panel. It installs that version with your own package manager, starts the dev server again and reloads the page. What you changed stays. Without the helper, **Update** copies the command above: run it, then restart the dev server.
 
 ## In production
 
@@ -370,7 +410,7 @@ Browsers block audio until someone presses something on the page. Until then, `p
 
 ## Known limits
 
-- A `div` that only has a click handler is silent until you give it a `data-sound`. Make it a `button` if you can, so it works with a keyboard too.
+- A `div` that only has a click handler is silent until you give it a `data-sound`. Make it a `button` if you can, so it works with a keyboard too. With React, the panel lists the ones on the page under **Missing sounds**.
 - A dialog that takes a while to open may play `tap` first.
 - The first sound after a page loads can be a little late.
 - While a native `<dialog>` is open as a modal, the panel can't be used.

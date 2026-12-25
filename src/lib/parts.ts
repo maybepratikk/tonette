@@ -1,5 +1,6 @@
-import type { Sound } from "./engine";
+import { isReal, unnamed, type Sound } from "./engine";
 import type { Sounds } from "./match";
+import type { Place } from "./saving";
 import { applyEditsTo, withValues, type Edits } from "./set";
 import { originals, soundIds, type SoundId } from "./sounds";
 
@@ -46,6 +47,15 @@ export interface Where {
   asks?: boolean;
   /** What it plays without this. Null is nothing. */
   was: SoundId | null;
+  /** Whether its code gives it a sound of its own by now. */
+  named?: boolean;
+  /** What it plays while its code says nothing about it. Left out, it did. */
+  unsaid?: SoundId | null;
+  /**
+   * Whether what's changed since it was last in the code is written by now, or
+   * given to an agent. Left out, it never was in there.
+   */
+  handed?: boolean;
   /** What a page that plays its own sounds says it plays. */
   told?: SoundId;
 
@@ -60,6 +70,8 @@ export interface Where {
   source?: string;
   /** The same for where that component is used. */
   used?: string;
+  /** What Save goes by, once that's known for certain. */
+  at?: Place;
 }
 
 export interface Part {
@@ -70,6 +82,8 @@ export interface Part {
   edits?: Edits;
   /** The settings it has to itself. */
   detached?: Partial<Sound>;
+  /** Whether pointing at it sounds, where that isn't as it would be. */
+  hover?: boolean;
   /** What it played before it was changed. */
   before?: Pick<Part, "from" | "edits" | "detached">;
   /** Where it is, for one that isn't in the code yet. */
@@ -91,6 +105,34 @@ export const plain = ({ label, from, before, where }: Part): Part => ({
 export const hasOwn = ({ edits, detached }: Part) =>
   Object.keys({ ...edits, ...detached }).length > 0;
 
+/** Whether it plays anything else than it would, and not only on hover. */
+export const isChanged = (part: Part) =>
+  !part.where ||
+  !!part.where.named ||
+  hasOwn(part) ||
+  part.from !== part.where.was;
+
+/** Whether it's as it was while its code said nothing about it. */
+export const isUnsaid = (part: Part) =>
+  !!part.where &&
+  !part.where.call &&
+  !hasOwn(part) &&
+  part.from === part.where.unsaid;
+
+/** What a part's data-sound has to be. Null is none at all. */
+export const nameInCode = (key: string, part: Part) =>
+  isUnsaid(part)
+    ? null
+    : part.from === null
+      ? "none"
+      : hasOwn(part) || !part.where
+        ? key
+        : part.from;
+
+/** Only the parts that do. */
+export const changedOnly = (parts: Parts): Parts =>
+  Object.fromEntries(Object.entries(parts).filter(([, one]) => isChanged(one)));
+
 /** The sounds for something that can also fail. */
 const CAN_FAIL: SoundId[] = [
   "copy",
@@ -108,10 +150,11 @@ export const isOutcome = ({ from, where }: Part) =>
   !!where?.asks && !!from && CAN_FAIL.includes(from);
 
 /** What a part plays. */
-export const partSound = (sounds: Sounds, part: Part): Sound => ({
-  ...applyEditsTo(sounds[part.from ?? "tap"], part.edits),
-  ...part.detached,
-});
+export const partSound = (sounds: Sounds, part: Part): Sound =>
+  unnamed({
+    ...applyEditsTo(sounds[part.from ?? "tap"], part.edits),
+    ...part.detached,
+  });
 
 /** A sound someone's code has under a name of its own, as a part. */
 export function partFrom(name: string, sound: Sound, sounds: Sounds): Part {
@@ -135,11 +178,13 @@ export function howItDiffers(
   const keys = Object.keys(to) as (keyof Sound)[];
   // Between two steps of a slider there's no edit that lands on it.
   const off = keys.filter((key) => made[key] !== to[key]);
+  const detached: Partial<Sound> = {
+    ...Object.fromEntries(off.map((key) => [key, to[key]])),
+    ...(isReal(from) && !to.real && { real: "none" }),
+  };
   return {
     ...(edits && { edits }),
-    ...(off.length && {
-      detached: Object.fromEntries(off.map((key) => [key, to[key]])),
-    }),
+    ...(Object.keys(detached).length && { detached }),
   };
 }
 

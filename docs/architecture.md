@@ -57,7 +57,7 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 | File           | What it is                                                               |
 | -------------- | ------------------------------------------------------------------------ |
-| `index.js`     | `<Sounds />`, `useMuted` and `play`, for React                           |
+| `index.js`     | `<Sounds />`, `<SoundSettings />` and `play`, for React                  |
 | `vanilla.js`   | The same without React, with `start` in place of `<Sounds />`            |
 | `plain.js`     | That, for a page nothing builds: the address says if it's in development |
 | `shared-*`     | What those have in common, and the maths for a whole set, when it's used |
@@ -99,6 +99,10 @@ Only the app's own page may ask for something. `key.ts` makes a key for each pro
 
 The same helper does **Save**. `toolbar/save.ts` works out what `changes` have to be and which elements need a `data-sound`, with the file and line of each. `save.ts` finds where the sounds start, checks that the code has what the page plays, and puts in only what differs, with `code.ts` to read and edit and `find.ts` to follow imports. The panel then takes that as the code's own (`savedAs` and `adopt` in `src/lib/store.ts`), so undo still goes back through a save. If a file can't be read, `why` is `"broken"` with its name, and `wrote` says whether anything was written at all, so the panel never says Saved when nothing was. Its parser is Babel's, in a file of its own that's only loaded for the first save.
 
+`package/settings.ts` is the switch and the volume slider that apps can show the people who use them. `<SoundSettings />` and `soundSettings` are both made from it.
+
+`toolbar/missing.tsx` finds what has no fitting sound yet. It goes by words, so it only lists what's easy to read, and forgets what someone says is only a press.
+
 Everything is kept in the browser, in `localStorage`:
 
 | Key                  | What it holds                                                                           |
@@ -107,6 +111,7 @@ Everything is kept in the browser, in `localStorage`:
 | `ui-sounds-history`  | The last 100 steps, for undo and redo                                                   |
 | `tonette-playground` | What was changed in the playground                                                      |
 | `tonette-muted`      | That the page is muted                                                                  |
+| `tonette-volume`     | How loud it is, while that's less than full                                             |
 | `tonette-downloads`  | How far the number of downloads had counted                                             |
 
 `sessionStorage` has one more, `tonette-note`: that "Try it out" was shown, so it comes once in every session.
@@ -149,6 +154,7 @@ src/
     family.ts                links the sounds, detaches settings and links them again
     tune.ts                  puts a set on one scale and one beat
     ranges.ts                the slider ranges that tuning needs
+    struck/                  the preset that works out what's really struck
     match.ts                 gives every sound a preset's character
     limits.ts                how loud and long each sound can be
     check.ts                 finds problems in the set, and fixes them

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Given } from "@/lib/changes";
-import type { Parts } from "@/lib/parts";
+import { changedOnly, type Parts } from "@/lib/parts";
 import { same } from "@/lib/saved";
 import { soundIds, type SoundId } from "@/lib/sounds";
 import { starting, useStudio } from "@/lib/store";
@@ -67,7 +67,7 @@ function onPage(options: Options, parts: Parts, counting: boolean) {
   const counts = new Map<SoundId, number>();
   // What was picked and changed plays something else by now.
   const own = new Map(
-    Object.values(parts).flatMap(({ where, from }) =>
+    Object.values(changedOnly(parts)).flatMap(({ where, from }) =>
       where && !where.call
         ? allOf(where).map((element) => [element, [from]] as const)
         : [],

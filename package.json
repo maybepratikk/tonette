@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test helper/*.test.mjs toolbar/*.test.mjs",
+    "test": "node --test helper/*.test.mjs src/lib/struck/*.test.mjs toolbar/*.test.mjs",
     "build:package": "node package/build.mjs"
   },
   "dependencies": {

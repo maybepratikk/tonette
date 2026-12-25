@@ -33,7 +33,7 @@ const topics: {
       {
         ask: "What is Tonette?",
         answer:
-          "44 interface sounds for your React app, and a panel to tune them in. You add one line, and buttons, switches, tabs, menus and dialogs sound by themselves.",
+          "44 interface sounds for your web app, and a panel to tune them in. You add one line, and buttons, switches, tabs, menus and dialogs sound by themselves.",
       },
       {
         ask: "Is it free?",
@@ -45,8 +45,8 @@ const topics: {
         answer: (
           <>
             If it’s made with React 18 or newer, yes. It’s tested with Next.js
-            and Vite. <To href="/docs#without-react">Without React</To> you get
-            the same sounds, but not the panel.
+            and Vite. Vue, Svelte and plain pages work too, with{" "}
+            <To href="/docs#without-react">a line of their own</To>.
           </>
         ),
       },
@@ -58,7 +58,7 @@ const topics: {
       {
         ask: "Do I need to know about sound?",
         answer:
-          "No. Pick one of the eight presets, and stop there if you like it. All 44 share one scale and one beat, so they already go together.",
+          "No. Pick one of the nine presets, and stop there if you like it. All 44 share one scale and one beat, so they already go together.",
       },
       {
         ask: "How is it different from other sound libraries?",
@@ -98,7 +98,8 @@ const topics: {
             It’s probably a <Code>div</Code> with a click handler. Make it a{" "}
             <Code>button</Code>, which also makes it work with a keyboard, or
             give it a <Code>data-sound</Code>. Links and typing are silent until
-            you ask for them.
+            you ask for them. <New>Missing sounds</New> in the panel lists the
+            ones on your page.
           </>
         ),
       },
@@ -115,8 +116,10 @@ const topics: {
         ask: "How do I keep what I changed?",
         answer: (
           <>
-            Press <New>Copy prompt</New> and paste it to your coding agent.
-            Until it’s in your code, it’s only in your own browser.
+            Press <New>Save</New>, and it’s in your code. That takes the{" "}
+            <To href="/docs#by-hand">two lines in your config</To>. Without
+            them, press <New>Copy prompt</New> and paste it to your coding
+            agent.
           </>
         ),
       },
@@ -151,9 +154,9 @@ const topics: {
         answer: (
           <>
             Some people never want any, so give them{" "}
-            <To href="/docs#mute">a mute button</To>. It’s a few lines, and it’s
-            remembered. For everyone else, the more often a sound plays, the
-            shorter and quieter it is.
+            <To href="/docs#mute">a switch and a volume slider</To>. They’re one
+            line, and what people choose is remembered. For everyone else, the
+            more often a sound plays, the shorter and quieter it is.
           </>
         ),
       },

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { play as playSound, type PlayOptions, type Sound } from "./engine";
+import { prepare } from "./struck/real";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
 import { designSound, startingDesign } from "./design";
@@ -18,7 +19,17 @@ import {
   type Family,
   type Links,
 } from "./family";
-import { hasOwn, howItDiffers, partSound, plain, type Part } from "./parts";
+import { hoverFrom } from "./changes";
+import {
+  hasOwn,
+  howItDiffers,
+  isChanged,
+  isUnsaid,
+  partSound,
+  plain,
+  type Part,
+  type Parts,
+} from "./parts";
 import { pack, same, unpack, type Match, type Saved, type Work } from "./saved";
 import {
   applyMix,
@@ -236,6 +247,8 @@ const workOf = ({
   detached,
   match,
   parts,
+  hover,
+  pointing,
 }: Work): Work => ({
   base,
   mix,
@@ -244,12 +257,14 @@ const workOf = ({
   detached,
   match,
   parts,
+  hover,
+  pointing,
 });
 
 const sameSet = (a: Work, b: Work) =>
   same(
-    [a.base, a.mix, a.links, a.detached, a.match, a.parts],
-    [b.base, b.mix, b.links, b.detached, b.match, b.parts],
+    [a.base, a.mix, a.links, a.detached, a.match, a.parts, a.hover, a.pointing],
+    [b.base, b.mix, b.links, b.detached, b.match, b.parts, b.hover, b.pointing],
   );
 
 /**
@@ -349,11 +364,25 @@ function step(from: "past" | "future", to: "past" | "future") {
   return label;
 }
 
+/**
+ * The parts that undo and redo know, besides one that's still selected. A new
+ * one with the name of one of those would take its place there.
+ */
+export function partsBefore(but?: string): Parts {
+  const { past, future } = get();
+  const all = Object.assign({}, ...[...past, ...future].map((s) => s.parts));
+  if (but) delete all[but];
+  return all;
+}
+
 /** Takes back the last change. Gives its name, if there was one. */
 export const undo = () => step("past", "future");
 
 /** Brings back the last change undone. Gives its name, if there was one. */
 export const redo = () => step("future", "past");
+
+// Any of them can be one of something real here.
+prepare();
 
 /** What the sounds here go through. */
 interface Player {
@@ -588,6 +617,62 @@ export function editAll(key: keyof Mix, value: number) {
   previewSoon();
 }
 
+/** Has pointing at something sound in an app, or not. */
+export const turnHover = (on: boolean) =>
+  change({ hover: on || undefined }, { label: "hover sounds", about: "all" });
+
+/** The same for a kind of thing, by the sound it plays. Undefined is as usual. */
+export function turnHoverOf(name: string, to: boolean | undefined) {
+  const pointing = { ...get().pointing };
+  if (to === undefined) delete pointing[name];
+  else pointing[name] = to;
+  const isSound = name in soundNames;
+  change(
+    { pointing: Object.keys(pointing).length ? pointing : undefined },
+    {
+      label: `${isSound ? soundNames[name as SoundId] : (get().parts?.[name]?.label ?? name)} hover sound`,
+      ...(isSound ? { about: name as SoundId } : { part: name }),
+    },
+  );
+}
+
+/** And for a part of the app. */
+export function turnHoverOn(key: string, part: Part, to: boolean | undefined) {
+  const parts = { ...get().parts };
+  const next = { ...part, ...parts[key], hover: to };
+  parts[key] = next;
+  // Back to how it was, there's nothing to say about it.
+  if (to === undefined && !isChanged(next) && !initial.parts?.[key])
+    delete parts[key];
+  change(
+    { parts: Object.keys(parts).length ? parts : undefined },
+    { label: `${part.label} hover sound`, part: key },
+  );
+}
+
+/**
+ * Has a part that only differs on hover play what the others like it do by
+ * now. Not a change.
+ */
+export function keepUp(key: string, like: Part) {
+  const { parts } = get();
+  const part = parts?.[key];
+  if (!part || isChanged(part)) return;
+  const { from, edits, detached } = like;
+  set({
+    parts: {
+      ...parts,
+      [key]: {
+        ...part,
+        from,
+        edits,
+        detached,
+        before: { from, edits, detached },
+      },
+    },
+  });
+}
+
 /** Starts the set again from a preset. How single sounds differ stays. */
 export function applyPreset(base: Sounds, name: string) {
   change(
@@ -671,7 +756,7 @@ export function forget(key: string) {
  * goes back to what it played before, though its element says something else.
  */
 export function adopt(key: string) {
-  const { parts, past, future } = get();
+  const { parts, past, future, picked } = get();
   const part = parts?.[key];
   if (!part?.where) return;
   const { where } = part;
@@ -680,28 +765,58 @@ export function adopt(key: string) {
   const now: Part["where"] = {
     ...where,
     was: part.from,
+    named: own || undefined,
+    handed: false,
     ...(where.attribute?.[0] === "data-sound" && {
       attribute: ["data-sound", said],
     }),
   };
   const later = (step: Step): Step => {
-    const before = step.parts?.[key] ?? plain(part);
-    // By its name in the code, or by where it is if it has none there.
+    const there = step.parts?.[key] ?? plain(part);
+    const before =
+      part.hover === undefined || there.hover !== undefined
+        ? there
+        : { ...there, hover: !part.hover };
+    // By its name in the code, or by where it is if it has none there, also
+    // once it's taken out again.
     return {
       ...step,
       parts: {
         ...step.parts,
-        [key]: { ...before, where: own ? undefined : now },
+        [key]:
+          own && isUnsaid(before)
+            ? { ...before, where: now }
+            : own
+              ? { ...before, where: undefined }
+              : { ...before, before: { from: part.from }, where: now },
       },
     };
   };
   const rest = { ...parts };
   delete rest[key];
-  if (own) rest[key] = initial.parts?.[key] ?? { ...part, where: undefined };
+  if (own)
+    rest[key] = initial.parts?.[key] ?? {
+      ...part,
+      where: undefined,
+      hover: undefined,
+    };
   set({
     parts: Object.keys(rest).length ? rest : undefined,
     past: past.map(later),
     future: future.map(later),
+    // What's selected plays that now, with nothing changed about it.
+    ...(picked?.key === key &&
+      !own && {
+        picked: {
+          key,
+          part: {
+            label: part.label,
+            from: part.from,
+            before: { from: part.from },
+            where: now,
+          },
+        },
+      }),
   });
 }
 
@@ -770,7 +885,10 @@ export function startFrom(work: Work, changed: boolean) {
   if (!saved) return set(initial);
   if (
     changed &&
-    !same([get().sounds, get().parts], [initial.sounds, initial.parts])
+    !same(
+      [get().sounds, get().parts, hoverFrom(get())],
+      [initial.sounds, initial.parts, hoverFrom(initial)],
+    )
   )
     change(workOf(initial), { label: "sounds from your code", about: "all" });
 }

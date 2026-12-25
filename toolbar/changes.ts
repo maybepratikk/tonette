@@ -3,11 +3,10 @@ import {
   withChanges,
   type Changes,
   type Given,
-  type PresetName,
   type SoundChange,
   type WholeChange,
 } from "@/lib/changes";
-import type { Sound } from "@/lib/engine";
+import { isReal, type Sound } from "@/lib/engine";
 import {
   applyLinks,
   asItCame,
@@ -25,8 +24,9 @@ import {
   type Parts,
 } from "@/lib/parts";
 import { same, type Work } from "@/lib/saved";
-import { applyMix, flat, setFrom, type Mix } from "@/lib/set";
-import { originals, presets, soundIds, type SoundId } from "@/lib/sounds";
+import { applyMix, flat, type Mix } from "@/lib/set";
+import { originals, soundIds, type SoundId } from "@/lib/sounds";
+import { setNamed, setNames } from "@/lib/struck/sets";
 import { whole, workOf } from "@/lib/whole";
 
 // Between what someone has in the panel and what their code says: reads the
@@ -42,7 +42,7 @@ const ownOf = ({ sounds }: Given) => complete(originals, sounds) as Sounds;
 /** Everything as the app's code has it. */
 export function inPanel(given: Given): Work {
   const own = ownOf(given);
-  const { sounds: named = {}, changes = {} } = given;
+  const { sounds: named = {}, changes = {}, hover } = given;
   const { base, mix, links } = workOf(own, changes.all);
   const set = changes.all ? whole(own, changes.all) : own;
   const all = withChanges({ ...own, ...set }, changes) as Sounds;
@@ -77,6 +77,11 @@ export function inPanel(given: Given): Work {
     edits,
     detached,
     parts: Object.keys(parts).length ? parts : undefined,
+    hover: !!hover || undefined,
+    pointing:
+      typeof hover === "object" && Object.keys(hover).length
+        ? hover
+        : undefined,
   };
 }
 
@@ -84,7 +89,10 @@ function difference(from: Sound, to: Sound): Partial<Sound> {
   const keys = (Object.keys(to) as Key[]).filter(
     (key) => from[key] !== to[key],
   );
-  return Object.fromEntries(keys.map((key) => [key, to[key]]));
+  return {
+    ...Object.fromEntries(keys.map((key) => [key, to[key]])),
+    ...(isReal(from) && !to.real && { real: "none" }),
+  };
 }
 
 const inHundreds = (mix: Mix) =>
@@ -138,10 +146,10 @@ function movedWith(own: Sounds, links: Work["links"]): WholeChange["with"] {
 /** What's changed about all the sounds together. */
 function wholeOf(work: Work, own: Sounds): WholeChange | undefined {
   const { base, mix, links } = work;
-  const preset = presets.find(({ sound }) => same(setFrom(sound), base));
+  const preset = setNames.find((name) => same(setNamed(name), base));
   const start = preset ? base : own;
   const all: WholeChange = {
-    ...(preset && { preset: preset.name as PresetName }),
+    ...(preset && { preset }),
     ...inHundreds({ ...flat, ...mix }),
   };
   const along = movedWith(applyMix(start, mix), links);

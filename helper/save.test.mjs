@@ -24,14 +24,29 @@ const work = realpathSync(mkdtempSync(join(tmpdir(), "tonette-save-")));
 after(() => rmSync(work, { recursive: true, force: true }));
 await build({
   absWorkingDir: repo,
-  entryPoints: ["helper/save.ts"],
-  outfile: join(work, "save.mjs"),
+  entryPoints: ["helper/save.ts", "src/lib/saving.ts"],
+  entryNames: "[name]",
+  outdir: work,
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   format: "esm",
   platform: "node",
   logLevel: "error",
 });
-const { save, asked } = await import(join(work, "save.mjs"));
+const { save: saveIn, asked } = await import(join(work, "save.mjs"));
+const { idOf } = await import(join(work, "saving.mjs"));
+
+/** From a page that has the code that's there now, unless it says otherwise. */
+const upToDate = (tag) =>
+  tag && ("made" in tag || "code" in tag ? tag : { ...tag, made: Infinity });
+const save = (root, request) =>
+  saveIn(root, {
+    ...request,
+    marks: request.marks.map((mark) => ({
+      ...upToDate(mark),
+      ...(mark.through && { through: upToDate(mark.through) }),
+    })),
+  });
 
 let count = 0;
 /** A project with these files, and what saving gives. */
@@ -789,5 +804,331 @@ test("only while the page has the code that's in the file", () => {
     };
     return app.save({}, {}, [mark]).marks.length;
   };
-  assert.deepEqual([save(), save(20), save(-20)], [1, 1, 0]);
+  assert.deepEqual([save(), save(20), save(-20)], [0, 1, 0]);
+});
+
+test("a page with the code from before it saved", () => {
+  const code = `export const Page = () => (
+  <main>
+    <button
+      id="a"
+    >
+      Go
+    </button>
+    <button id="b">Buy</button>
+    <button id="c">Buy</button>
+  </main>
+);
+`;
+  const start = (text = code) => {
+    const app = project({ "a.tsx": text });
+    const file = join(app.root, "a.tsx");
+    const made = statSync(file).mtimeMs + 1;
+    const wait = () => {
+      while (Date.now() < statSync(file).mtimeMs + 5);
+    };
+    /** The page never gets newer code, so it's always these lines. */
+    const put = (id, line, name, hover) => {
+      wait();
+      const text = id === "a" ? "Go" : "Buy";
+      const mark = { key: "k", tag: "button", place: `a.tsx:${line}`, made };
+      return app.save({}, {}, [
+        { ...mark, name, hover, only: true, text, attributes: { id } },
+      ]).marks.length;
+    };
+    return { ...app, file, put, wait };
+  };
+  for (const text of [code, code.replaceAll("\n", "\r\n")]) {
+    const app = start(text);
+    // The first of them moves all that's below it.
+    assert.equal(app.put("a", 3, "open", "off"), 1);
+    assert.equal(app.put("c", 9, undefined, "off"), 1);
+    assert.match(app.read("a.tsx"), /<button data-hover-sound="off" id="c">/);
+    assert.equal(app.put("b", 8, "delete"), 1);
+    assert.match(app.read("a.tsx"), /<button data-sound="delete" id="b">/);
+    assert.equal(app.put("c", 9, undefined, "none"), 1);
+    assert.equal(app.put("a", 3, "tap", "none"), 1);
+    assert.equal(
+      app.read("a.tsx").replaceAll("\r\n", "\n"),
+      code
+        .replace(`id="a"`, `data-sound="tap"\n      id="a"`)
+        .replace(`id="b"`, `data-sound="delete" id="b"`),
+    );
+  }
+
+  // Anyone else's change in between, and it's a guess again.
+  const app = start();
+  assert.equal(app.put("b", 8, "open"), 1);
+  app.wait();
+  writeFileSync(app.file, `// Mine\n${app.read("a.tsx")}`);
+  const mine = app.read("a.tsx");
+  assert.equal(app.put("b", 8, "delete"), 0);
+  assert.equal(app.put("c", 9, "delete"), 0);
+  assert.equal(app.read("a.tsx"), mine);
+});
+
+test("a page that says which code it has, and not since when", () => {
+  const button = `<button>Go</button>`;
+  const code = `const All = () => (\n  <p>\n    ${button}\n    ${button}\n  </p>\n);\n`;
+  const start = (text = code) => {
+    const app = project({ "a.tsx": text });
+    const put = (line, name, version) =>
+      app.save({}, {}, [
+        {
+          key: "k",
+          name,
+          tag: "button",
+          place: `a.tsx:${line}`,
+          only: true,
+          text: "Go",
+          attributes: {},
+          ...version,
+        },
+      ]).marks.length;
+    return { ...app, put };
+  };
+  const code1 = { code: idOf(code) };
+  const app = start(code.replaceAll("\n", "\r\n"));
+  assert.equal(app.put(4, "open", code1), 1);
+  assert.match(app.read("a.tsx"), /<button>Go[^]*<button data-sound="open">/);
+  // From before that was written, and then with it.
+  assert.equal(app.put(3, "tap", code1), 1);
+  const code2 = { code: idOf(app.read("a.tsx")) };
+  assert.equal(app.put(3, "delete", code2), 1);
+  assert.match(app.read("a.tsx"), /"delete">Go[^]*"open">Go/);
+
+  // The same line is another one of them once someone adds one.
+  const other = start();
+  const added = code.replace(button, `${button}\n    ${button}`);
+  writeFileSync(join(other.root, "a.tsx"), added);
+  assert.equal(other.put(4, "open", code1), 0);
+  // Not even if it's said to be new.
+  assert.equal(other.put(4, "open", { ...code1, made: Infinity }), 0);
+  assert.equal(other.put(4, "open", { made: undefined }), 0);
+  assert.equal(other.read("a.tsx"), added);
+});
+
+test("takes a data-sound out again", () => {
+  const tags = [
+    `<button>Go</button>`,
+    `<button id="b">Go</button>`,
+    `<button\n    id="b"\n    type="button"\n  >\n    Go\n  </button>`,
+  ];
+  for (const tag of tags) {
+    const app = project({
+      "a.tsx": `export const A = () => (\n  ${tag}\n);\n`,
+    });
+    const put = (name) => {
+      const mark = { key: "k", name, tag: "button", place: "a.tsx:2" };
+      const attributes = {
+        ...(tag.includes("id=") && { id: "b" }),
+        ...(tag.includes("type=") && { type: "button" }),
+      };
+      const all = { ...mark, only: true, text: "Go", attributes };
+      assert.ok(asked({ given: {}, next: {}, marks: [all] }));
+      return app.save({}, {}, [all]).marks.length;
+    };
+    // There's none yet.
+    assert.equal(put(null), 0);
+    assert.equal(put("like"), 1);
+    assert.match(app.read("a.tsx"), /data-sound="like"/);
+    assert.equal(put(null), 1);
+    app.untouched();
+  }
+});
+
+test("hover sounds: on and off in a tag", () => {
+  const on = { given: false, next: true };
+  const off = { given: true, next: false };
+  const turn = (tag, hover, next = {}) => {
+    const app = project({
+      "app/layout.tsx": `import { Sounds } from "tonette";\n\nexport default () => ${tag};\n`,
+    });
+    const said = save(app.root, { given: {}, next, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return [
+      said.why ?? app.read("app/layout.tsx").match(/<Sounds[^]*?\/>/)[0],
+      said.wrote,
+    ];
+  };
+  assert.deepEqual(turn("<Sounds />", on), ["<Sounds hover />", true]);
+  assert.deepEqual(turn("<Sounds hover />", off), ["<Sounds />", true]);
+  assert.deepEqual(turn("<Sounds links hover typing />", off), [
+    "<Sounds links typing />",
+    true,
+  ]);
+  assert.deepEqual(
+    turn("<Sounds hover={false} />", on)[0],
+    "<Sounds hover={true} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds hover={true} />", off)[0],
+    "<Sounds hover={false} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds\n  links\n  typing\n/>", on)[0],
+    "<Sounds\n  hover\n  links\n  typing\n/>",
+  );
+  assert.deepEqual(
+    turn("<Sounds />", on, { tap: { decay: 90 } })[0],
+    "<Sounds hover changes={changes} />",
+  );
+  assert.deepEqual(
+    turn("<Sounds hover />", off, { tap: { decay: 90 } })[0],
+    "<Sounds changes={changes} />",
+  );
+  // What it can't be sure about, or isn't what the page has.
+  assert.deepEqual(turn("<Sounds hover={loud} />", on), ["unclear", false]);
+  assert.deepEqual(turn("<Sounds {...props} />", on), ["unclear", false]);
+  assert.deepEqual(turn("<Sounds hover />", on), ["different", false]);
+  assert.deepEqual(turn("<Sounds />", off), ["different", false]);
+  assert.deepEqual(turn("<><Sounds /><Sounds /></>", on), ["unclear", false]);
+});
+
+test("hover sounds: on and off without React", () => {
+  const on = { given: false, next: true };
+  const off = { given: true, next: false };
+  const turn = (call, hover, next = {}) => {
+    const app = project({
+      "src/main.ts": `import { start } from "tonette/vanilla";\n\n${call};\n`,
+    });
+    const said = save(app.root, { given: {}, next, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return said.why ?? app.read("src/main.ts").match(/start\([^]*\)/)[0];
+  };
+  assert.equal(turn("start()", on), "start({ hover: true })");
+  assert.equal(turn("start({})", on), "start({ hover: true })");
+  assert.equal(
+    turn("start({ links: true })", on),
+    "start({ links: true, hover: true })",
+  );
+  assert.equal(
+    turn("start({\n  links: true,\n})", on),
+    "start({\n  links: true,\n  hover: true,\n})",
+  );
+  assert.equal(turn("start({ hover: true })", off), "start({ hover: false })");
+  assert.equal(
+    turn("start()", on, { tap: { decay: 90 } }),
+    "start({ hover: true, changes })",
+  );
+  assert.equal(turn("start({ hover })", on), "unclear");
+  assert.equal(turn("start(options)", on), "unclear");
+});
+
+test("hover sounds: with changes that are there already", () => {
+  const text = `import type { Changes } from "tonette";\n\nexport const changes: Changes = {\n  tap: { decay: 90 },\n};\n`;
+  const given = { tap: { decay: 90 } };
+  const hover = { given: false, next: true };
+  const app = withFile(text);
+  assert.equal(
+    save(app.root, { given, next: given, marks: [], hover }).wrote,
+    true,
+  );
+  assert.equal(app.read("app/sound-changes.ts"), text);
+  assert.match(
+    app.read("app/layout.tsx"),
+    /<Sounds hover changes=\{changes\} \/>/,
+  );
+  const both = withFile(text);
+  save(both.root, { given, next: { tap: { decay: 120 } }, marks: [], hover });
+  assert.match(both.read("app/sound-changes.ts"), /decay: 120/);
+  assert.match(both.read("app/layout.tsx"), /<Sounds hover changes/);
+  // The page started with something else.
+  const other = withFile(text);
+  assert.equal(
+    save(other.root, { given: {}, next: {}, marks: [], hover }).why,
+    "different",
+  );
+  other.untouched();
+  assert.ok(asked({ given, next: given, marks: [], hover }).hover.next);
+  assert.equal(
+    asked({ given, next: given, marks: [], hover: { given: "a", next: 1 } }),
+    undefined,
+  );
+});
+
+test("hover sounds: some kinds of things that differ", () => {
+  const some = { tap: false };
+  const turn = (tag, given, next) => {
+    const app = project({
+      "app/layout.tsx": `import { Sounds } from "tonette";\n\nexport default () => ${tag};\n`,
+    });
+    const hover = { given, next };
+    const said = save(app.root, { given: {}, next: {}, marks: [], hover });
+    if (!said.changes) app.untouched();
+    return said.why ?? app.read("app/layout.tsx").match(/<Sounds[^]*?\/>/)[0];
+  };
+  const tag = "<Sounds hover={{ tap: false }} />";
+  assert.equal(turn("<Sounds />", false, some), tag);
+  assert.equal(turn("<Sounds hover />", true, some), tag);
+  assert.equal(turn("<Sounds hover={true} links />", true, some).length, 39);
+  assert.equal(turn(tag, some, true), "<Sounds hover />");
+  assert.equal(turn(tag, some, false), "<Sounds hover={false} />");
+  assert.equal(
+    turn(tag, some, { tap: false, "my-tile": true }),
+    `<Sounds hover={{ tap: false, "my-tile": true }} />`,
+  );
+  assert.equal(turn(tag, true, false), "different");
+  assert.equal(turn("<Sounds hover={{ ...some }} />", some, true), "unclear");
+  assert.equal(turn("<Sounds hover={{ tap: 1 }} />", some, true), "unclear");
+  assert.equal(turn("<Sounds hover={{}} />", true, some), tag);
+
+  const app = project({
+    "src/main.ts": `import { start } from "tonette/vanilla";\n\nstart({ hover: true });\n`,
+  });
+  save(app.root, {
+    given: {},
+    next: {},
+    marks: [],
+    hover: { given: true, next: some },
+  });
+  assert.match(
+    app.read("src/main.ts"),
+    /start\(\{ hover: \{ tap: false \} \}\)/,
+  );
+});
+
+test("an element's own hover sound: off, on and as it was", () => {
+  const app = page();
+  const mark = (hover, more) =>
+    at(`<button className="a"`, {
+      ...just("Save it"),
+      name: undefined,
+      hover,
+      ...more,
+    });
+  const with_ = (said) =>
+    PAGE.replace(`<button className="a"`, `<button${said} className="a"`);
+  const put = (...marks) => app.save({}, {}, marks).marks.length;
+  assert.equal(put(mark("off")), 1);
+  assert.equal(app.read("src/page.tsx"), with_(` data-hover-sound="off"`));
+  assert.equal(put(mark("on")), 1);
+  assert.equal(app.read("src/page.tsx"), with_(` data-hover-sound="on"`));
+  assert.equal(put(mark("none")), 1);
+  assert.equal(app.read("src/page.tsx"), PAGE);
+  // It isn't written there, so what says it is somewhere else.
+  assert.equal(put(mark("none")), 0);
+  // Both at once, or neither.
+  assert.equal(put(mark("off", { name: "copy" })), 1);
+  assert.equal(
+    app.read("src/page.tsx"),
+    with_(` data-sound="copy" data-hover-sound="off"`),
+  );
+  assert.equal(put(mark("on", { name: "copy" })), 0);
+  assert.equal(
+    app.read("src/page.tsx"),
+    with_(` data-sound="copy" data-hover-sound="off"`),
+  );
+});
+
+test("what may be asked about hover sounds", () => {
+  const mark = at("<Fancy", { name: undefined });
+  const ask = (more, hover) =>
+    asked({ given: {}, next: {}, marks: [{ ...mark, ...more }], hover });
+  assert.ok(ask({ hover: "off" }));
+  assert.equal(ask({}), undefined);
+  assert.equal(ask({ hover: `off" onClick="x` }), undefined);
+  assert.ok(ask({ hover: "on" }, { given: true, next: { tap: false } }));
+  for (const next of [{ tap: "x" }, { "a b": true }, [true], null, "on"])
+    assert.equal(ask({ hover: "on" }, { given: true, next }), undefined);
 });

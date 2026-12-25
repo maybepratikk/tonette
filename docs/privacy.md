@@ -18,21 +18,25 @@ What it keeps, in the browser's `localStorage`:
 | Entry               | What it holds                                                     | Where                  |
 | ------------------- | ----------------------------------------------------------------- | ---------------------- |
 | `tonette-muted`     | That someone muted the app. It's only there while muted           | Live, and on localhost |
+| `tonette-volume`    | How loud someone wants it. It's only there while it's turned down | Live, and on localhost |
 | `ui-sounds`         | What you changed in the panel                                     | On localhost           |
 | `ui-sounds-history` | Your last 100 steps, for undo                                     | On localhost           |
 | `tonette-code`      | The sounds your code had last time, to tell when it changed       | On localhost           |
 | `tonette-place`     | Where you dragged the panel                                       | On localhost           |
 | `tonette-heard`     | Which buttons played which sounds, with their labels              | On localhost           |
 | `tonette-used`      | Which sounds your app uses, and when each was last seen           | On localhost           |
+| `tonette-fine`      | Which buttons are right with a Tap, with their labels             | On localhost           |
 | `tonette-update`    | When npm was last asked, the version it gave, and one you've seen | On localhost           |
 
-So for the people who use your app there's one entry, and only if they mute it.
+So for the people who use your app there are two entries at most, and only if they mute it or turn it down.
 
 **While you build,** the panel looks up which file a component is in, so that **Copy prompt** can name it. It asks your own development server for that.
 
-**Once a day,** from version 0.1.2, the panel asks npm which version of Tonette is the newest, on localhost only. npm sees your IP address and browser, as it does with any request. It isn't told which app or page you're on, and we don't see it at all. If you'd rather not, block `registry.npmjs.org` for localhost. Everything else still works.
+**When you open your app, come back to it or open the panel,** the panel asks npm which version of Tonette is the newest, on localhost only. That's once a minute at most, and every ten minutes on a page you stay on. Versions 0.1.2 to 0.1.4 ask once a day. npm sees your IP address and browser, as it does with any request. It isn't told which app or page you're on, and we don't see it at all. If you'd rather not, block `registry.npmjs.org` for localhost. Everything else still works.
 
 **When you press Update,** the panel asks the [helper](toolbar.md#update-it) in your own development server, if you added it. That runs your package manager, which gets the new version from npm. Until the page has loaded again, `tonette-updating` in session storage has its number.
+
+**When you press Save,** from version 0.1.5, the panel gives the same helper your changes, and for elements you picked the place in your code, the words on them and their attributes. That stays on your computer: the helper writes it in your project's files. For a few seconds `tonette-saved` in session storage says that it was just done, so the panel is open again if the page reloads.
 
 **What you copy** is a list of sound changes. It can quote a short label from your page, like the word on a button, to say which one you mean. It never has what's typed in a field. Read it before you paste it, as your agent sends what it reads to its own provider.
 

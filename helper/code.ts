@@ -319,18 +319,32 @@ export function toBecome(
   return edits;
 }
 
+const endingsOf = (text: string) => (added: string) =>
+  text.includes("\r\n") ? added.replace(/\r?\n/g, "\r\n") : added;
+
+/** Where a place in the text is after these, if it's still there. */
+export function moved(text: string, edits: Edit[], place: number) {
+  const asIn = endingsOf(text);
+  let by = 0;
+  for (const { start, end, text } of edits) {
+    if (start > place) continue;
+    if (end > place) return undefined;
+    by += asIn(text).length - (end - start);
+  }
+  return place + by;
+}
+
 /** The text with all of these put in. */
 export function withEdits(text: string, edits: Edit[]) {
   let made = text;
   let from = Infinity;
-  const isWindows = text.includes("\r\n");
+  const asIn = endingsOf(text);
   const last = edits
     .map((edit, i) => ({ ...edit, i }))
     .sort((a, b) => b.start - a.start || b.end - a.end || b.i - a.i);
   for (const { start, end, text } of last) {
     if (end > from) unclear("Two changes in one place.");
-    const said = isWindows ? text.replace(/\r?\n/g, "\r\n") : text;
-    made = made.slice(0, start) + said + made.slice(end);
+    made = made.slice(0, start) + asIn(text) + made.slice(end);
     from = start;
   }
   return made;
