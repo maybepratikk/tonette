@@ -142,7 +142,7 @@ export function SectionNav({
             className="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain px-2"
           >
             <ul>
-              {sections.map(({ id, title, items = [], lit }) => {
+              {sections.map(({ id, title, items = [], lit }, i) => {
                 const at = items.findIndex((item) => item.id === current);
                 const here = at >= 0 || id === current;
                 return (
@@ -153,6 +153,8 @@ export function SectionNav({
                       onClick={(e) => go(e, items[0]?.id ?? id, id)}
                       className={cn(
                         "flex h-6.5 items-center transition-colors duration-150 ease-out hover:text-foreground",
+                        // The first stays on one line with the page's title.
+                        crowded && i > 0 && "low:h-6",
                         here || lit
                           ? "text-foreground"
                           : "text-muted-foreground",

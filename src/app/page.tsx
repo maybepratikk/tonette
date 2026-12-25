@@ -5,6 +5,7 @@ import { Checker } from "@/components/checker";
 import { Downloads } from "@/components/downloads";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
+import { MatchSite } from "@/components/match-site";
 import { MeltedName } from "@/components/melted-name";
 import { PageSounds } from "@/components/page-sounds";
 import { textLinkClass } from "@/components/outside-link";
@@ -32,6 +33,7 @@ const sections: Section[] = [
   })),
   { id: "motion", title: "Sound and motion" },
   { id: "check", title: "Sound checker" },
+  { id: "match", title: "Match a site" },
   { id: "how", title: "How it works" },
   { id: "install", title: "Install", lit: true },
   { id: "reference", title: "Reference" },
@@ -79,6 +81,8 @@ export default async function Home() {
           <SoundMotion />
 
           <Checker />
+
+          <MatchSite />
 
           <HowItWorks />
 
