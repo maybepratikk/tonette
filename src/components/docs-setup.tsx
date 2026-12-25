@@ -5,7 +5,7 @@ import { command, prompt, SetupFiles } from "@/components/setup-files";
 import { track } from "@/lib/track";
 
 const copied = (method: "agent" | "manual", what: string) =>
-  track("install_copy", { method, what });
+  track("install_copy", { method, what, place: "docs" });
 
 /** What to paste to a coding agent, as in Install on the home page. */
 export function ForAgent() {

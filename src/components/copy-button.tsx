@@ -8,20 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import { Swap } from "@/components/swap";
 
-/** Copies text, and says so for two seconds. */
-export function CopyButton({
-  text,
-  label,
-  onCopied,
-  variant = "quiet",
-  className,
-}: {
-  text: () => string;
-  label: string;
-  onCopied?: () => void;
-  variant?: "primary" | "quiet";
-  className?: string;
-}) {
+/** Copies text, and tells how that went for two seconds. */
+export function useCopy(text: () => string, onCopied?: () => void) {
   const [told, setTold] = useState(false);
   const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -39,6 +27,24 @@ export function CopyButton({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setTold(false), 2000);
   };
+  return { told, failed, copy };
+}
+
+/** Copies text, and says so for two seconds. */
+export function CopyButton({
+  text,
+  label,
+  onCopied,
+  variant = "quiet",
+  className,
+}: {
+  text: () => string;
+  label: string;
+  onCopied?: () => void;
+  variant?: "primary" | "quiet";
+  className?: string;
+}) {
+  const { told, failed, copy } = useCopy(text, onCopied);
 
   return (
     <button

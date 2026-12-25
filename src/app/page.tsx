@@ -5,11 +5,11 @@ import { Checker } from "@/components/checker";
 import { Downloads } from "@/components/downloads";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
-import { MatchSite } from "@/components/match-site";
 import { MeltedName } from "@/components/melted-name";
 import { PageSounds } from "@/components/page-sounds";
 import { textLinkClass } from "@/components/outside-link";
 import { Panel } from "@/components/panel";
+import { QuickInstall } from "@/components/quick-install";
 import { SectionNav, type Section } from "@/components/section-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
@@ -71,7 +71,7 @@ export default async function Home() {
                 .
               </p>
             </div>
-            <MatchSite />
+            <QuickInstall />
           </header>
 
           <Examples />
