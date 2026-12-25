@@ -9,7 +9,7 @@ import { site } from "@/lib/site";
 export const metadata = pageMetadata({
   title: "Guides to UI sounds",
   description:
-    "Short guides to sound in web apps, with code to copy: click sounds on React buttons, and interface sounds in Next.js.",
+    "Short guides to sound in web apps, with code to copy: click sounds on React buttons, interface sounds in Next.js, and Tonette beside use-sound and Howler.js.",
   path: "/guides",
 });
 

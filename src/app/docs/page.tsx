@@ -10,6 +10,7 @@ import { guides, site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Docs",
+  tab: "Tonette Docs: Zero-Dependency Web Audio UI Sounds for React and Next.js",
   description: `How to add UI sound effects to your React app with ${site.name}: install it, tune the sounds, play them from your code and let people mute them.`,
   path: "/docs",
 });
@@ -151,7 +152,7 @@ export default function Docs() {
   return (
     <TextPage
       path="/docs"
-      title="Docs"
+      title="Tonette docs"
       about="From one line to an app with its own sounds. This is what most people need, and the guides at the end have the rest."
       sections={sections}
       className="gap-20"

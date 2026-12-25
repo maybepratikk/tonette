@@ -17,20 +17,24 @@ export function pageMetadata({
   title,
   description,
   path,
+  tab,
 }: {
   title: string;
   description: string;
   path: string;
+  /** The browser tab, when it isn't "title: Tonette". */
+  tab?: string;
 }): Metadata {
+  const named = tab ?? `${title}: ${site.name}`;
   return {
-    title: `${title}: ${site.name}`,
+    title: tab ? { absolute: tab } : named,
     description,
     alternates: { canonical: path },
     openGraph: {
       type: "website",
       url: path,
       siteName: site.name,
-      title: `${title}: ${site.name}`,
+      title: named,
       description,
       locale: "en_US",
       images: picture,
