@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test helper/*.test.mjs src/lib/struck/*.test.mjs toolbar/*.test.mjs",
-    "build:package": "node package/build.mjs"
+    "build:package": "node package/build.mjs",
+    "examples": "node examples/install.mjs"
   },
   "dependencies": {
     "allo-font": "^1.2.5",
