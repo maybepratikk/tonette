@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import { keyFor } from "./key";
 import { answering } from "./lazy";
+import { addLines, type Config } from "./lines";
 
 const PATH = "/__tonette";
 
@@ -28,6 +29,9 @@ export function tonette() {
       const address = `${PATH}?key=${key}`;
       return { define: { __TONETTE_HELPER__: JSON.stringify(address) } };
     },
+    // So that Save knows which element of a Vue template it is.
+    configResolved: (config: Config & { root: string }) =>
+      addLines(config, config.root),
     configureServer(server: Server) {
       // With what was prepared from the old version made again.
       const answer = answering(

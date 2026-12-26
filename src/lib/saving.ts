@@ -3,9 +3,36 @@ import type { Changes, Hover } from "./changes";
 // What the panel and the helper in the app's dev server say to each other when
 // someone presses Save.
 
+/**
+ * What says where a Vue element is written, during development only: an
+ * attribute on the element, and a key in the props of a component, as Vue warns
+ * about attributes that it can't hand on. Each is what `markOf` gives.
+ */
+export const AT = "data-tonette-at";
+export const AT_KEY = "tonette-at";
+/** The same once more, for a component that's all there is in a template. */
+export const ROOT_KEY = "tonette-root";
+
+export const markOf = (
+  file: string,
+  { line, column }: { line: number; column: number },
+  code: string,
+) => `${file}:${line}:${column} ${code}`;
+
+/** What that said, or nothing if it's anything else. */
+export function readMark(mark: unknown) {
+  const [, file, line, column, code] =
+    (typeof mark === "string" && mark.match(/^(.+):(\d+):(\d+) (\w+)$/)) || [];
+  return file
+    ? { file, line: Number(line), column: Number(column), code }
+    : undefined;
+}
+
 export interface Tag {
   /** Where it starts, as in src/card.tsx:12. */
   place: string;
+  /** Where in that line, from 1, if it can tell. */
+  column?: number;
   /**
    * When the page got the code that says so, if it can tell. In a file that was
    * written after that, it can be on another line.
