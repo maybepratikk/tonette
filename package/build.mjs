@@ -400,6 +400,7 @@ const [helper, saver] = await Promise.all(
     {
       next: "helper/next.ts",
       vite: "helper/vite.ts",
+      nuxt: "helper/nuxt.ts",
       helper: "helper/answer.ts",
     },
     { save: "helper/save.ts" },
@@ -454,6 +455,12 @@ writeFileSync(
 export declare function tonette(): { name: string };
 `,
 );
+writeFileSync(
+  join(out, "nuxt.d.ts"),
+  `/** For \`modules\` in the Nuxt config, so that Update in the panel installs it. */
+export default function tonette(options: unknown, nuxt: any): void;
+`,
+);
 writeFileSync(join(out, "vanilla.d.ts"), vanillaTypes);
 writeFileSync(
   join(out, "plain.d.ts"),
@@ -488,6 +495,7 @@ writeFileSync(
         "react",
         "nextjs",
         "vue",
+        "nuxt",
         "typescript",
         "micro-interactions",
         "design-engineering",
@@ -509,6 +517,7 @@ writeFileSync(
         "./plain": { types: "./plain.d.ts", default: "./plain.js" },
         "./next": { types: "./next.d.ts", default: "./next.js" },
         "./vite": { types: "./vite.d.ts", default: "./vite.js" },
+        "./nuxt": { types: "./nuxt.d.ts", default: "./nuxt.js" },
         "./package.json": "./package.json",
       },
       files: ["*.js", "*.d.ts", "CHANGELOG.md", "THIRD-PARTY-LICENSES.txt"],
