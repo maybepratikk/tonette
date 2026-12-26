@@ -133,6 +133,7 @@ package/                     what's published on npm: its entries, README and bu
 toolbar/                     what listens to an app, and the panel in it
 helper/                      what an app's dev server runs, for Update and Save
 examples/                    two apps to test the package in, with Vue and with Nuxt
+skills/tonette/              what a coding agent reads to set the package up
 src/
   app/
     page.tsx                 the site

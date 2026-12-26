@@ -49,7 +49,7 @@ import { Sounds } from "tonette";
 
 Add `<Sounds />` once, to the file that wraps every page. Start your app and press something. It has a sound.
 
-With Next.js or Vite, add its helper to your config too. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version, in one press each:
+With Next.js, Vite or Nuxt, add its helper to your config too. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version, in one press each:
 
 ```ts
 // next.config.ts
@@ -63,6 +63,11 @@ export default withTonette(nextConfig);
 import { tonette } from "tonette/vite";
 
 export default defineConfig({ plugins: [react(), tonette()] });
+```
+
+```ts
+// nuxt.config.ts, from version 0.1.6
+export default defineNuxtConfig({ modules: ["tonette/nuxt"] });
 ```
 
 Give your coding agent this line, in your project, if you'd rather it do the install:
