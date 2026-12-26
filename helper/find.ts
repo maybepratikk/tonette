@@ -9,6 +9,7 @@ import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import type * as Tree from "@babel/types";
 import { packageName } from "@/lib/site";
 import { Broken, plain, read, Unclear, within, type Node } from "./code";
+import { tagsIn, templateOf, type Tag } from "./template";
 
 // Finds the one place in a project where Tonette starts, and the object with
 // its `changes`. If it can't be sure, it says so and nothing is changed.
@@ -26,9 +27,15 @@ export interface File {
   tree: Tree.Program;
 }
 
+/** Where `~/…` and the like lead, by what comes before the slash. */
+export type Aliases = Record<string, string>;
+
 export class Project {
   private files = new Map<string, File>();
-  constructor(readonly root: string) {}
+  constructor(
+    readonly root: string,
+    private readonly aliases: Aliases = {},
+  ) {}
 
   /** Whether a path is in the project, and not in something it installed. */
   has(path: string) {
@@ -93,6 +100,15 @@ export class Project {
 
   /** Where `@/…` and the like can lead, by its tsconfig or jsconfig. */
   private aliased(source: string): string[] {
+    const [start] = source.split("/");
+    if (Object.hasOwn(this.aliases, start)) {
+      let folder = this.aliases[start];
+      try {
+        // As the project's own folder is known by where it really is.
+        folder = realpathSync(folder);
+      } catch {}
+      return [join(folder, source.slice(start.length))];
+    }
     for (const name of [
       "tsconfig.json",
       "tsconfig.app.json",
@@ -133,11 +149,20 @@ export class Project {
   }
 }
 
-/** Where Tonette starts: `<Sounds />`, or `start()` without React. */
+/** Where Tonette starts: `<Sounds />`, or `start()` without React or Vue. */
 export interface Start {
   file: File;
   node: Node & (Tree.JSXOpeningElement | Tree.CallExpression);
   /** What it's imported from. */
+  from: string;
+}
+/** The same in the template of a .vue file. */
+export interface TagStart {
+  file: File;
+  tag: Tag;
+  /** What it's in there. */
+  around: Tag[];
+  isSetup: boolean;
   from: string;
 }
 
@@ -156,9 +181,13 @@ function imported({ tree }: File, name: string, from: string[]) {
 }
 
 const MODULES = [`${packageName}/vanilla`, `${packageName}/plain`];
+const FOR_VUE = `${packageName}/vue`;
 
-export function startsIn(project: Project): Start[] {
-  const found: Start[] = [];
+/** my-card, for MyCard. */
+const inTag = (name: string) => name.replace(/\B([A-Z])/g, "-$1").toLowerCase();
+
+export function startsIn(project: Project): (Start | TagStart)[] {
+  const found: (Start | TagStart)[] = [];
   for (const path of project.containing(packageName)) {
     let file: File;
     try {
@@ -171,9 +200,15 @@ export function startsIn(project: Project): Start[] {
           : new Unclear("Can't read a file that may have it.");
       continue;
     }
-    const element = imported(file, "Sounds", [packageName]);
+    const element = imported(file, "Sounds", [packageName, FOR_VUE]);
     const call = imported(file, "start", MODULES);
     if (!element && !call) continue;
+    if (element && /\.vue$/.test(path)) {
+      const { children, isSetup } = templateOf(project, path, file.text);
+      for (const { tag, around } of tagsIn(children))
+        if (tag.tag === element.name || tag.tag === inTag(element.name))
+          found.push({ file, tag, around, isSetup, from: element.from });
+    }
     for (const { node } of within(file.tree as unknown as Node)) {
       const isIt =
         (element &&

@@ -174,6 +174,39 @@ export function useSelection({
       plays,
     );
 
+  /** Finds out where these are in the code, as it's now. */
+  const locate = (scopes: Pick<Scope, "key" | "part" | "elements">[]) => {
+    for (const { key, part, elements } of new Set(scopes)) {
+      if (!part?.where) continue;
+      lookingFor(
+        placeOf(part.where, elements()).then((at) => {
+          Object.assign(part.where!, { at });
+          learn(key!, { at });
+        }),
+      );
+    }
+  };
+  /** The same for all that was found of what was selected. */
+  const locateAll = (found: Picked) => {
+    locate(found.plays.flatMap(({ scopes }) => scopes).concat(found.scopes));
+    // The files it's in take a moment to look up.
+    void Promise.all([
+      sourceOf(found.origin.insideAt ?? found.origin.inside),
+      sourceOf(found.origin.siteAt ?? found.origin.site ?? found.origin.file),
+    ]).then(([inside, used]) => {
+      const scopes = found.plays.flatMap(({ scopes }) => scopes);
+      for (const { id, key, part } of new Set([...scopes, ...found.scopes])) {
+        if (!part?.where) continue;
+        const where =
+          id === "all" && inside
+            ? { source: inside, used }
+            : { source: used, used: undefined };
+        Object.assign(part.where, where);
+        learn(key!, where);
+      }
+    });
+  };
+
   // What's on the page of it, looked for again now and then. When none of it
   // is there any more, there's nothing to be on.
   const [elements, setElements] = useState<Element[]>([]);
@@ -206,6 +239,8 @@ export function useSelection({
           setTaken(next);
           if (!next.plays.some(({ scopes }) => scopes.some(isIt)))
             begin(next.plays[next.first]);
+          // It's a new one, that Save knows no place of yet.
+          locateAll(next);
           return;
         }
       }
@@ -249,18 +284,6 @@ export function useSelection({
     setShowing(false);
     if (covers()) show(false);
   };
-  /** Finds out where these are in the code, as it's now. */
-  const locate = (scopes: Pick<Scope, "key" | "part" | "elements">[]) => {
-    for (const { key, part, elements } of new Set(scopes)) {
-      if (!part?.where) continue;
-      lookingFor(
-        placeOf(part.where, elements()).then((at) => {
-          Object.assign(part.where!, { at });
-          learn(key!, { at });
-        }),
-      );
-    }
-  };
   const onPick = (element: Element, keyboard: boolean) => {
     cancel();
     setAdjusting(false);
@@ -282,23 +305,7 @@ export function useSelection({
     begin(found.plays[found.first]);
     if (keyboard)
       setTimeout(() => row.current?.querySelector("button")?.focus(), 50);
-    locate(found.plays.flatMap(({ scopes }) => scopes).concat(found.scopes));
-    // The files it's in take a moment to look up.
-    void Promise.all([
-      sourceOf(found.origin.insideAt ?? found.origin.inside),
-      sourceOf(found.origin.siteAt ?? found.origin.site ?? found.origin.file),
-    ]).then(([inside, used]) => {
-      const scopes = found.plays.flatMap(({ scopes }) => scopes);
-      for (const { id, key, part } of new Set([...scopes, ...found.scopes])) {
-        if (!part?.where) continue;
-        const where =
-          id === "all" && inside
-            ? { source: inside, used }
-            : { source: used, used: undefined };
-        Object.assign(part.where, where);
-        learn(key!, where);
-      }
-    });
+    locateAll(found);
   };
   /** Gives one that has no fitting sound the one that would. */
   const fix = (one: Missing) => {

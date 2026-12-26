@@ -58,6 +58,7 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 | File           | What it is                                                               |
 | -------------- | ------------------------------------------------------------------------ |
 | `index.js`     | `<Sounds />`, `<SoundSettings />` and `play`, for React                  |
+| `vue.js`       | The same for Vue, on top of `start`. Vue itself is the app's own         |
 | `vanilla.js`   | The same without React, with `start` in place of `<Sounds />`            |
 | `plain.js`     | That, for a page nothing builds: the address says if it's in development |
 | `shared-*`     | What those have in common, and the maths for a whole set, when it's used |
@@ -93,13 +94,19 @@ To add one:
 
 `toolbar/newest.ts` asks npm for the newest version, for the panel's notice. It's the only request the package makes to anywhere but the app's own server, and `index.js` must never have it.
 
-`helper/` is what the app's dev server runs, for **Update**. `next.ts` and `vite.ts` put it there, `answer.ts` decides who may ask for what, and `install.ts` runs the package manager. `toolbar/helper.ts` is the panel's side: it finds the helper by a value both of them fill in, waits for the server to start again, and loads the page. An app that updates still runs the old helper until then, so what the two say to each other has to stay the same.
+`helper/` is what the app's dev server runs, for **Update**. `next.ts`, `vite.ts` and `nuxt.ts` put it there, `answer.ts` decides who may ask for what, and `install.ts` runs the package manager. `toolbar/helper.ts` is the panel's side: it finds the helper by a value both of them fill in, waits for the server to start again, and loads the page. An app that updates still runs the old helper until then, so what the two say to each other has to stay the same.
+
+In Vite it answers on the dev server itself. Next.js has no room for it, and Nuxt can answer a page before Vite does, so there `server.ts` gives it an address of its own on this computer, with a port that's the same for a project each time.
 
 Only the app's own page may ask for something. `key.ts` makes a key for each project, kept in `node_modules/.cache/tonette`, and the address the page is given has it. Asking which version it is works without, as a page from before an update has an old address.
 
 The same helper does **Save**. `toolbar/save.ts` works out what `changes` have to be and which elements need a `data-sound`, with the file and line of each. `save.ts` finds where the sounds start, checks that the code has what the page plays, and puts in only what differs, with `code.ts` to read and edit and `find.ts` to follow imports. The panel then takes that as the code's own (`savedAs` and `adopt` in `src/lib/store.ts`), so undo still goes back through a save. If a file can't be read, `why` is `"broken"` with its name, and `wrote` says whether anything was written at all, so the panel never says Saved when nothing was. Its parser is Babel's, in a file of its own that's only loaded for the first save.
 
-`package/settings.ts` is the switch and the volume slider that apps can show the people who use them. `<SoundSettings />` and `soundSettings` are both made from it.
+Vue only says which file an element is from, and Save has to know which of several buttons it is. So `lines.ts` adds a step to Vue's compiler, through the options of its Vite plugin, during development only. It puts the file, line, column and an id of the code on each element, as `data-tonette-at`. A component has the same in its props under a `Symbol`, as Vue warns about attributes that it can't hand on. What's rendered on a server has it on the elements only.
+
+`template.ts` reads a template with the `vue/compiler-sfc` that the app has itself, so none is in the package. Its places count from the start of the `.vue` file, so `code.ts` edits it like any other. `vue.ts` knows where `<Sounds>` has its `changes`, and whether a component hands on what's written on it.
+
+`package/settings.ts` is the switch and the volume slider that apps can show the people who use them. `<SoundSettings />`, for React and for Vue, and `soundSettings` are all made from it.
 
 `toolbar/missing.tsx` finds what has no fitting sound yet. It goes by words, so it only lists what's easy to read, and forgets what someone says is only a press.
 
@@ -124,6 +131,9 @@ The first two keys use the name the project had at first, so what people saved t
 docs/                        these guides, and their pictures in images/
 package/                     what's published on npm: its entries, README and build
 toolbar/                     what listens to an app, and the panel in it
+helper/                      what an app's dev server runs, for Update and Save
+examples/                    two apps to test the package in, with Vue and with Nuxt
+skills/tonette/              what a coding agent reads to set the package up
 src/
   app/
     page.tsx                 the site

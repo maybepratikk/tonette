@@ -16,7 +16,7 @@ From nothing to an app with its own sounds. Installing takes a minute. The rest 
 
 ## What you need
 
-- An app with **React 18 or newer**, such as one made with Next.js or Vite. For Vue, Svelte or a plain page, there's [a line without React](using-the-sounds.md#without-react).
+- An app with **React 18 or newer**, such as one made with Next.js or Vite, or with **Vue 3**, also in Nuxt 4. For Svelte or a plain page, there's [a line without React](using-the-sounds.md#without-react).
 - **Headphones or speakers.** The sounds are quiet on purpose.
 
 You don't need an account, a key or this repository.
@@ -32,6 +32,12 @@ Install tonette, set it up in my app and give each moment its own sound, as its 
 ```
 
 The package's README has what an agent needs to know. It also gives [moments in your app](../package/README.md#where-each-sound-goes) their own sound, like a finished save or a failed one, so look through what it changed.
+
+There's also a [skill](../skills/tonette/SKILL.md), for agents that take them. It knows the setup for React, Next.js, Vue, Nuxt, Svelte and others, so your agent also thinks of Tonette when you only ask for sounds:
+
+```bash
+npx skills add maybepratikk/tonette
+```
 
 ### By hand
 
@@ -54,6 +60,8 @@ Then add `<Sounds />` once, in the file that wraps every page:
 | Next.js, Pages Router  | `pages/_app.tsx`  | After `<Component />`               |
 | Vite                   | `src/App.tsx`     | After everything else               |
 | Anything else in React | The top component | After everything else               |
+| Vue                    | `src/App.vue`     | [In the template](#vue-and-nuxt)    |
+| Nuxt                   | `app/app.vue`     | [In the template](#vue-and-nuxt)    |
 
 In the App Router, that looks like this. It needs no `"use client"`:
 
@@ -76,7 +84,7 @@ export default function RootLayout({
 }
 ```
 
-With Next.js or Vite, add [the helper](toolbar.md#update-it) to your config as well. It's one line. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version.
+With Next.js, Vite or [Nuxt](#vue-and-nuxt), add [the helper](toolbar.md#update-it) to your config as well. It's one line. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version.
 
 And with Vite, like this:
 
@@ -94,6 +102,27 @@ export default function App() {
 ```
 
 `<Sounds />` shows nothing on the page itself, so it doesn't move your layout.
+
+### Vue and Nuxt
+
+These need version 0.1.6 or later. Import from `tonette/vue`, as `tonette` itself is for React:
+
+```vue
+<script setup lang="ts">
+import { Sounds } from "tonette/vue";
+</script>
+
+<template>
+  <Sounds />
+  <NuxtLayout>
+    <NuxtPage />
+  </NuxtLayout>
+</template>
+```
+
+That's `app/app.vue` in Nuxt, which doesn't import `<Sounds />` by itself. In Vue, put it in `src/App.vue`, beside what you have there. Then add [the helper](toolbar.md#update-it), for **Save** and **Update**.
+
+The rest of these guides is written for React. In Vue the names are the same, from `tonette/vue`, and a prop with a value has a colon: `<Sounds :changes="changes" />`.
 
 ## 2. Hear it
 
@@ -175,7 +204,7 @@ Before you ship:
 
 ## Updating
 
-Nothing updates by itself: your app keeps the version you installed until you change it. The panel [says when there's a newer one](toolbar.md#update-it). With its helper in your Next.js or Vite config, pressing **Update** there does it all. Otherwise, run this and restart your dev server:
+Nothing updates by itself: your app keeps the version you installed until you change it. The panel [says when there's a newer one](toolbar.md#update-it). With its helper in your Next.js, Vite or Nuxt config, pressing **Update** there does it all. Otherwise, run this and restart your dev server:
 
 ```bash
 npm install tonette@latest
@@ -185,7 +214,7 @@ Before 1.0, a new middle number, such as 0.2.0, can change how something works o
 
 ## Removing it
 
-1. Take out `<Sounds />` and every import from `tonette`. Your `changes` can go too.
+1. Take out `<Sounds />`, the helper in your config and every import from `tonette`. Your `changes` can go too.
 2. Run `npm uninstall tonette`.
 3. Any `data-sound` that's left does nothing. Remove it when it suits you.
 

@@ -1,6 +1,7 @@
 // `pnpm build:package`: makes the npm package in `dist`, from the same engine,
-// sounds, sliders and undo as the site. `index.js` is for React, `vanilla.js`
-// works without it, and `panel.js` is only ever loaded in development.
+// sounds, sliders and undo as the site. `index.js` is for React, `vue.js` for
+// Vue, `vanilla.js` works without either, and `panel.js` is only ever loaded in
+// development.
 import {
   copyFileSync,
   mkdirSync,
@@ -104,6 +105,7 @@ const result = await build({
   absWorkingDir: root,
   entryPoints: [
     "package/index.tsx",
+    "package/vue.ts",
     "package/vanilla.ts",
     "package/plain.ts",
     "package/own-react.ts",
@@ -120,6 +122,8 @@ const result = await build({
   jsx: "automatic",
   chunkNames: "shared-[hash]",
   plugins: [lentReact],
+  // The app's own.
+  external: ["vue"],
   // Left for the app's own build to fill in. That's what drops the panel.
   define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
   alias: { "@/components/icons": "./toolbar/icons.tsx" },
@@ -268,17 +272,8 @@ ${declarationsOf("src/lib/motion.ts")
 ${changeTypes.trim()}
 `;
 
-const types = `import type { ReactNode } from "react";
-import type {
-  Changes,
-  Options,
-  SettingsLabels,
-  SoundSet,
-  setMuted,
-  setVolume,
-} from "./vanilla.js";
-
-export {
+/** What both `tonette` and `tonette/vue` have from the rest. */
+const shared = `export {
   animate,
   motion,
   motionCss,
@@ -312,7 +307,19 @@ export interface SoundsProps extends Options {
    * "Copy prompt" says it in the same words.
    */
   changes?: Changes;
-}
+}`;
+
+const types = `import type { ReactNode } from "react";
+import type {
+  Changes,
+  Options,
+  SettingsLabels,
+  SoundSet,
+  setMuted,
+  setVolume,
+} from "./vanilla.js";
+
+${shared}
 
 /** Put it in the layout once. The app then sounds, with a panel in development. */
 export declare function Sounds(props: SoundsProps): ReactNode;
@@ -332,6 +339,35 @@ export interface SoundSettingsProps {
  * another. What they choose stays in their browser.
  */
 export declare function SoundSettings(props: SoundSettingsProps): ReactNode;
+`;
+
+const vueTypes = `import type { DefineComponent, WritableComputedRef } from "vue";
+import type {
+  Changes,
+  Options,
+  SettingsLabels,
+  SoundSet,
+} from "./vanilla.js";
+
+${shared}
+
+/** Put it in App.vue once. The app then sounds, with a panel in development. */
+export declare const Sounds: DefineComponent<SoundsProps>;
+/** Whether the app is muted in this browser. Set it to change that. */
+export declare function useMuted(): WritableComputedRef<boolean>;
+/** How loud this browser wants the app, from 0 to 1. Set it to change that. */
+export declare function useVolume(): WritableComputedRef<number>;
+
+export interface SoundSettingsProps {
+  /** What it says, in another language or other words. */
+  labels?: SettingsLabels;
+}
+/**
+ * A switch and a volume slider for your app's settings page, for the people who
+ * use it. It has your app's font and colour, and \`--tonette-accent\` gives it
+ * another. What they choose stays in their browser.
+ */
+export declare const SoundSettings: DefineComponent<SoundSettingsProps>;
 `;
 
 /** The licences of what's built into the panel, which ask to come along. */
@@ -364,6 +400,7 @@ const [helper, saver] = await Promise.all(
     {
       next: "helper/next.ts",
       vite: "helper/vite.ts",
+      nuxt: "helper/nuxt.ts",
       helper: "helper/answer.ts",
     },
     { save: "helper/save.ts" },
@@ -405,6 +442,7 @@ for (const { path, text } of result.outputFiles) {
 for (const { path, text } of [...helper.outputFiles, ...saver.outputFiles])
   writeFileSync(path, text);
 writeFileSync(join(out, "index.d.ts"), types);
+writeFileSync(join(out, "vue.d.ts"), vueTypes);
 writeFileSync(
   join(out, "next.d.ts"),
   `/** Goes around the Next.js config, so that Update in the panel installs it. */
@@ -415,6 +453,12 @@ writeFileSync(
   join(out, "vite.d.ts"),
   `/** For \`plugins\` in the Vite config, so that Update in the panel installs it. */
 export declare function tonette(): { name: string };
+`,
+);
+writeFileSync(
+  join(out, "nuxt.d.ts"),
+  `/** For \`modules\` in the Nuxt config, so that Update in the panel installs it. */
+export default function tonette(options: unknown, nuxt: any): void;
 `,
 );
 writeFileSync(join(out, "vanilla.d.ts"), vanillaTypes);
@@ -450,6 +494,8 @@ writeFileSync(
         "synthesizer",
         "react",
         "nextjs",
+        "vue",
+        "nuxt",
         "typescript",
         "micro-interactions",
         "design-engineering",
@@ -466,18 +512,21 @@ writeFileSync(
       types: "./index.d.ts",
       exports: {
         ".": { types: "./index.d.ts", default: "./index.js" },
+        "./vue": { types: "./vue.d.ts", default: "./vue.js" },
         "./vanilla": { types: "./vanilla.d.ts", default: "./vanilla.js" },
         "./plain": { types: "./plain.d.ts", default: "./plain.js" },
         "./next": { types: "./next.d.ts", default: "./next.js" },
         "./vite": { types: "./vite.d.ts", default: "./vite.js" },
+        "./nuxt": { types: "./nuxt.d.ts", default: "./nuxt.js" },
         "./package.json": "./package.json",
       },
       files: ["*.js", "*.d.ts", "CHANGELOG.md", "THIRD-PARTY-LICENSES.txt"],
-      peerDependencies: { react: ">=18", "react-dom": ">=18" },
-      // `tonette/vanilla` has no use for them.
+      peerDependencies: { react: ">=18", "react-dom": ">=18", vue: ">=3" },
+      // Each app has one of them, and `tonette/vanilla` has no use for any.
       peerDependenciesMeta: {
         react: { optional: true },
         "react-dom": { optional: true },
+        vue: { optional: true },
       },
     },
     null,

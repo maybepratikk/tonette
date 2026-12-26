@@ -13,6 +13,8 @@ For what `<Sounds />` can't do by itself: playing from your code, moving things 
 - [As a sound file](#as-a-sound-file)
 - [Good to know](#good-to-know)
 
+In Vue and Nuxt, import all of this from `tonette/vue`.
+
 ## Play a sound
 
 ```ts
@@ -100,7 +102,7 @@ Anything you leave out uses its default. [Designing a sound](designing-a-sound.m
 
 ## Without React
 
-`tonette/vanilla` needs no React. In a Vue or Svelte app, or any other that Vite builds, add this to the file that starts it, like `src/main.ts`:
+`tonette/vanilla` needs no React and no Vue. In a Svelte app, or any other that Vite builds, add this to the file that starts it, like `src/main.ts`:
 
 ```ts
 import { start } from "tonette/vanilla";
@@ -124,7 +126,7 @@ Your panel is there on localhost, and nobody else gets it. There's no dev server
 
 `tonette/vanilla` also has `play`, `isMuted`, `setMuted`, `getVolume`, `setVolume`, [`soundSettings`](toolbar.md#let-people-mute-it), `animate`, `motion`, `motionCss` and `sounds`. For the sounds without the panel, `setSounds` takes your settings and `listen` has controls sound by themselves. Leave `listen` out if you only want `play`.
 
-The panel without React needs version 0.1.5 or later. It's tested with Vue 3.5 and Svelte 5 on Vite, and on plain pages. Nuxt, SvelteKit and Astro haven't been tried yet.
+The panel without React needs version 0.1.5 or later. It works in Vue as well, though [`tonette/vue`](getting-started.md#vue-and-nuxt) fits better there. SvelteKit and Astro haven't been tried yet, and [the README](../README.md#project-status) says what has.
 
 In a React server component, read `sounds` or call `motionCss` from here as well. What comes from `tonette` itself only works in the browser.
 

@@ -35,7 +35,7 @@ Buttons tap, switches click lower as they turn off, menus slide open. Tonette gi
 
 ## Quick start
 
-This is for React 18 or newer. Vue, Svelte and plain pages take [one line of their own](docs/using-the-sounds.md#without-react).
+This is for React 18 or newer. [Vue and Nuxt](docs/getting-started.md#vue-and-nuxt) have the same from version 0.1.6, and Svelte and plain pages take [one line of their own](docs/using-the-sounds.md#without-react).
 
 ```bash
 npm install tonette
@@ -49,7 +49,7 @@ import { Sounds } from "tonette";
 
 Add `<Sounds />` once, to the file that wraps every page. Start your app and press something. It has a sound.
 
-With Next.js or Vite, add its helper to your config too. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version, in one press each:
+With Next.js, Vite or Nuxt, add its helper to your config too. **Save** in the panel then puts your changes in your code, and **Update** installs a newer version, in one press each:
 
 ```ts
 // next.config.ts
@@ -65,6 +65,11 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
+```ts
+// nuxt.config.ts, from version 0.1.6
+export default defineNuxtConfig({ modules: ["tonette/nuxt"] });
+```
+
 Give your coding agent this line, in your project, if you'd rather it do the install:
 
 ```text
@@ -78,10 +83,11 @@ On localhost, open the button at the bottom right to change a sound: pick a pres
 | Play what can't be seen from outside | `play("success")`                                                                 |
 | Give one element another sound       | `<button data-sound="delete">`                                                    |
 | Keep an element silent               | `<button data-sound="none">`                                                      |
-| Use it without React                 | `import { start } from "tonette/vanilla"`, then `start()`                         |
+| Use it in Vue or Nuxt                | `import { Sounds } from "tonette/vue"`                                            |
+| Use it without React or Vue          | `import { start } from "tonette/vanilla"`, then `start()`                         |
 | Save a sound as a WAV file           | On the [website](https://tonette.maybepratik.com), open a sound and press **WAV** |
 
-[Getting started](docs/getting-started.md) has the exact file for Next.js and Vite, and each step in more detail.
+[Getting started](docs/getting-started.md) has the exact file for Next.js, Vite, Vue and Nuxt, and each step in more detail.
 
 ## Good to know before you install
 
@@ -224,7 +230,7 @@ Also in there: [movement that goes with each sound](docs/using-the-sounds.md#mov
 | Play what can't be seen from outside | `play("success")`                                   |
 | Give one element another sound       | `<button data-sound="delete">`                      |
 | Keep an element silent               | `<button data-sound="none">`                        |
-| Use it without React                 | `start()` from `tonette/vanilla`                    |
+| Use it without React or Vue          | `start()` from `tonette/vanilla`                    |
 | Change the whole set                 | `<Sounds changes={{ all: { preset: "Glass" } }} />` |
 | Sound for links, typing or hover too | `<Sounds links typing hover />`                     |
 | Let people turn it off or down       | `<SoundSettings />`                                 |
@@ -298,11 +304,18 @@ Tonette is new. Here's what has been tested so far:
 | Next.js 16, App Router and Pages Router, React 19.3 | ✅ Tested |
 | Vite 8, React 19.3                                  | ✅ Tested |
 | React 18                                            | ✅ Tested |
-| Vue 3.5 and Svelte 5, with Vite 8                   | ✅ Tested |
+| Vue 3.5 and Svelte 5, with Vite 8 and `start()`     | ✅ Tested |
 | Plain pages, and Vite without a framework           | ✅ Tested |
 | Production builds, with the panel left out          | ✅ Tested |
 | Chrome, Safari and Firefox                          | ✅ Tested |
 | Real phones                                         | ✅ Tested |
+
+This is for 0.1.6, which isn't on npm yet:
+
+| Setup                                          | Status    |
+| ---------------------------------------------- | --------- |
+| `tonette/vue`, with Vue 3.5.48 and Vite 8.4.6  | ✅ Tested |
+| `tonette/nuxt`, with Nuxt 4.7.1 and Vue 3.5.48 | ✅ Tested |
 
 Tried it on another setup? [Tell us how it went](https://github.com/maybepratikk/tonette/issues/new?template=setup_report.yml), even if it just worked.
 
