@@ -6,6 +6,15 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Pages with a live count are made again on the server, and read this then.
   outputFileTracingIncludes: { "/*": ["./CHANGELOG.md"] },
+  async redirects() {
+    return [
+      {
+        source: "/library/keyboard-sounds",
+        destination: "/library/keys",
+        permanent: true,
+      },
+    ];
+  },
   // A chat with an agent plays the sounds from its own page, and apps and
   // people come back to the same files.
   async headers() {
