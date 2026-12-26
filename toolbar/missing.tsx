@@ -12,6 +12,7 @@ import {
   aloneOf,
   describe,
   everything,
+  functionsIn,
   originOf,
   partOf,
   propsOf,
@@ -122,7 +123,7 @@ function fitting(element: Element): SoundId | undefined {
   }
   // Made to be pressed, but nothing on it says so.
   const isPressed =
-    typeof propsOf(element)?.onClick === "function" &&
+    functionsIn(propsOf(element)?.onClick).length > 0 &&
     getComputedStyle(element).cursor === "pointer" &&
     !element.closest(`${ANY}, ${FIELD}, label`) &&
     !element.querySelector(`${ANY}, ${FIELD}`);

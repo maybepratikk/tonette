@@ -260,7 +260,9 @@ function callAt(site: string, tag?: string): Call {
 }
 
 async function find(spot: Spot): Promise<Found | undefined> {
-  const { site } = spot;
+  const { site, version } = spot;
+  // It already is what was written, in the project.
+  if (version) return { place: site!.replace(/:\d+$/, "") };
   const [, file, line, column] = site!.match(/^(.*?):(\d+)(?::(\d+))?$/) ?? [];
   const only = (place: string | undefined) => place && { place };
   // Vue only says the file.
@@ -330,8 +332,12 @@ export async function sourceOf(from: Spot | string | undefined) {
 export async function provenAt(
   spot: Spot,
 ): Promise<Omit<Tag, "tag"> | undefined> {
-  const { site, isLatest } = spot;
+  const { site, isLatest, version } = spot;
   if (!site) return undefined;
+  if (version) {
+    const [, place, column] = site.match(/^(.+:\d+):(\d+)$/)!;
+    return { place, column: Number(column), code: version };
+  }
   const isServer = site.startsWith("about://React/Server/");
   const isModule = site.includes("?id=") && !isServer;
   // These don't say which version they're from.

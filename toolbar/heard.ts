@@ -1,5 +1,6 @@
 import {
   aloneOf,
+  functionsIn,
   isPart,
   isPressed,
   meant,
@@ -208,11 +209,11 @@ function handlersOf(control: Element) {
   for (const element of [control, control.closest("form")]) {
     const props = element && propsOf(element);
     for (const key of HANDLERS) {
-      const handler = props?.[key];
-      if (typeof handler !== "function") continue;
-      // Written on the spot, it's only called after where it goes.
-      const name = handler.name.replace(/^bound /, "");
-      if (name && name !== key && name !== "play") names.add(name);
+      for (const handler of functionsIn(props?.[key])) {
+        // Written on the spot, it's only called after where it goes.
+        const name = handler.name.replace(/^bound /, "");
+        if (name && name !== key && name !== "play") names.add(name);
+      }
     }
   }
   return names;
