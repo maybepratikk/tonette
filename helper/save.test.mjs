@@ -22,6 +22,13 @@ import { build } from "esbuild";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const work = realpathSync(mkdtempSync(join(tmpdir(), "tonette-save-")));
 after(() => rmSync(work, { recursive: true, force: true }));
+// Save reads a .vue file with the app's own compiler, so there has to be one.
+mkdirSync(join(work, "node_modules"));
+symlinkSync(
+  join(repo, "node_modules/vue"),
+  join(work, "node_modules/vue"),
+  "junction",
+);
 await build({
   absWorkingDir: repo,
   entryPoints: ["helper/save.ts", "src/lib/saving.ts"],
@@ -1131,4 +1138,412 @@ test("what may be asked about hover sounds", () => {
   assert.ok(ask({ hover: "on" }, { given: true, next: { tap: false } }));
   for (const next of [{ tap: "x" }, { "a b": true }, [true], null, "on"])
     assert.equal(ask({ hover: "on" }, { given: true, next }), undefined);
+});
+
+// ---- Vue ----
+
+const SETUP = `<script setup lang="ts">\nimport { Sounds } from "tonette/vue";\n</script>\n\n`;
+const vueApp = (tag, before = SETUP, more = {}) =>
+  project({
+    "src/App.vue": `${before}<template>\n  ${tag}\n  <main />\n</template>\n`,
+    ...more,
+  });
+const tagOf = (app) =>
+  app.read("src/App.vue").match(/<(Sounds|sounds)[^]*?\/>/)[0];
+const TAP = { tap: { pitch: 300 } };
+
+test("Vue: starts a file for <Sounds />, and changes it again", () => {
+  const app = vueApp("<Sounds />");
+  assert.deepEqual(app.save({}, TAP), {
+    changes: true,
+    wrote: true,
+    marks: [],
+    files: ["src/sound-changes.ts", "src/App.vue"],
+  });
+  assert.equal(
+    app.read("src/App.vue"),
+    `<script setup lang="ts">\nimport { Sounds } from "tonette/vue";\nimport { changes } from "./sound-changes";\n</script>\n\n<template>\n  <Sounds :changes="changes" />\n  <main />\n</template>\n`,
+  );
+  assert.match(app.read("src/sound-changes.ts"), /from "tonette\/vue"/);
+  assert.equal(app.save(TAP, { tap: { pitch: 200 } }).changes, true);
+  assert.match(app.read("src/sound-changes.ts"), /pitch: 200/);
+});
+
+test("Vue: writes changes in all the ways they can be there", () => {
+  for (const [tag, script, after] of [
+    [`<Sounds :changes="{ tap: { pitch: 300 } }" />`, "", /pitch: 200 \} \}"/],
+    [
+      `<Sounds v-bind:changes='{ tap: { pitch: 300 } }' />`,
+      "",
+      /pitch: 200 \} \}'/,
+    ],
+    [
+      `<Sounds :changes="{ all: { preset: 'Glass' }, tap: { pitch: 300 } }" />`,
+      "",
+      /pitch: 200/,
+    ],
+    [
+      `<Sounds :changes="mine" />`,
+      "const mine = { tap: { pitch: 300 } };\n",
+      /const mine = \{ tap: \{ pitch: 200 \} \}/,
+    ],
+    [
+      `<Sounds :changes />`,
+      "const changes = { tap: { pitch: 300 } };\n",
+      /const changes = \{ tap: \{ pitch: 200 \} \}/,
+    ],
+    [
+      `<sounds :changes="mine" />`,
+      "const mine = { tap: { pitch: 300 } };\n",
+      /pitch: 200/,
+    ],
+  ]) {
+    const app = vueApp(tag, SETUP.replace("</script>", `${script}</script>`));
+    const all = /all:/.test(tag) ? { all: { preset: "Glass" } } : {};
+    const answer = app.save(
+      { ...all, ...TAP },
+      { ...all, tap: { pitch: 200 } },
+    );
+    assert.equal(answer.changes, true, tag);
+    assert.match(app.read("src/App.vue"), after);
+  }
+});
+
+test("Vue: in a template, a text is in the other quotes", () => {
+  for (const [outer, inner] of [
+    [`"`, `'`],
+    [`'`, `"`],
+  ]) {
+    const app = vueApp(`<Sounds :changes=${outer}{}${outer} />`);
+    assert.equal(app.save({}, { all: { preset: "Glass" } }).changes, true);
+    assert.ok(tagOf(app).includes(`preset: ${inner}Glass${inner}`), tagOf(app));
+  }
+});
+
+test("Vue: names in use, aliases, and a tag over several lines", () => {
+  const app = project({
+    "app/app.vue": `<script setup>\nimport { Sounds as Noise } from "tonette/vue";\nconst props = defineProps(["changes"]);\n</script>\n\n<template>\n  <Noise\n    links\n  />\n</template>\n`,
+  });
+  assert.equal(app.save({}, TAP).changes, true);
+  assert.match(
+    app.read("app/app.vue"),
+    /<Noise\n    :changes="soundChanges"\n    links\n  \/>/,
+  );
+  assert.match(app.read("app/app.vue"), /changes as soundChanges/);
+});
+
+test("Vue: leaves changes alone that it can't be sure of", () => {
+  const add = (code) => SETUP.replace("</script>", `${code}\n</script>`);
+  for (const [tag, before = SETUP] of [
+    [`<Sounds v-bind="all" />`, add("const all = {};")],
+    [`<Sounds :[name]="x" />`],
+    [`<Sounds changes="x" />`],
+    [`<Sounds v-model:changes="mine" />`, add("const mine = {};")],
+    // Worked out, or one that can become something else.
+    [
+      `<Sounds :changes="mine" />`,
+      add('import { ref } from "vue";\nconst mine = ref({});'),
+    ],
+    [
+      `<Sounds :changes="mine" />`,
+      add(
+        'import { computed } from "vue";\nconst mine = computed(() => ({}));',
+      ),
+    ],
+    [`<Sounds :changes="isOn ? {} : {}" />`],
+    [`<Sounds :changes="{ ...more }" />`],
+    // Nuxt puts it there by itself, from a file that isn't named.
+    [`<Sounds :changes="changes" />`],
+    [`<Sounds :changes="{ all: { preset: &quot;Glass&quot; } }" />`],
+    [
+      `<div v-for="mine in all"><Sounds :changes="mine" /></div>`,
+      add("const mine = {};"),
+    ],
+    [
+      `<Box v-slot="{ mine }"><Sounds :changes="mine" /></Box>`,
+      add("const mine = {};"),
+    ],
+    // Without setup, what's imported isn't there in the template.
+    [
+      `<Sounds />`,
+      `<script>\nimport { Sounds } from "tonette/vue";\nexport default { components: { Sounds } };\n</script>\n\n`,
+    ],
+  ]) {
+    const app = vueApp(tag, before);
+    assert.notEqual(app.save({}, TAP).changes, true, tag);
+    app.untouched();
+  }
+});
+
+test("Vue: Pug, templates in another file and errors stay as they are", () => {
+  for (const template of [
+    `<template lang="pug">\nSounds\n</template>\n`,
+    `<template src="./app.html"></template>\n`,
+    `<template>\n  <Sounds />\n  <div>\n</template>\n`,
+  ]) {
+    const app = project({ "src/App.vue": `${SETUP}${template}` });
+    assert.notEqual(app.save({}, TAP).changes, true, template);
+    app.untouched();
+  }
+});
+
+test("Vue: hover sounds in a tag", () => {
+  const turn = (app, given, next) =>
+    save(app.root, { given: {}, next: {}, marks: [], hover: { given, next } });
+  for (const [from, given, next, to] of [
+    ["<Sounds />", false, true, "<Sounds hover />"],
+    [
+      "<Sounds links />",
+      false,
+      { link: false },
+      `<Sounds :hover="{ link: false }" links />`,
+    ],
+    ["<Sounds hover />", true, false, "<Sounds />"],
+    [`<Sounds hover="" />`, true, false, "<Sounds />"],
+    [
+      "<Sounds hover />",
+      true,
+      { link: false },
+      `<Sounds :hover="{ link: false }" />`,
+    ],
+    [`<Sounds :hover="true" />`, true, false, `<Sounds :hover="false" />`],
+    [
+      `<Sounds :hover="{ link: false }" />`,
+      { link: false },
+      true,
+      "<Sounds hover />",
+    ],
+  ]) {
+    const app = vueApp(from);
+    assert.equal(turn(app, given, next).wrote, true, from);
+    assert.equal(tagOf(app), to);
+  }
+  for (const from of [
+    `<Sounds :hover="isOn" />`,
+    `<Sounds v-bind="all" />`,
+    `<Sounds hover="yes" />`,
+  ]) {
+    const app = vueApp(from);
+    assert.equal(turn(app, false, true).wrote, false, from);
+    app.untouched();
+  }
+});
+
+/** What a page says about the tag that starts with this text. */
+function placeIn(app, name, starts, tag) {
+  const text = app.read(name);
+  const before = text.slice(0, text.indexOf(starts)).split("\n");
+  assert.ok(text.includes(starts), starts);
+  return {
+    place: `${name}:${before.length}`,
+    column: before.at(-1).length + 1,
+    code: idOf(text),
+    tag,
+  };
+}
+const component = (template, script = "") =>
+  `${script && `<script setup>\n${script}\n</script>\n\n`}<template>\n  ${template}\n</template>\n`;
+const like = (more) => ({
+  key: "a",
+  name: "like",
+  only: false,
+  text: "Go",
+  attributes: {},
+  ...more,
+});
+
+test("Vue: gives an element its data-sound, changes it and takes it out", () => {
+  const app = project({
+    "src/A.vue": component(
+      `<div><button @click="go">Go</button><b>é</b></div>`,
+    ),
+  });
+  const mark = () => like(placeIn(app, "src/A.vue", "<button", "button"));
+  assert.deepEqual(app.save({}, {}, [mark()]).marks, ["a"]);
+  assert.match(app.read("src/A.vue"), /<button data-sound="like" @click="go">/);
+  const now = { attributes: { "data-sound": "like" } };
+  app.save({}, {}, [{ ...mark(), ...now, name: "copy" }]);
+  assert.match(app.read("src/A.vue"), /<button data-sound="copy" @click="go">/);
+  app.save({}, {}, [
+    { ...mark(), attributes: { "data-sound": "copy" }, name: null },
+  ]);
+  assert.match(app.read("src/A.vue"), /<div><button @click="go">Go/);
+  app.save({}, {}, [{ ...mark(), name: undefined, hover: "off" }]);
+  assert.match(app.read("src/A.vue"), /<button data-hover-sound="off" @click/);
+});
+
+test("Vue: leaves elements alone that it can't be sure of", () => {
+  for (const [template, more = {}] of [
+    [`<button :data-sound="x">Go</button>`],
+    [`<button v-bind="rest">Go</button>`],
+    [`<button :[name]="x">Go</button>`],
+    [`<button data-sound>Go</button>`],
+    [`<button data-sound="like">Go</button>`],
+    // One item of a list, or of what's put in a slot with something of its own.
+    [`<div><button v-for="a in all">Go</button></div>`, { only: true }],
+    [`<ul v-for="a in all"><button>Go</button></ul>`, { only: true }],
+    [`<Box v-slot="{ a }"><button>Go</button></Box>`, { only: true }],
+    [`<button>{{ text }}</button>`, { only: true }],
+    [`<button><slot /></button>`, { only: true }],
+    // The page has another one there.
+    [`<button>Stop</button>`],
+    [`<button id="b">Go</button>`, { attributes: { id: "c" } }],
+    [`<button class="x">Go</button>`, { attributes: { class: "y" } }],
+    [`<button>Go</button>`, { tag: "a" }],
+    [`<button>Go</button>`, { code: "other" }],
+    [`<button>Go</button>`, { column: 1 }],
+    [`<button>Go</button>`, { column: undefined }],
+    [`<button>Go</button>`, { place: "../A.vue:2" }],
+  ]) {
+    const app = project({ "src/A.vue": component(template) });
+    const mark = like({
+      ...placeIn(app, "src/A.vue", "<button", "button"),
+      ...more,
+    });
+    assert.deepEqual(app.save({}, {}, [mark]).marks, [], template);
+    app.untouched();
+  }
+  for (const text of [
+    `<template lang="pug">\nbutton Go\n</template>\n<!--<button-->`,
+    `<template src="./a.html"></template>\n<!--<button-->`,
+  ]) {
+    const app = project({ "src/A.vue": text });
+    const mark = like(placeIn(app, "src/A.vue", "<button", "button"));
+    assert.deepEqual(app.save({}, {}, [mark]).marks, []);
+    app.untouched();
+  }
+});
+
+test("Vue: all of a list can have it", () => {
+  const app = project({
+    "src/A.vue": component(
+      `<li v-for="a in all" :key="a"><button>Go</button></li>`,
+    ),
+  });
+  const mark = like(placeIn(app, "src/A.vue", "<button", "button"));
+  assert.deepEqual(app.save({}, {}, [mark]).marks, ["a"]);
+});
+
+test("Vue: Vue's and Nuxt's own links can have it", () => {
+  const link = (template, script, is) => {
+    const app = project({ "src/A.vue": component(template, script) });
+    const mark = like(placeIn(app, "src/A.vue", template.slice(0, 5), "a"));
+    assert.equal(app.save({}, {}, [mark]).marks.length === 1, is, template);
+    if (!is) app.untouched();
+  };
+  link(`<NuxtLink to="/">Go</NuxtLink>`, "", true);
+  link(`<RouterLink to="/">Go</RouterLink>`, "", true);
+  link(`<nuxt-link to="/">Go</nuxt-link>`, "", true);
+  link(
+    `<RouterLink to="/">Go</RouterLink>`,
+    `import { RouterLink } from "vue-router";`,
+    true,
+  );
+  link(`<NuxtLink to="/" custom>Go</NuxtLink>`, "", false);
+  link(
+    `<NuxtLink to="/">Go</NuxtLink>`,
+    `import NuxtLink from "./mine.vue";`,
+    false,
+  );
+  link(`<MyLink to="/">Go</MyLink>`, "", false);
+});
+
+test("Vue: on a component, only when that hands it on", () => {
+  for (const [is, template, script = "", more = {}] of [
+    [true, `<button><slot /></button>`],
+    [true, `<button :class="x"><slot /></button>`, "defineProps(['x']);"],
+    [
+      true,
+      `<div><button v-bind="$attrs"><slot /></button></div>`,
+      "defineOptions({ inheritAttrs: false });",
+    ],
+    [
+      true,
+      `<Primitive data-slot="button"><slot /></Primitive>`,
+      "",
+      { "data-slot": "button" },
+    ],
+    // Several roots, or a root that's another one.
+    [false, `<button><slot /></button><i />`],
+    [false, `<button v-if="x"><slot /></button><i v-else />`],
+    [false, `<button v-for="x in 2"><slot /></button>`],
+    [false, `<div><button><slot /></button></div>`],
+    // It keeps them, or has them for itself.
+    [
+      false,
+      `<button><slot /></button>`,
+      "defineOptions({ inheritAttrs: false });",
+    ],
+    [false, `<div><button v-bind="$attrs"><slot /></button></div>`],
+    [false, `<button><slot /></button>`, "defineProps({ dataSound: String });"],
+    [false, `<button><slot /></button>`, "defineProps(['data-sound']);"],
+    [
+      false,
+      `<div><button v-bind="$attrs"><slot /></button></div>`,
+      "defineOptions({ inheritAttrs: off });",
+    ],
+    [
+      false,
+      `<div><button v-bind="$attrs" data-sound="tap"><slot /></button></div>`,
+      "defineOptions({ inheritAttrs: false });",
+    ],
+    // Nothing says that a library's component hands it on.
+    [false, `<Primitive><slot /></Primitive>`],
+    [false, `<Primitive data-slot="button"><slot /></Primitive>`],
+  ]) {
+    const app = project({
+      "src/A.vue": component(
+        `<Fancy @click="go">Go</Fancy>`,
+        `import Fancy from "./Fancy.vue";`,
+      ),
+      "src/Fancy.vue": component(template, script),
+    });
+    const inner = template.includes("<button") ? "<button" : "<Primitive";
+    const mark = like({
+      ...placeIn(app, "src/A.vue", "<Fancy", "Fancy"),
+      through: placeIn(app, "src/Fancy.vue", inner, "button"),
+      attributes: more,
+    });
+    const { marks } = app.save({}, {}, [mark]);
+    assert.equal(marks.length === 1, is, `${script} ${template}`);
+    if (is)
+      assert.match(
+        app.read("src/A.vue"),
+        /<Fancy data-sound="like" @click="go">/,
+      );
+    else app.untouched();
+    // Without knowing what's inside, it isn't certain.
+    if (!is) continue;
+    const alone = {
+      ...mark,
+      through: undefined,
+      code: idOf(app.read("src/A.vue")),
+    };
+    assert.deepEqual(app.save({}, {}, [{ ...alone, name: "copy" }]).marks, []);
+  }
+});
+
+test("Vue: saves the changes and leaves only what's unclear", () => {
+  const app = vueApp("<Sounds />", SETUP, {
+    "src/A.vue": component(
+      `<div><button>Go</button><a v-bind="x">Go</a></div>`,
+    ),
+  });
+  const answer = app.save({}, TAP, [
+    like(placeIn(app, "src/A.vue", "<button", "button")),
+    like({ ...placeIn(app, "src/A.vue", "<a", "a"), key: "b" }),
+  ]);
+  assert.equal(answer.changes, true);
+  assert.deepEqual(answer.marks, ["a"]);
+});
+
+test("Vue: without its compiler nothing is written", () => {
+  const app = vueApp("<Sounds />");
+  mkdirSync(join(app.root, "node_modules/vue"), { recursive: true });
+  writeFileSync(
+    join(app.root, "node_modules/vue/package.json"),
+    `{"exports":{}}`,
+  );
+  assert.notEqual(app.save({}, TAP).changes, true);
+  assert.match(app.read("src/App.vue"), /<Sounds \/>/);
 });

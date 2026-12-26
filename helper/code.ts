@@ -1,4 +1,4 @@
-import { parse } from "@babel/parser";
+import { parse, parseExpression } from "@babel/parser";
 import type * as Tree from "@babel/types";
 
 // Reads and changes code without touching anything else in it. It only ever
@@ -66,6 +66,19 @@ export function read(file: string, text: string): Tree.Program {
     }).program;
   } catch {
     throw new Broken(file);
+  }
+}
+
+/** A piece of code from inside a template, with places in the whole file. */
+export function readExpression(code: string, at: number, isTyped: boolean) {
+  try {
+    return plain(
+      parseExpression(" ".repeat(at) + code, {
+        plugins: isTyped ? ["typescript"] : [],
+      }),
+    );
+  } catch {
+    return unclear("Not an expression.");
   }
 }
 

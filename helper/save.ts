@@ -20,6 +20,7 @@ import {
   type Reason,
   type SaveAnswer,
   type SaveRequest,
+  type Tag,
 } from "@/lib/saving";
 import { packageName, site } from "@/lib/site";
 import {
@@ -43,9 +44,31 @@ import {
   objectFor,
   Project,
   startsIn,
+  type Aliases,
   type File,
   type Start,
+  type TagStart,
 } from "./find";
+import {
+  isRepeatedTag,
+  startOf,
+  tagsIn,
+  templateOf,
+  wordsOnTag,
+  type Tag as Written,
+} from "./template";
+import {
+  asProp,
+  changesOf,
+  fitsTag,
+  hoverEdit,
+  hoverOf,
+  isElement,
+  isHandedOn,
+  putIn,
+  soundEdits,
+  styleIn,
+} from "./vue";
 import { codeFrom, remember } from "./written";
 
 // Puts what someone changed in the panel in their app's code. Whatever it
@@ -56,12 +79,19 @@ class Locked extends Error {}
 
 /** What to do to the project's files, before any of it is done. */
 class Plan {
+  constructor(private readonly project: Project) {}
   private edits = new Map<File, Edit[]>();
   private made = new Map<string, string>();
+  private templates = new Set<File>();
 
   edit(file: File, edits: Edit[]) {
     if (edits.length)
       this.edits.set(file, [...(this.edits.get(file) ?? []), ...edits]);
+  }
+  /** The same in the template of a .vue file. */
+  editTemplate(file: File, edits: Edit[]) {
+    this.templates.add(file);
+    this.edit(file, edits);
   }
   make(path: string, text: string) {
     this.made.set(path, text);
@@ -72,6 +102,7 @@ class Plan {
     return [...this.edits].map(([file, edits]) => {
       const text = withEdits(file.text, edits);
       read(file.path, text);
+      if (this.templates.has(file)) templateOf(this.project, file.path, text);
       return { path: realpathSync(file.path), was: file.text, text, edits };
     });
   }
@@ -137,8 +168,13 @@ function gapIn({ text }: File, start: number, next: Tree.Node | undefined) {
 }
 
 /** Puts these in the tag, or in the options of `start()`. */
-function add({ file, node }: Start, added: Added[], plan: Plan) {
+function add(where: Start | TagStart, added: Added[], plan: Plan) {
   if (!added.length) return;
+  if ("tag" in where)
+    return plan.editTemplate(where.file, [
+      putIn(where.file, where.tag, added.map(asProp)),
+    ]);
+  const { file, node } = where;
   if (node.type === "JSXOpeningElement") {
     const at = node.typeParameters?.end ?? node.name.end!;
     const gap = gapIn(file, at, node.attributes[0]);
@@ -208,15 +244,28 @@ const simply = (hover: Hover) =>
 
 /** Turns that on or off. Gives what's still to be put in, if it isn't there. */
 function turnHover(
-  start: Start,
+  start: Start | TagStart,
   { given, next }: NonNullable<SaveRequest["hover"]>,
   plan: Plan,
 ): Added[] {
-  const { now, at, value } = hoverIn(start);
-  if (!same(simply(now) as never, simply(given) as never))
-    throw new Different();
-  if (same(simply(now) as never, simply(next) as never)) return [];
+  /** Whether it has to change, once the code has what the page does. */
+  const isNews = (now: Hover) => {
+    if (!same(simply(now) as never, simply(given) as never))
+      throw new Different();
+    return !same(simply(now) as never, simply(next) as never);
+  };
   const { file } = start;
+  if ("tag" in start) {
+    const found = hoverOf(start);
+    const now: unknown = found?.value ? valueOf(found.value) : !!found;
+    if (!isHover(now)) throw new Unclear("It's something else.");
+    if (!isNews(now)) return [];
+    if (!found) return [["hover", print(next as never, styleIn(file.text))]];
+    plan.editTemplate(file, [hoverEdit(file, found, next)]);
+    return [];
+  }
+  const { now, at, value } = hoverIn(start);
+  if (!isNews(now)) return [];
   const said = print(next as never, styleOf(file.text));
   if (!at) return [["hover", said]];
   const isTag = at.type === "JSXAttribute";
@@ -239,10 +288,13 @@ function turnHover(
 
 /** Makes `changes` for it in a new file beside it, and gives what to add. */
 function begin(
-  { file, from }: Start,
+  start: Start | TagStart,
   next: SaveRequest["next"],
   plan: Plan,
 ): Added {
+  const { file, from } = start;
+  // What's imported is only there in the template with `setup`.
+  if ("tag" in start && !start.isSetup) throw new Unclear("No way to give it.");
   const typed = isTyped(file);
   const style = styleOf(file.text);
   const { quote, semi } = style;
@@ -264,11 +316,17 @@ function begin(
   const ending = imports
     .map(({ source }) => source.value.match(/^[.@~$].*\.([cm]?[jt]sx?)$/)?.[1])
     .find(Boolean);
-  const isTaken = [...within(file.tree as unknown as Node)].some(
-    ({ node }) =>
-      (node.type === "Identifier" || node.type === "JSXIdentifier") &&
-      node.name === "changes",
-  );
+  // In a template it can be something that isn't in the script, like a prop.
+  const isTaken =
+    "tag" in start
+      ? /\bchanges\b/.test(file.text)
+      : [...within(file.tree as unknown as Node)].some(
+          ({ node }) =>
+            (node.type === "Identifier" || node.type === "JSXIdentifier") &&
+            node.name === "changes",
+        );
+  if ("tag" in start && /\bsoundChanges\b/.test(file.text))
+    throw new Unclear("Both names are taken.");
   const name = isTaken ? "soundChanges" : "changes";
   const what = isTaken ? "changes as soundChanges" : "changes";
   const file_ = `./sound-changes${ending ? `.${typed && ending.includes("t") ? "ts" : "js"}` : ""}`;
@@ -294,9 +352,11 @@ function putChanges(
   const isSame = same(given as never, next as never);
   if (isSame && !hover) return;
   const starts = startsIn(project).map((start) => {
-    const from = givenTo(start);
+    const from = "tag" in start ? changesOf(start) : givenTo(start);
     const object = from && objectFor(project, start.file, from);
-    return { start, object, now: object ? valueOf(object.node) : {} };
+    /** Whether it's written right there, in a template. */
+    const isInTag = "tag" in start && !!object && object.node === from;
+    return { start, object, isInTag, now: object ? valueOf(object.node) : {} };
   });
   if (!starts.length) throw new Unclear("It isn't there.");
   // What the file says has to be what the app plays, or this isn't the one.
@@ -305,14 +365,31 @@ function putChanges(
   const objects = new Set(right.map(({ object }) => object?.node));
   if (objects.size > 1 || (right.length > 1 && (hover || !right[0].object)))
     throw new Unclear("There are several.");
-  const [{ start, object }] = right;
+  const [{ start, object, isInTag }] = right;
   const added = hover ? turnHover(start, hover, plan) : [];
   if (!isSame && !object) added.push(begin(start, next, plan));
   add(start, added, plan);
   if (isSame || !object) return;
 
   const { file, node } = object;
-  const edits = toBecome(file.text, node, next as never, styleOf(file.text));
+  const edits = toBecome(
+    file.text,
+    node,
+    next as never,
+    isInTag ? styleIn(file.text, node.start) : styleOf(file.text),
+  );
+  if (isInTag && "tag" in start) {
+    const text = withEdits(file.text, edits);
+    const { children } = templateOf(project, file.path, text);
+    const again = [...tagsIn(children)].find(
+      ({ tag }) => startOf(tag) === startOf(start.tag),
+    );
+    const made =
+      again && changesOf({ ...start, ...again, file: { ...file, text } });
+    if (!made || !same(valueOf(made), next as never))
+      throw new Unclear("It came out as something else.");
+    return plan.editTemplate(file, edits);
+  }
   // Reads it back, in case any of that went wrong.
   let made;
   try {
@@ -521,8 +598,66 @@ function isWithin(around: Node[], component: string | undefined) {
   return !component || !names.length || names.includes(component);
 }
 
+/** The one tag that starts at that place in a .vue file. */
+function vueTagAt(project: Project, { place, column, made, code }: Tag) {
+  const [, path, line] = place.match(PLACE) ?? [];
+  // Only the helper's own marks say it all.
+  if (!path?.endsWith(".vue") || !column || !code)
+    throw new Unclear("No place.");
+  const full = join(project.root, path);
+  if (!existsSync(full)) throw new Unclear("No such file.");
+  const file = project.open(full);
+  const its = codeFrom(realpathSync(full), { made, code }, file.text);
+  if (!its) throw new Unclear("The page has other code.");
+  const tagIn = (text: string, isIt: (tag: Written) => boolean) => {
+    const { children } = templateOf(project, full, text);
+    const found = [...tagsIn(children)].filter(({ tag }) => isIt(tag));
+    if (found.length !== 1) throw new Unclear("Not one tag there.");
+    return found[0];
+  };
+  const { tag } = tagIn(
+    its.text,
+    ({ loc: { start } }) =>
+      start.line === Number(line) && start.column === column,
+  );
+  const now = its.now(startOf(tag));
+  return { file, ...tagIn(file.text, (tag) => startOf(tag) === now) };
+}
+
+/** The same as below for an element in a template. */
+function vueMark(project: Project, mark: Mark, wanted: Wanted): [File, Edit[]] {
+  const { file, tag, around } = vueTagAt(project, mark);
+  const { attributes, only, through } = mark;
+  const said = wordsOnTag(tag);
+  const words = said && squeezed(said);
+  if (words && words !== squeezed(mark.text))
+    throw new Unclear("It says something else.");
+  if (only) {
+    if (isRepeatedTag(tag, around))
+      throw new Unclear("There can be more of it.");
+    if (!words) throw new Unclear("Its words come from somewhere else.");
+  }
+  if (/^[A-Z]/.test(mark.tag)) {
+    if (!through) throw new Unclear("No way to tell what it does.");
+    const inner = vueTagAt(project, through);
+    const names = wanted.map(([name]) => name);
+    if (
+      !isElement(inner.file, inner.tag, through.tag, attributes) ||
+      !isHandedOn(project, inner.file, inner.tag, inner.around, names)
+    )
+      throw new Unclear("It may not be handed on.");
+  } else if (
+    !isElement(file, tag, mark.tag, attributes) ||
+    !fitsTag(tag, attributes)
+  )
+    throw new Unclear("It isn't the one.");
+  return [file, soundEdits(file, tag, wanted)];
+}
+
+type Wanted = [name: string, value: string | undefined][];
+
 function putMark(project: Project, mark: Mark, plan: Plan) {
-  const wanted: [name: string, value: string | undefined][] = [];
+  const wanted: Wanted = [];
   if (mark.name !== undefined)
     wanted.push(["data-sound", mark.name ?? undefined]);
   if (mark.hover)
@@ -530,6 +665,8 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
       "data-hover-sound",
       mark.hover === "none" ? undefined : mark.hover,
     ]);
+  if (/\.vue:\d+$/.test(mark.place))
+    return plan.editTemplate(...vueMark(project, mark, wanted));
   const names = wanted.map(([name]) => name);
   const isWanted = (each: Tree.Node) =>
     each.type === "JSXAttribute" && names.includes(String(each.name.name));
@@ -602,11 +739,12 @@ function putMark(project: Project, mark: Mark, plan: Plan) {
 export function save(
   root: string,
   request: SaveRequest,
+  aliases?: Aliases,
 ): SaveAnswer & {
   files: string[];
 } {
-  const project = new Project(realpathSync(root));
-  const plan = new Plan();
+  const project = new Project(realpathSync(root), aliases);
+  const plan = new Plan(project);
   const answer: SaveAnswer & { files: string[] } = {
     changes: false,
     wrote: false,
@@ -679,8 +817,17 @@ const isTagName = (tag: unknown) =>
 const isPlace = (place: unknown): place is string =>
   typeof place === "string" && PLACE.test(place) && !place.includes("..");
 
-const isMade = ({ made, code }: { made?: unknown; code?: unknown }) =>
+const isMade = ({
+  made,
+  code,
+  column,
+}: {
+  made?: unknown;
+  code?: unknown;
+  column?: unknown;
+}) =>
   (made === undefined || typeof made === "number") &&
+  (column === undefined || (Number.isInteger(column) && Number(column) > 0)) &&
   (code === undefined || (typeof code === "string" && code.length < 20));
 
 /** The request, if that's all it is. */

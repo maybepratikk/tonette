@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { packageName } from "@/lib/site";
 import { after, isVersion } from "@/lib/version";
+import type { Aliases } from "./find";
 import type * as Save from "./save";
 import { commandFor, install, installed } from "./install";
 
@@ -41,7 +42,12 @@ async function body(request: IncomingMessage) {
  * page is given the key. All it can ask for is a newer version of this package,
  * and to have the sounds in the app's code changed.
  */
-export function answering(root: string, key: string, restart: () => void) {
+export function answering(
+  root: string,
+  key: string,
+  restart: () => void,
+  aliases?: Aliases,
+) {
   // Another one says that the server has started again.
   const id = randomUUID();
   let busy: Promise<string | undefined> | undefined;
@@ -89,7 +95,7 @@ export function answering(root: string, key: string, restart: () => void) {
         const { asked, save } = await saver();
         const wanted = asked(saving);
         if (!wanted) return reply(400);
-        const { files, ...answer } = save(root, wanted);
+        const { files, ...answer } = save(root, wanted, aliases);
         if (files.length) say(`saved in ${files.join(", ")}`);
         return reply(200, answer);
       } catch (error) {
