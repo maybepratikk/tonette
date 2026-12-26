@@ -16,7 +16,7 @@
 - [In production](#in-production)
 - [Known limits](#known-limits)
 
-The toolbar is part of the `tonette` package, for React, Next.js, Vue, Svelte and plain pages. Add one line and your whole app has sounds, with a panel on localhost to adjust them while you use the app itself.
+The toolbar is part of the `tonette` package, for React, Next.js, Vue, Nuxt, Svelte and plain pages. Add one line and your whole app has sounds, with a panel on localhost to adjust them while you use the app itself.
 
 <p align="center">
   <img src="images/toolbar.png" alt="A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played." width="960">
@@ -24,7 +24,7 @@ The toolbar is part of the `tonette` package, for React, Next.js, Vue, Svelte an
 
 ## Set it up
 
-[Your coding agent can do this](getting-started.md#with-your-coding-agent). By hand, install the package. This is for React 18 or later, and there's [a line for everything else](using-the-sounds.md#without-react). [Getting started](getting-started.md#by-hand) says which file it goes in.
+[Your coding agent can do this](getting-started.md#with-your-coding-agent). By hand, install the package. This is for React 18 or later. [Vue and Nuxt](getting-started.md#vue-and-nuxt) have the same, and there's [a line for everything else](using-the-sounds.md#without-react). [Getting started](getting-started.md#by-hand) says which file it goes in.
 
 ```bash
 npm install tonette
@@ -157,7 +157,7 @@ The panel learns what a button plays as you use your app, and remembers it. If i
 An app grows, and its new buttons only tap. With the panel on **All sounds**, **Missing sounds** says how many parts of this page have no fitting sound yet:
 
 - Buttons that say what they do, like Delete note or Copy link, and only play Tap.
-- With React, things with a click handler that aren't buttons, and so make no sound at all.
+- With React or Vue, things with a click handler that aren't buttons, and so make no sound at all.
 
 Open it and point at one to see where it is. Press it, and it has the sound on the right. From there it's as if you had [selected](#change-one-thing-in-your-app) it: choose another, or put it in your code with **Save**. **Copy prompt** in the list is for your agent, with all of them.
 
@@ -217,7 +217,15 @@ It takes a few [options](using-the-sounds.md#options), like playing lower or qui
 
 What you change in the panel stays in your browser until it's in your code. Press **Save** and it's there: what's about the sounds in `changes`, and a `data-sound` on the elements you picked. The first time, it makes a file called `sound-changes` for them.
 
-It changes nothing else in your files, and it never guesses. It leaves out what it can't be certain about, like one item of a list, a sound for when something has worked, or `changes` that your code works out. The panel then says how many are left, and **Copy prompt** has just those. In Vue and Svelte that's every element you picked, with the file it's in. In Next.js with webpack it's those in client components.
+It changes nothing else in your files, and it never guesses. It leaves out what it can't be certain about, like one item of a list, a sound for when something has worked, or `changes` that your code works out. The panel then says how many are left, and **Copy prompt** has just those. In Svelte that's every element you picked, with the file it's in. In Next.js with webpack it's those in client components.
+
+In a `.vue` file it writes in the template, from version 0.1.6. There it also leaves out:
+
+- An element with a bound `:data-sound`, or with a whole object on it, like `v-bind="rest"`.
+- **Just this one**, for one item of a `v-for` or an element whose words come from your code.
+- A component that [doesn't hand a `data-sound` on](../package/README.md#save-changes-from-the-panel), or may not.
+- Templates in Pug, and ones in another file, with `src`.
+- `changes` that Nuxt imports by itself. Import them by name, and Save can follow them.
 
 An element's place in your code is looked up when you select it. If you change that file before you save, that one is left too. To save it, select it again and choose its sound once more. Chrome tells Save the most about where things are, so in Safari more of them are left.
 
@@ -263,6 +271,8 @@ It takes the font and the text colour of what's around it, so it fits a light pa
 | Its words     | `labels={{ sounds: "Ljud", volume: "Volym" }}`                 |
 | Its placement | `className="your-class"`, for its width and what's around it   |
 
+In Vue, those are `:labels` and `class`.
+
 What someone chooses is remembered in their browser. [Without React](using-the-sounds.md#without-react), `soundSettings(element)` puts the same in an element. Both need version 0.1.5 or later.
 
 To make your own, there's `useMuted`:
@@ -282,7 +292,7 @@ export function MuteButton() {
 }
 ```
 
-`useVolume` works the same way, from 0 to 1.
+`useVolume` works the same way, from 0 to 1. In Vue, both give a ref [for `v-model`](../package/README.md#let-people-mute-it).
 
 ## Update it
 
@@ -309,11 +319,18 @@ import { tonette } from "tonette/vite";
 export default defineConfig({ plugins: [react(), tonette()] });
 ```
 
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({ modules: ["tonette/nuxt"] });
+```
+
+With Vue on Vite it's the second one, with `vue()` in place of `react()`.
+
 It uses the package manager your project has: npm, pnpm, Yarn or Bun. It only runs in development, only does something for a page with your app's key, and can only do two things: install a newer version of Tonette, and [save your changes](#keep-your-changes) in your project's code.
 
 Without the helper, **Update** copies the command. Paste it in your project's terminal, then restart your dev server. It's for npm. With another package manager it's `pnpm add tonette@latest`, `yarn add tonette@latest` or `bun add tonette@latest`.
 
-It asks npm when you open your app, come back to it or open the panel, on localhost only. Before 0.1.5 it asked once a day, so an older version can tell you up to a day late. The people who use your app never see it. The notice needs version 0.1.2 or later, and the helper 0.1.4.
+It asks npm when you open your app, come back to it or open the panel, on localhost only. Before 0.1.5 it asked once a day, so an older version can tell you up to a day late. The people who use your app never see it. The notice needs version 0.1.2 or later, and the helper 0.1.4, or 0.1.6 in Nuxt.
 
 ## In production
 

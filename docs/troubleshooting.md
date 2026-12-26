@@ -25,6 +25,7 @@ Find what you hear, or don't. Most problems come down to three things: nobody ha
 **Installing**
 
 - [npm complains about React](#npm-complains-about-react)
+- [My Vue app can't find React](#my-vue-app-cant-find-react)
 - [Something in these guides doesn't exist](#something-in-these-guides-doesnt-exist)
 - [An error in a server component](#an-error-in-a-server-component)
 
@@ -102,7 +103,7 @@ Your terminal says why, under `tonette:`. **Copy command** has the same thing to
 
 ### There's no Save, only Copy prompt
 
-Save needs [the helper](toolbar.md#update-it) in your Next.js or Vite config. If it's there, restart your dev server, as one that was running before the update still has the old helper.
+Save needs [the helper](toolbar.md#update-it) in your Next.js, Vite or Nuxt config. If it's there, restart your dev server, as one that was running before the update still has the old helper.
 
 ### Save leaves something for my agent
 
@@ -123,6 +124,10 @@ If it picks more than you meant, choose **Just this one**. The outlines show wha
 ### npm complains about React
 
 Tonette needs React 18 or newer. `npm ls react` shows which one you have. On an older version you can still use [the package without React](using-the-sounds.md#without-react).
+
+### My Vue app can't find React
+
+Something imports from `tonette`, which is for React. In Vue and Nuxt, import from `tonette/vue` instead, also `play` and the types.
 
 ### Something in these guides doesn't exist
 
