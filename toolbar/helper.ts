@@ -1,5 +1,5 @@
-import type { SaveAnswer, SaveRequest } from "@/lib/saving";
-import { packageVersion } from "@/lib/site";
+import type { SaveAnswer, SaveRequest } from "@/lib/studio/saving";
+import { packageVersion } from "@/lib/site/site";
 
 // The other side of it is in `helper/`, in the app's dev server.
 

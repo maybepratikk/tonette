@@ -1,0 +1,80 @@
+{"made":"React 19.3.0-canary-278794d7-20261002"}
+{"element":"body","attributes":{},"has":[{"at":1}],"is":{}}
+{"element":"div","attributes":{"id":"root"},"has":[{"at":2}],"is":{}}
+{"element":"main","attributes":{},"has":[{"at":3},{"at":64},{"at":67},{"at":76},{"at":78}],"is":{"__reactFiber$6kf1if4yrxk":{"at":5},"__reactProps$6kf1if4yrxk":{"at":9}}}
+{"element":"button","attributes":{"class":"card"},"has":["Monthly"],"is":{"__reactFiber$6kf1if4yrxk":{"at":4},"__reactProps$6kf1if4yrxk":{"at":12}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":3},"return":{"at":5},"child":null,"sibling":{"at":63},"index":0,"memoizedProps":{"at":12},"alternate":null,"_debugInfo":{"at":13},"_debugOwner":{"at":15},"_debugStack":{"at":25}}}
+{"is":{"tag":5,"key":null,"type":"main","stateNode":{"at":2},"return":{"at":6},"child":{"at":4},"sibling":null,"index":0,"memoizedProps":{"at":9},"alternate":null,"_debugInfo":{"at":59},"_debugOwner":{"at":16},"_debugStack":{"at":62}}}
+{"is":{"tag":3,"key":null,"type":null,"stateNode":{"at":7},"return":null,"child":{"at":5},"sibling":null,"index":0,"memoizedProps":null,"alternate":{"at":8},"_debugInfo":null,"_debugOwner":null,"_debugStack":null}}
+{"is":{"tag":1,"current":{"at":6}}}
+{"is":{"tag":3,"key":null,"type":null,"stateNode":{"at":7},"return":null,"child":null,"sibling":null,"index":0,"memoizedProps":null,"alternate":{"at":6},"_debugInfo":null,"_debugOwner":null,"_debugStack":null}}
+{"is":{"children":{"at":10}}}
+{"list":[{"at":11},{"at":26},{"at":37},{"at":45},{"at":56}]}
+{"is":{"type":"button","key":null,"props":{"at":12},"_debugInfo":{"at":13},"_debugStack":{"at":25}}}
+{"is":{"className":"card","children":"Monthly"}}
+{"list":[{"at":14},{"at":15},{"at":24}]}
+{"is":{}}
+{"is":{"name":"Card","key":null,"owner":{"at":16},"stack":{"at":20},"props":{"at":22},"debugStack":{"at":23}}}
+{"is":{"name":"Page","key":null,"stack":{"at":17},"props":{"at":18},"debugStack":{"at":19}}}
+{"list":[]}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Object.react_stack_bottom_frame (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:5251:12)"}}
+{"list":[{"at":21}]}
+{"list":["Page","file:///app/.next/server/chunks/ssr/src_app_page.js",35,55,33,1,false]}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?0:35:55)"}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Card (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?3:27:60)"}}
+{"is":{"type":"button","key":null,"props":{"at":27},"_debugInfo":{"at":28},"_debugStack":{"at":36}}}
+{"is":{"className":"card","children":"Yearly"}}
+{"list":[{"at":29},{"at":30},{"at":35}]}
+{"is":{}}
+{"is":{"name":"Card","key":null,"owner":{"at":16},"stack":{"at":31},"props":{"at":33},"debugStack":{"at":34}}}
+{"list":[{"at":32}]}
+{"list":["Page","file:///app/.next/server/chunks/ssr/src_app_page.js",40,55,33,1,false]}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?1:40:55)"}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Card (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?3:27:60)"}}
+{"is":{"type":{"at":38},"key":null,"props":{"at":43},"_debugInfo":null,"_debugStack":{"at":44}}}
+{"is":{"_payload":{"at":39},"_debugInfo":{"at":42}}}
+{"is":{"status":"fulfilled","value":{"at":40},"_debugInfo":{"at":42}}}
+{"is":{"type":{"at":41}}}
+{"code":"function TileButton({ name }) {\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"button\", { className: \"tile\", children: /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"span\", { children: name }, void 0, false, {\n    fileName: \"/app/src/tile.jsx\",\n    lineNumber: 6,\n    columnNumber: 7\n  }, this) }, void 0, false, {\n    fileName: \"/app/src/tile.jsx\",\n    lineNumber: 5,\n    columnNumber: 5\n  }, this);\n}","name":"TileButton","is":{"name":"TileButton"}}
+{"list":[]}
+{"is":{"name":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?4:45:55)"}}
+{"is":{"type":"button","key":null,"props":{"at":46},"_debugInfo":{"at":47},"_debugStack":{"at":55}}}
+{"is":{"children":"Share","type":"button"}}
+{"list":[{"at":48},{"at":49},{"at":54}]}
+{"is":{}}
+{"is":{"name":"Button2","key":null,"owner":{"at":16},"stack":{"at":50},"props":{"at":52},"debugStack":{"at":53}}}
+{"list":[{"at":51}]}
+{"list":["Page","file:///app/.next/server/chunks/ssr/src_app_page.js",50,55,33,1,false]}
+{"is":{"children":"Share"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?2:50:55)"}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Button2 (about://React/Server/file:///app/node_modules/some-library/button.js?5:26:60)"}}
+{"is":{"type":"button","key":null,"props":{"at":57},"_debugInfo":null,"_debugStack":{"at":58}}}
+{"is":{"className":"buy","children":"Buy"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?6:55:55)"}}
+{"list":[{"at":60},{"at":16},{"at":61}]}
+{"is":{}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at fakeJSXCallSite (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-webpack-client.browser.development.js:3647:19)\n    at Page (about://React/Server/file:///app/.next/server/chunks/ssr/src_app_page.js?7:34:60)"}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":64},"return":{"at":5},"child":null,"sibling":{"at":65},"index":1,"memoizedProps":{"at":27},"alternate":null,"_debugInfo":{"at":28},"_debugOwner":{"at":30},"_debugStack":{"at":36}}}
+{"element":"button","attributes":{"class":"card"},"has":["Yearly"],"is":{"__reactFiber$6kf1if4yrxk":{"at":63},"__reactProps$6kf1if4yrxk":{"at":27}}}
+{"is":{"tag":15,"key":null,"type":{"at":41},"stateNode":null,"return":{"at":5},"child":{"at":66},"sibling":{"at":75},"index":2,"memoizedProps":{"at":43},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":44}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":67},"return":{"at":65},"child":{"at":69},"sibling":null,"index":0,"memoizedProps":{"at":72},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":65},"_debugStack":{"at":74}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":68}],"is":{"__reactFiber$6kf1if4yrxk":{"at":66},"__reactProps$6kf1if4yrxk":{"at":72}}}
+{"element":"span","attributes":{},"has":["One"],"is":{"__reactFiber$6kf1if4yrxk":{"at":69},"__reactProps$6kf1if4yrxk":{"at":70}}}
+{"is":{"tag":5,"key":null,"type":"span","stateNode":{"at":68},"return":{"at":66},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":70},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":65},"_debugStack":{"at":71}}}
+{"is":{"children":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-jsx-dev-runtime.development.js:333:29)\n    at TileButton (http://localhost:3000/_next/static/chunks/src_app_tile.js:26:152)"}}
+{"is":{"className":"tile","children":{"at":73}}}
+{"is":{"type":"span","key":null,"props":{"at":70},"_debugInfo":null,"_debugStack":{"at":71}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-jsx-dev-runtime.development.js:333:29)\n    at TileButton (http://localhost:3000/_next/static/chunks/src_app_tile.js:26:60)"}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":76},"return":{"at":5},"child":null,"sibling":{"at":77},"index":3,"memoizedProps":{"at":46},"alternate":null,"_debugInfo":{"at":47},"_debugOwner":{"at":49},"_debugStack":{"at":55}}}
+{"element":"button","attributes":{"type":"button"},"has":["Share"],"is":{"__reactFiber$6kf1if4yrxk":{"at":75},"__reactProps$6kf1if4yrxk":{"at":46}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":78},"return":{"at":5},"child":null,"sibling":null,"index":4,"memoizedProps":{"at":57},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":58}}}
+{"element":"button","attributes":{"class":"buy"},"has":["Buy"],"is":{"__reactFiber$6kf1if4yrxk":{"at":77},"__reactProps$6kf1if4yrxk":{"at":57}}}

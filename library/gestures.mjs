@@ -82,3 +82,18 @@ export const over =
         to,
         send: 0.4,
       });
+
+/**
+ * Notes one after another, each a little harder than the last, on whatever
+ * `strike` plays. `usual` is how soon they stop, unless a run says otherwise.
+ */
+export const inTurn =
+  (strike, usual) =>
+  (t, at, names, gap, { from = 0, to = 0, damp = usual } = {}) =>
+    names.forEach((name, i) =>
+      strike(t, at + i * gap, name, {
+        force: 0.6 + (0.35 * i) / names.length,
+        damp,
+        pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
+      }),
+    );

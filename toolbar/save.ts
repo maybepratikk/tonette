@@ -1,13 +1,13 @@
-import { hoverFrom, type Changes, type FilePreset } from "@/lib/changes";
-import { changedOnly, isOutcome, nameInCode } from "@/lib/parts";
-import { same } from "@/lib/saved";
+import { hoverFrom, type Changes, type FilePreset } from "@/lib/studio/changes";
+import { changedOnly, isOutcome, nameInCode } from "@/lib/studio/parts";
+import { same } from "@/lib/studio/saved";
 import {
   movedTo,
   savedChanges,
   withoutPreset,
   type Mark,
   type Reason,
-} from "@/lib/saving";
+} from "@/lib/studio/saving";
 import {
   newsFor,
   withNews,

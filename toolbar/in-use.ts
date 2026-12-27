@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Given } from "@/lib/changes";
-import { changedOnly, type Parts } from "@/lib/parts";
-import { same } from "@/lib/saved";
-import { soundIds, type SoundId } from "@/lib/sounds";
-import { starting, useStudio } from "@/lib/store";
+import type { Given } from "@/lib/studio/changes";
+import { changedOnly, type Parts } from "@/lib/studio/parts";
+import { same } from "@/lib/studio/saved";
+import { soundIds, type SoundId } from "@/lib/sound/sounds";
+import { starting, useStudio } from "@/lib/studio/store";
 import { allOf, everything, shown, usualOf } from "./find";
 import { declared } from "./heard";
-import { ANY, FIELD, givenTo, type Options } from "./listen";
-import { NONE, onPlay } from "./sounds";
+import type { Options } from "../package/types/vanilla";
+import { ANY, FIELD, givenTo } from "../runtime/listen";
+import { NONE, onPlay } from "../runtime/sounds";
 
 // Which sounds this app uses, so the panel lists those and not all 44. A sound
 // is in use when something on the page has it, when the app has played it, or

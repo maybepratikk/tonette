@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { onChange, onHeard, read } from "@/lib/playground";
-import { track } from "@/lib/track";
+import { onChange, onHeard, read } from "@/lib/site/playground";
+import { track } from "@/lib/site/track";
 
 /** Counts each thing played with, and each setting changed, once a visit. */
 export function TrackPlayground() {

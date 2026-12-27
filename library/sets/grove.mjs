@@ -1,4 +1,4 @@
-import { shifted } from "../gestures.mjs";
+import { inTurn, shifted } from "../gestures.mjs";
 import { bounces, note, teeth } from "../studio.mjs";
 
 // Under the trees. Leaves are thousands of small, dry touches that come and go
@@ -177,14 +177,7 @@ const peck = (t, at, count, name, { force = 0.8, pan = 0, gap = 46 } = {}) =>
       pan,
     }),
   );
-const run = (t, at, names, gap, { from = 0, to = 0, damp = 2.2 } = {}) =>
-  names.forEach((name, i) =>
-    tok(t, at + i * gap, name, {
-      force: 0.6 + (0.35 * i) / names.length,
-      damp,
-      pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
-    }),
-  );
+const run = inTurn(tok, 2.2);
 
 export const grove = {
   id: "grove",

@@ -3,8 +3,8 @@ import {
   type Changes,
   type SoundChange,
   type WholeChange,
-} from "@/lib/changes";
-import type { Sound } from "@/lib/engine";
+} from "@/lib/studio/changes";
+import type { Sound } from "@/lib/sound/engine";
 import {
   changedOnly,
   hasOwn,
@@ -14,17 +14,18 @@ import {
   partSound,
   type Part,
   type Parts,
-} from "@/lib/parts";
-import { same } from "@/lib/saved";
-import { movedTo } from "@/lib/saving";
-import { packageName } from "@/lib/site";
-import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
+} from "@/lib/studio/parts";
+import { same } from "@/lib/studio/saved";
+import { movedTo } from "@/lib/studio/saving";
+import { packageName } from "@/lib/site/site";
+import { soundNames } from "@/lib/sound/about";
+import { soundIds, type SoundId } from "@/lib/sound/sounds";
 import { newsFor, withPicked, type Panel, type Saving } from "./changes";
 import { allOf, partOf } from "./find";
 import { declared } from "./heard";
-import { givenTo } from "./listen";
+import { givenTo } from "../runtime/listen";
 import { hoverHere, hoverInCode, hoverIsInCode } from "./pointing";
-import { NONE } from "./sounds";
+import { NONE } from "../runtime/sounds";
 
 // What someone gives their agent to put the changes in the code: a short list,
 // as a person would write it. How to do it is in the package's README, under

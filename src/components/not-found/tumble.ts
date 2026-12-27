@@ -211,6 +211,9 @@ const RIGHT = new Vector3(-1, 0, 0);
 export function tumble(cubes: Cube[], room: Room, onHit: (hit: Hit) => void) {
   let held: Held | undefined;
   let quiet = 0;
+  // What's left of a frame, for the next one: every step is as long, so that
+  // they land the same at any frame rate.
+  let late = 0;
   // Which ones something else than the floor holds up.
   const propped = new Set<Cube>();
   const r = new Vector3();
@@ -387,8 +390,7 @@ export function tumble(cubes: Cube[], room: Room, onHit: (hit: Hit) => void) {
   return {
     /** Moves everything on, and says whether anything still moves. */
     step(seconds: number) {
-      const count = Math.max(1, Math.round(seconds / STEP));
-      for (let i = 0; i < count; i++) move(seconds / count);
+      for (late += seconds; late >= STEP; late -= STEP) move(STEP);
       const still = cubes.every(
         ({ speed, spin }) =>
           speed.lengthSq() < 0.012 && spin.lengthSq() < 0.012,

@@ -1,0 +1,103 @@
+{"made":"Vue 3.5.48"}
+{"element":"body","attributes":{},"has":[{"at":1}],"is":{}}
+{"element":"div","attributes":{"id":"root","data-v-app":""},"has":[{"at":2}],"is":{}}
+{"element":"main","attributes":{"data-tonette-at":"src/App.vue:12:3 1ej630vomr0"},"has":["",{"at":3},{"at":31},"",{"at":50},{"at":65},{"at":88},{"at":92},{"at":95}],"is":{"__vnode":{"at":18},"__vueParentComponent":{"at":14}}}
+{"element":"button","attributes":{"class":"tile","data-tonette-at":"src/TileButton.vue:6:3 254gfi659m"},"has":[{"at":4}],"is":{"__vnode":{"at":8},"__vueParentComponent":{"at":7}}}
+{"element":"span","attributes":{"data-tonette-at":"src/TileButton.vue:7:5 254gfi659m"},"has":["One"],"is":{"__vnode":{"at":5},"__vueParentComponent":{"at":7}}}
+{"is":{"type":"span","props":{"at":6},"key":null,"children":"One","component":null,"suspense":null,"el":{"at":4},"ctx":{"at":7}}}
+{"is":{}}
+{"is":{"vnode":{"at":8},"type":{"at":9},"parent":{"at":14},"subTree":{"at":98},"render":{"at":12},"ctx":{"at":100},"props":{"at":101},"suspense":null}}
+{"is":{"type":{"at":9},"props":{"at":13},"key":"One","children":null,"component":{"at":7},"suspense":null,"el":{"at":3},"ctx":{"at":14}}}
+{"is":{"__name":"TileButton","props":{"at":10},"render":{"at":12},"__hmrId":"tilebutton","__file":"/app/src/TileButton.vue"}}
+{"is":{"name":{"at":11}}}
+{"code":"function String() { [native code] }","name":"String","is":{"name":"String"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createElementBlock(\"button\", _hoisted_1, [\n    _createElementVNode(\"span\", _hoisted_2, _toDisplayString($props.name), 1 /* TEXT */)\n  ]))\n}","name":"render","is":{"name":"render"}}
+{"is":{"key":"One","name":"One","symbols":{"tonette-at":"src/App.vue:13:5 1ej630vomr0"}}}
+{"is":{"vnode":{"at":15},"type":{"at":16},"parent":null,"subTree":{"at":18},"render":{"at":17},"ctx":{"at":96},"props":{"at":97},"suspense":null}}
+{"is":{"type":{"at":16},"props":null,"key":null,"children":null,"component":{"at":14},"suspense":null,"el":{"at":2},"ctx":null}}
+{"is":{"__name":"App","render":{"at":17},"__hmrId":"app","__file":"/app/src/App.vue"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createElementBlock(\"main\", _hoisted_1, [\n    (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['One', 'Two'], (name) => {\n      return _createVNode($setup[\"TileButton\"], {\n        key: name,\n        name: name,\n        [Symbol.for(\"tonette-at\")]: \"src/App.vue:13:5 1ej630vomr0\"\n      }, null, 8 /* PROPS */, [\"name\"])\n    }), 64 /* STABLE_FRAGMENT */)),\n    _createVNode($setup[\"SaveButton\"], { [Symbol.for(\"tonette-at\")]: \"src/App.vue:14:5 1ej630vomr0\" }),\n    _createVNode($setup[\"LibraryButton\"], { [Symbol.for(\"tonette-at\")]: \"src/App.vue:15:5 1ej630vomr0\" }, {\n      default: _withCtx(() => [...(_cache[0] || (_cache[0] = [\n        _createTextVNode(\"Share\", -1 /* CACHED */)\n      ]))]),\n      _: 1 /* STABLE */\n    }),\n    _createElementVNode(\"ul\", _hoisted_2, [\n      (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['a', 'b'], (row) => {\n        return _createElementVNode(\"li\", {\n          key: row,\n          \"data-tonette-at\": \"src/App.vue:17:7 1ej630vomr0\"\n        }, [\n          _createElementVNode(\"button\", _hoisted_3, \"Open \" + _toDisplayString(row), 1 /* TEXT */)\n        ])\n      }), 64 /* STABLE_FRAGMENT */))\n    ]),\n    _createElementVNode(\"button\", {\n      class: \"more\",\n      onClick: $setup.more,\n      \"data-tonette-at\": \"src/App.vue:21:5 1ej630vomr0\"\n    }, \"More\"),\n    _createElementVNode(\"p\", _hoisted_4, _toDisplayString($setup.count), 1 /* TEXT */)\n  ]))\n}","name":"render","is":{"name":"render"}}
+{"is":{"type":"main","props":{"at":19},"key":null,"children":{"at":20},"component":null,"suspense":null,"el":{"at":2},"ctx":{"at":14}}}
+{"is":{}}
+{"list":[{"at":21},{"at":35},{"at":56},{"at":69},{"at":89},{"at":93}]}
+{"is":{"type":{"symbol":"v-fgt"},"props":null,"key":null,"children":{"at":22},"component":null,"suspense":null,"el":{"at":34},"ctx":{"at":14}}}
+{"list":[{"at":8},{"at":23}]}
+{"is":{"type":{"at":9},"props":{"at":24},"key":"Two","children":null,"component":{"at":25},"suspense":null,"el":{"at":31},"ctx":{"at":14}}}
+{"is":{"key":"Two","name":"Two","symbols":{"tonette-at":"src/App.vue:13:5 1ej630vomr0"}}}
+{"is":{"vnode":{"at":23},"type":{"at":9},"parent":{"at":14},"subTree":{"at":26},"render":{"at":12},"ctx":{"at":32},"props":{"at":33},"suspense":null}}
+{"is":{"type":"button","props":{"at":27},"key":null,"children":{"at":28},"component":null,"suspense":null,"el":{"at":31},"ctx":{"at":25}}}
+{"is":{}}
+{"list":[{"at":29}]}
+{"is":{"type":"span","props":{"at":6},"key":null,"children":"Two","component":null,"suspense":null,"el":{"at":30},"ctx":{"at":25}}}
+{"element":"span","attributes":{"data-tonette-at":"src/TileButton.vue:7:5 254gfi659m"},"has":["Two"],"is":{"__vnode":{"at":29},"__vueParentComponent":{"at":25}}}
+{"element":"button","attributes":{"class":"tile","data-tonette-at":"src/TileButton.vue:6:3 254gfi659m"},"has":[{"at":30}],"is":{"__vnode":{"at":23},"__vueParentComponent":{"at":25}}}
+{"is":{"name":"Two"}}
+{"is":{"name":"Two"}}
+{"is":{}}
+{"is":{"type":{"at":36},"props":{"at":38},"key":null,"children":null,"component":{"at":39},"suspense":null,"el":{"at":50},"ctx":{"at":14}}}
+{"is":{"__name":"SaveButton","render":{"at":37},"__hmrId":"savebutton","__file":"/app/src/SaveButton.vue"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createBlock($setup[\"LibraryButton\"], {\n    \"data-sound\": \"success\",\n    [Symbol.for(\"tonette-at\")]: \"src/SaveButton.vue:6:3 1nhgdz9pr9r\",\n    [Symbol.for(\"tonette-root\")]: \"src/SaveButton.vue:6:3 1nhgdz9pr9r\"\n  }, {\n    default: _withCtx(() => [...(_cache[0] || (_cache[0] = [\n      _createTextVNode(\"Save\", -1 /* CACHED */)\n    ]))]),\n    _: 1 /* STABLE */\n  }))\n}","name":"render","is":{"name":"render"}}
+{"is":{"symbols":{"tonette-at":"src/App.vue:14:5 1ej630vomr0"}}}
+{"is":{"vnode":{"at":35},"type":{"at":36},"parent":{"at":14},"subTree":{"at":40},"render":{"at":37},"ctx":{"at":54},"props":{"at":55},"suspense":null}}
+{"is":{"type":{"at":41},"props":{"at":42},"key":null,"children":{"at":43},"component":{"at":44},"suspense":null,"el":{"at":50},"ctx":{"at":39}}}
+{"is":{"name":"LibraryButton"}}
+{"is":{"symbols":{"tonette-at":"src/SaveButton.vue:6:3 1nhgdz9pr9r","tonette-root":"src/SaveButton.vue:6:3 1nhgdz9pr9r"}}}
+{"is":{}}
+{"is":{"vnode":{"at":40},"type":{"at":41},"parent":{"at":39},"subTree":{"at":45},"render":{"at":51},"ctx":{"at":52},"props":{"at":53},"suspense":null}}
+{"is":{"type":"button","props":{"at":46},"key":null,"children":{"at":47},"component":null,"suspense":null,"el":{"at":50},"ctx":{"at":44}}}
+{"is":{"type":"button"}}
+{"list":[{"at":48}]}
+{"is":{"type":{"symbol":"v-txt"},"props":null,"key":null,"children":"Save","component":null,"suspense":null,"el":{"at":49},"ctx":{"at":39}}}
+{"is":{}}
+{"element":"button","attributes":{"type":"button","data-sound":"success"},"has":["Save"],"is":{"__vnode":{"at":35},"__vueParentComponent":{"at":44}}}
+{"code":"() => Vue.h(\"button\", { type: \"button\" }, slots.default?.())","name":"","is":{"name":""}}
+{"is":{}}
+{"is":{}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":{"at":41},"props":{"at":57},"key":null,"children":{"at":58},"component":{"at":59},"suspense":null,"el":{"at":65},"ctx":{"at":14}}}
+{"is":{"symbols":{"tonette-at":"src/App.vue:15:5 1ej630vomr0"}}}
+{"is":{}}
+{"is":{"vnode":{"at":56},"type":{"at":41},"parent":{"at":14},"subTree":{"at":60},"render":{"at":66},"ctx":{"at":67},"props":{"at":68},"suspense":null}}
+{"is":{"type":"button","props":{"at":61},"key":null,"children":{"at":62},"component":null,"suspense":null,"el":{"at":65},"ctx":{"at":59}}}
+{"is":{"type":"button"}}
+{"list":[{"at":63}]}
+{"is":{"type":{"symbol":"v-txt"},"props":null,"key":null,"children":"Share","component":null,"suspense":null,"el":{"at":64},"ctx":{"at":14}}}
+{"is":{}}
+{"element":"button","attributes":{"type":"button"},"has":["Share"],"is":{"__vnode":{"at":56},"__vueParentComponent":{"at":59}}}
+{"code":"() => Vue.h(\"button\", { type: \"button\" }, slots.default?.())","name":"","is":{"name":""}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":"ul","props":{"at":70},"key":null,"children":{"at":71},"component":null,"suspense":null,"el":{"at":88},"ctx":{"at":14}}}
+{"is":{}}
+{"list":[{"at":72}]}
+{"is":{"type":{"symbol":"v-fgt"},"props":null,"key":null,"children":{"at":73},"component":null,"suspense":null,"el":{"at":87},"ctx":{"at":14}}}
+{"list":[{"at":74},{"at":81}]}
+{"is":{"type":"li","props":{"at":75},"key":"a","children":{"at":76},"component":null,"suspense":null,"el":{"at":80},"ctx":{"at":14}}}
+{"is":{"key":"a"}}
+{"list":[{"at":77}]}
+{"is":{"type":"button","props":{"at":78},"key":null,"children":"Open a","component":null,"suspense":null,"el":{"at":79},"ctx":{"at":14}}}
+{"is":{}}
+{"element":"button","attributes":{"class":"row","data-tonette-at":"src/App.vue:18:9 1ej630vomr0"},"has":["Open a"],"is":{"__vnode":{"at":77},"__vueParentComponent":{"at":14}}}
+{"element":"li","attributes":{"data-tonette-at":"src/App.vue:17:7 1ej630vomr0"},"has":[{"at":79}],"is":{"__vnode":{"at":74},"__vueParentComponent":{"at":14}}}
+{"is":{"type":"li","props":{"at":82},"key":"b","children":{"at":83},"component":null,"suspense":null,"el":{"at":86},"ctx":{"at":14}}}
+{"is":{"key":"b"}}
+{"list":[{"at":84}]}
+{"is":{"type":"button","props":{"at":78},"key":null,"children":"Open b","component":null,"suspense":null,"el":{"at":85},"ctx":{"at":14}}}
+{"element":"button","attributes":{"class":"row","data-tonette-at":"src/App.vue:18:9 1ej630vomr0"},"has":["Open b"],"is":{"__vnode":{"at":84},"__vueParentComponent":{"at":14}}}
+{"element":"li","attributes":{"data-tonette-at":"src/App.vue:17:7 1ej630vomr0"},"has":[{"at":85}],"is":{"__vnode":{"at":81},"__vueParentComponent":{"at":14}}}
+{"is":{}}
+{"element":"ul","attributes":{"data-tonette-at":"src/App.vue:16:5 1ej630vomr0"},"has":["",{"at":80},{"at":86},""],"is":{"__vnode":{"at":69},"__vueParentComponent":{"at":14}}}
+{"is":{"type":"button","props":{"at":90},"key":null,"children":"More","component":null,"suspense":null,"el":{"at":92},"ctx":{"at":14}}}
+{"is":{"onClick":{"at":91}}}
+{"code":"() => count.value++","name":"more","is":{"name":"more"}}
+{"element":"button","attributes":{"class":"more","data-tonette-at":"src/App.vue:21:5 1ej630vomr0"},"has":["More"],"is":{"__vnode":{"at":89},"__vueParentComponent":{"at":14}}}
+{"is":{"type":"p","props":{"at":94},"key":null,"children":"1","component":null,"suspense":null,"el":{"at":95},"ctx":{"at":14}}}
+{"is":{}}
+{"element":"p","attributes":{"data-tonette-at":"src/App.vue:22:5 1ej630vomr0"},"has":["1"],"is":{"__vnode":{"at":93},"__vueParentComponent":{"at":14}}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":"button","props":{"at":27},"key":null,"children":{"at":99},"component":null,"suspense":null,"el":{"at":3},"ctx":{"at":7}}}
+{"list":[{"at":5}]}
+{"is":{"name":"One"}}
+{"is":{"name":"One"}}

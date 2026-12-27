@@ -21,6 +21,10 @@ Vue and Nuxt have all that React and Next.js have. None of it changes the sounds
 - **Missing sounds** also finds things in Vue that have several click handlers.
 - After adding a preset, the command names the import that fits your app, like `tonette/vue`.
 
+### Fixed
+
+- **Save** in React writes to a button whose words are partly worked out inside something else on it, like `<button>Save <b>{n}</b></button>`. It leaves alone what it can't be certain about, as it does in Vue: one of the things a component draws from a list, and a component that hands a sound on to several elements.
+
 ## 0.1.6 - 2026-12-26
 
 One command puts any preset of the library in your app: 42 of them, from felt piano to typewriter, with a sound for 90 moments. None of it changes the sounds you have.

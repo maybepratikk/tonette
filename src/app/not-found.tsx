@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BlocksHere } from "@/components/not-found/blocks-here";
-import { site } from "@/lib/site";
+import { site } from "@/lib/site/site";
 
 const title = `Page not found: ${site.name}`;
 const description = "There’s no page at this address.";

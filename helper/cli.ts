@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { packageName, packageVersion, site } from "@/lib/site";
+import { packageName, packageVersion, site } from "@/lib/site/site";
 import { add, type Done } from "./add";
 import { libraryUrl, listed, Stop } from "./library";
 

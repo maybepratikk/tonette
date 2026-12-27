@@ -1,18 +1,12 @@
-import {
-  DirectionalLight,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  Plane,
-  Vector3,
-} from "three";
+import { DirectionalLight, InstancedMesh, Matrix4, Mesh, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { brickOf, plastic, stud } from "@/components/playground/brick-shape";
 import { paint } from "@/components/playground/colours";
+import { grab } from "@/components/playground/grab";
 import type { Start, World } from "@/components/playground/in-3d";
 import { isStill, Spring } from "@/components/playground/loop";
 import { studio } from "@/components/playground/studio";
-import { sound } from "@/lib/playground";
+import { sound } from "@/lib/site/playground";
 
 // A stud is one wide, and a brick a little taller than that.
 const PLATE = { w: 12, d: 8 };
@@ -293,82 +287,32 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
     return moving;
   }
 
-  const meshes = all.map(({ mesh }) => mesh);
-  const hit = (e: { clientX: number; clientY: number }) => {
-    const [found] = stage.aim(e).intersectObjects(meshes, false);
-    return (
-      found && {
-        point: found.point,
-        brick: all[meshes.indexOf(found.object as Brick["mesh"])],
-      }
-    );
-  };
-
-  let press:
-    | {
-        pointer: number;
-        x: number;
-        y: number;
-        moved: boolean;
-        plane: Plane;
-        // From its corner to where it was taken.
-        dx: number;
-        dz: number;
-      }
-    | undefined;
-  const onDown = (e: PointerEvent) => {
-    if (press || e.button) return;
-    const found = hit(e);
-    if (!found) return;
-    if (held) letGo();
-    const { brick, point } = found;
-    canvas.setPointerCapture(e.pointerId);
-    press = {
-      pointer: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      moved: false,
-      plane: new Plane(new Vector3(0, 1, 0), -point.y),
-      dx: point.x + PLATE.w / 2 - brick.x,
-      dz: point.z + PLATE.d / 2 - brick.z,
-    };
-    canvas.style.cursor = "grabbing";
-    lift(brick);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!press) {
-      if (e.pointerType === "mouse") canvas.style.cursor = hit(e) ? "grab" : "";
-      return;
-    }
-    if (e.pointerId !== press.pointer) return;
-    // Let go of where the page couldn't see it.
-    if (!e.buttons) return onUp(e);
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4)
-      press.moved = true;
-    if (!press.moved) return;
-    const at = stage.aim(e).ray.intersectPlane(press.plane, new Vector3());
-    if (!at) return;
-    const x = Math.round(at.x + PLATE.w / 2 - press.dx);
-    const z = Math.round(at.z + PLATE.d / 2 - press.dz);
-    const [base] = held?.bricks ?? [];
-    if (base && (base.x !== x || base.z !== z)) moveTo(x, z);
-  };
-  const onUp = (e: PointerEvent) => {
-    if (e.pointerId !== press?.pointer) return;
-    if (!press.moved && e.type === "pointerup") turn();
-    press = undefined;
-    canvas.style.cursor = "";
-    letGo();
-  };
-  const onTouch = (e: TouchEvent) => {
-    if (hit(e.touches[0])) e.preventDefault();
-  };
-  canvas.addEventListener("pointerdown", onDown);
-  canvas.addEventListener("pointermove", onMove);
-  canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", onUp);
-  // On the box, as Chrome only asks a canvas the first time.
-  box.addEventListener("touchstart", onTouch, { passive: false });
+  // From its corner to where it was taken.
+  const from = { x: 0, z: 0 };
+  const hand = grab({
+    canvas,
+    stage,
+    meshes: all.map(({ mesh }) => mesh),
+    // Over the plate, at the height it was taken.
+    facing: new Vector3(0, 1, 0),
+    scrolls: box,
+    take(i, at) {
+      if (held) letGo();
+      from.x = at.x + PLATE.w / 2 - all[i].x;
+      from.z = at.z + PLATE.d / 2 - all[i].z;
+      lift(all[i]);
+    },
+    pull(at) {
+      const x = Math.round(at.x + PLATE.w / 2 - from.x);
+      const z = Math.round(at.z + PLATE.d / 2 - from.z);
+      const [base] = held?.bricks ?? [];
+      if (base && (base.x !== x || base.z !== z)) moveTo(x, z);
+    },
+    drop(pressed) {
+      if (pressed) turn();
+      letGo();
+    },
+  });
 
   return {
     step,
@@ -383,7 +327,7 @@ export function makeBricks({ canvas, box, wake }: Start): BricksWorld {
     turn,
     cancel,
     leave: () => {
-      if (!press) cancel();
+      if (!hand.holds()) cancel();
     },
   };
 }

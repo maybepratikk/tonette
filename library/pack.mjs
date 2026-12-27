@@ -23,9 +23,9 @@ import { when } from "./when.mjs";
 import { zip } from "./zip.mjs";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const { apps, groups, moments, sets } = read("src/lib/library.json");
-const things = read("src/lib/things.json").sounds;
-const code = read("src/lib/library-code.json");
+const { apps, groups, moments, sets } = read("src/lib/library/library.json");
+const things = read("src/lib/library/things.json").sounds;
+const code = read("src/lib/library/library-code.json");
 const licence = readFileSync("LICENSE", "utf8");
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -270,7 +270,7 @@ const zips = readdirSync(root).filter((file) => file.endsWith(".zip"));
 const size = (file) => statSync(`${root}/${file}`).size;
 /** What each weighs, as the page says it before anyone downloads one. */
 writeFileSync(
-  "src/lib/library-packs.json",
+  "src/lib/library/library-packs.json",
   `${JSON.stringify(Object.fromEntries(zips.map((file) => [file.slice(8, -4), Math.round(size(file) / 1e5) / 10])))}\n`,
 );
 console.log(

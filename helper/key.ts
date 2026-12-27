@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packageName } from "@/lib/site";
+import { packageName } from "@/lib/site/site";
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 

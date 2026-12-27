@@ -5,7 +5,8 @@ import {
   useState,
   type MouseEvent,
 } from "react";
-import { boxOf, cap, originOf, pointed, wordFor } from "./find";
+import { boxOf, cap, pointed, wordFor } from "./find";
+import { originOf } from "./origin";
 import { Outlines } from "./outlines";
 
 /** What scrolls at a point, inside the page. */

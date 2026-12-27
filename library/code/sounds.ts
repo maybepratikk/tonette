@@ -1,8 +1,8 @@
-import { isAwake, rouse, wake } from "@/lib/engine";
-import { loadFile, playPath } from "@/lib/play-files";
+import { isAwake, rouse, wake } from "@/lib/sound/engine";
+import { loadFile, playPath } from "@/lib/sound/play-files";
 
 // What the listener of the package plays through, with files in place of the
-// package's own sounds. `build.mjs` puts it where `toolbar/sounds.ts` is.
+// package's own sounds. `build.mjs` puts it where `runtime/sounds.ts` is.
 
 /** At the top of what people get: where the files are, and what's there. */
 declare const folder: string;

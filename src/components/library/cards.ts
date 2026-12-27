@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { byKind, sets } from "@/lib/library";
+import { byKind, sets } from "@/lib/library/library";
 import {
   Lock,
   Messages,

@@ -6,28 +6,24 @@ import {
   useEffectEvent,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
-import { buttonClass } from "@/components/button";
-import { ChoiceRow } from "@/components/choice-row";
-import { Collapse } from "@/components/collapse";
+import { IconSettingsSliderHor } from "@/components/icons";
+import { Head, lasts, PanelName } from "@/components/panel/head-parts";
+import { useMorph } from "@/components/panel/morph";
+import { MuteButton } from "@/components/page/mute-button";
+import styles from "@/components/panel/panel.module.css";
 import {
-  IconArrowRotateCounterClockwise,
-  IconChevronDownMedium,
-  IconCrossMedium,
-  IconPlay,
-  IconSettingsSliderHor,
-} from "@/components/icons";
-import { MenuRow } from "@/components/menu-row";
-import { useMorph } from "@/components/morph";
-import { MuteButton } from "@/components/mute-button";
-import { Group } from "@/components/panel-settings";
-import styles from "@/components/panel.module.css";
+  Groups,
+  groupsWithout,
+  More,
+  onItsOwn,
+  settingFor,
+  SettingRow,
+} from "@/components/panel/setting-parts";
+import { useWide } from "@/components/panel/wide";
 import { Segmented } from "@/components/segmented";
-import { SliderRow } from "@/components/slider-row";
-import { Waveform } from "@/components/waveform";
-import { controls, groups, type Control } from "@/lib/controls";
-import { length, type Sound } from "@/lib/engine";
+import type { Control } from "@/lib/sound/controls";
+import type { Sound } from "@/lib/sound/engine";
 import {
   edit,
   exampleOf,
@@ -41,16 +37,9 @@ import {
   soundOf,
   startOf,
   usePlayground,
-} from "@/lib/playground";
-import { track } from "@/lib/track";
+} from "@/lib/site/playground";
+import { track } from "@/lib/site/track";
 import { cn } from "@/lib/utils";
-
-const WIDE = "(min-width: 56rem)";
-const subscribeWide = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
 
 const MAIN: (keyof Sound)[] = [
   "material",
@@ -61,14 +50,8 @@ const MAIN: (keyof Sound)[] = [
   "room",
 ];
 
-const seconds = (value: number) =>
-  value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1)} s`;
-
-/** A setting on its own, so its label can't lean on its group's name. */
-function main(key: keyof Sound): Control {
-  const control = controls.get(key)!;
-  return { ...control, label: control.name ?? control.label };
-}
+/** The rest of them. Every group stays, also with nothing in it for a sound. */
+const REST = groupsWithout(MAIN);
 
 /** Until it has a place of its own, a sound is heard where its object is. */
 function placed(control: Control): Control {
@@ -81,8 +64,9 @@ function placed(control: Control): Control {
   return { ...control, unit };
 }
 
+/** One setting of the sound in the panel, if it does anything there. */
 function Setting({
-  control,
+  control: usual,
   sound,
   start,
 }: {
@@ -90,25 +74,16 @@ function Setting({
   sound: Sound;
   start: Sound;
 }) {
-  if (control.when && !control.when(sound)) return null;
+  const control = settingFor(usual, sound);
+  if (!control) return null;
   const { key } = control;
-  if (control.kind === "slider")
-    return (
-      <SliderRow
-        control={control}
-        value={sound[control.key]}
-        original={start[control.key]}
-        onChange={(value) => edit(key, value)}
-        onReset={() => edit(key, undefined)}
-      />
-    );
-  const Choice = control.options.length > 4 ? MenuRow : ChoiceRow;
   return (
-    <Choice
+    <SettingRow
       control={control}
-      value={sound[control.key]}
-      original={start[control.key]}
-      onChange={(value) => edit(key, value as Sound["wave"])}
+      sound={sound}
+      original={start}
+      onChange={(value) => edit(key, value)}
+      onReset={() => edit(key, undefined)}
     />
   );
 }
@@ -135,11 +110,7 @@ export function PlaygroundPanel({
   const [sheetOpen, setSheetOpen] = useState(false);
   // Open where there's room for all of it, until someone says otherwise.
   const [choice, setMore] = useState<boolean>();
-  const wide = useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => true,
-  );
+  const wide = useWide();
   const more = choice ?? wide;
   const open = wide ? panelOpen : sheetOpen;
 
@@ -188,80 +159,32 @@ export function PlaygroundPanel({
       <div aria-hidden className={styles.edge} />
       <div className={styles.surface}>
         <div className={cn(styles.content, "flex flex-col")}>
-          <div className="relative z-10 flex flex-col gap-1.5 p-3">
-            <div className="flex items-center gap-1 pr-9 pointer-coarse:pr-11">
+          <Head
+            open={open}
+            onToggle={toggle}
+            about={title}
+            heading={
               <h2 className="mr-auto flex h-8 min-w-0 items-center pl-3.5 text-sm font-[475] whitespace-nowrap text-foreground pointer-coarse:h-10">
-                <span
-                  ref={name}
-                  className={cn(styles.name, "relative min-w-0")}
-                >
-                  <span
-                    ref={lead}
-                    aria-hidden
-                    className={cn(
-                      styles.lead,
-                      "absolute inset-y-0 right-full flex items-center gap-2 pr-[5px] font-normal text-muted-foreground",
-                    )}
-                  >
-                    <IconSettingsSliderHor size={18} className="shrink-0" />
-                    Edit
-                  </span>
-                  <span className="block truncate">{title}</span>
-                </span>
+                <PanelName name={name} lead={lead} title={title}>
+                  <IconSettingsSliderHor size={18} className="shrink-0" />
+                  Edit
+                </PanelName>
               </h2>
-              <span className={cn(styles.fade, "shrink-0")}>
-                <button
-                  type="button"
-                  aria-label={`Reset ${title}`}
-                  title="Put its sounds back"
-                  onClick={() => reset(example)}
-                  className={buttonClass(
-                    "icon",
-                    cn(
-                      "transition-[background-color,color,scale,opacity,visibility]",
-                      !isEdited(now, example) && "invisible scale-90 opacity-0",
-                    ),
-                  )}
-                >
-                  <IconArrowRotateCounterClockwise size={18} />
-                </button>
-              </span>
-            </div>
-            <button
-              type="button"
-              data-sound="open"
-              aria-expanded={open}
-              aria-label={open ? "Hide the panel" : `Edit ${title}`}
-              onClick={toggle}
-              className={cn(
-                styles.toggle,
-                "absolute top-3 right-3 z-10 flex items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-control hover:text-foreground focus-visible:halo-inside",
-              )}
-            >
-              <IconCrossMedium size={18} className={styles.cross} />
-            </button>
-            <button
-              type="button"
-              data-sound="none"
-              aria-label={`Play ${voice.name}`}
-              onClick={hear}
-              className={cn(
-                styles.fade,
-                "group/play relative flex h-13 items-center rounded-full bg-control pr-4 pl-2 text-muted-foreground inner-ring hover:bg-control-hover",
-              )}
-            >
-              <span className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring">
-                <IconPlay
-                  size={18}
-                  className="transition-[scale] duration-150 ease-out group-active/play:scale-85"
-                />
-              </span>
-              <Waveform sound={sound} listen={listen} />
-              <span className="ml-3 min-w-11 shrink-0 text-right text-xs whitespace-nowrap tabular-nums">
-                {seconds(length(sound))}
-              </span>
-            </button>
-          </div>
+            }
+            reset={{
+              title: "Put its sounds back",
+              shown: isEdited(now, example),
+              onReset: () => reset(example),
+            }}
+            play={{
+              name: voice.name,
+              sound,
+              onPlay: hear,
+              listen,
+              said: lasts(sound),
+              silent: true,
+            }}
+          />
 
           <div
             className={cn(
@@ -286,48 +209,24 @@ export function PlaygroundPanel({
             {MAIN.map((key) => (
               <Setting
                 key={key}
-                control={main(key)}
+                control={onItsOwn(key)}
                 sound={sound}
                 start={start}
               />
             ))}
             <div>
-              <button
-                type="button"
-                aria-expanded={more}
-                onClick={() => setMore(!more)}
-                className={buttonClass(
-                  "icon",
-                  "w-auto px-3.5 text-xs pointer-coarse:w-auto",
-                )}
-              >
-                More
-                <IconChevronDownMedium
-                  size={18}
-                  className={cn(
-                    "-mr-1 transition-[rotate] duration-200 ease-out",
-                    more && "rotate-180",
+              <More open={more} onToggle={() => setMore(!more)}>
+                <Groups of={REST}>
+                  {(control) => (
+                    <Setting
+                      key={control.key}
+                      control={placed(control)}
+                      sound={sound}
+                      start={start}
+                    />
                   )}
-                />
-              </button>
-              <Collapse open={more}>
-                <div className="flex flex-col gap-5 pt-3">
-                  {groups.map(({ id, name, controls }) => (
-                    <Group key={id} name={name}>
-                      {controls
-                        .filter(({ key }) => !MAIN.includes(key))
-                        .map((control) => (
-                          <Setting
-                            key={control.key}
-                            control={placed(control)}
-                            sound={sound}
-                            start={start}
-                          />
-                        ))}
-                    </Group>
-                  ))}
-                </div>
-              </Collapse>
+                </Groups>
+              </More>
             </div>
           </div>
         </div>

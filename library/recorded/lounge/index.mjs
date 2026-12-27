@@ -2,6 +2,7 @@
 // always with a colour in it (a seventh, a ninth), and the bass says where home
 // is. Everything swings: the second of two is always a little late.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const snap = pick("snap", 6);
 const brush = pick("brush", 6);
@@ -12,7 +13,6 @@ const foot = pick("foot", 2);
 const ice = pick("ice", 6);
 const sweep = pick("sweep", 2);
 
-const rings = (long) => ({ long, end: long * 0.7 });
 const vibe = (c, high, at = 0, level = 0, more = {}) =>
   c.note("vibes", high, at, level, { ...rings(700), ...more });
 /** A hand laid on the bar as soon as it's struck. */

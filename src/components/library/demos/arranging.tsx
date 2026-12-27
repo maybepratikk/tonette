@@ -11,6 +11,7 @@ import {
   IconPlusMedium,
   IconStar,
 } from "@/components/icons";
+import { useReorder } from "@/components/use-reorder";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "./kinds";
 
@@ -23,17 +24,7 @@ const TILES = [
 const PLACE = 64;
 
 export function SnapToGrid({ play }: DemoProps) {
-  const [order, setOrder] = useState([0, 1, 2]);
-  const [held, setHeld] = useState<{
-    tile: number;
-    pointer: number;
-    from: number;
-    startX: number;
-    by: number;
-  } | null>(null);
   const row = useRef<HTMLUListElement>(null);
-  const moved = (tile: number, to: number) =>
-    order.filter((other) => other !== tile).toSpliced(to, 0, tile);
   const refuse = () => {
     play("refuse");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -42,13 +33,16 @@ export function SnapToGrid({ play }: DemoProps) {
       { duration: 260, easing: "ease-out" },
     );
   };
-  const release = (e: React.PointerEvent) => {
-    if (held?.pointer !== e.pointerId) return;
-    setHeld(null);
+  const item = useReorder(TILES, {
+    size: PLACE,
+    across: true,
     // The last place isn't for them.
-    if (held.from + Math.round(held.by / PLACE) >= TILES.length) refuse();
-    else play("snap");
-  };
+    closed: 1,
+    onLift: () => play("lift"),
+    onSwap: () => play("swap"),
+    onDrop: () => play("snap"),
+    onRefuse: refuse,
+  });
   return (
     <div className="flex flex-col items-center gap-5">
       <ul
@@ -66,9 +60,9 @@ export function SnapToGrid({ play }: DemoProps) {
             {!tile && <IconLock size={18} />}
           </li>
         ))}
-        {TILES.map(({ name, Icon }, tile) => {
-          const at = order.indexOf(tile);
-          const lifted = held?.tile === tile;
+        {TILES.map((tile) => {
+          const { name, Icon } = tile;
+          const { at, lifted, offset, handle } = item(tile);
           return (
             <li
               key={name}
@@ -76,49 +70,12 @@ export function SnapToGrid({ play }: DemoProps) {
                 "absolute top-0 left-0 transition-[translate,scale] duration-200 ease-out",
                 lifted && "z-10 scale-[1.06] transition-[scale]",
               )}
-              style={{
-                translate: `${lifted ? held.from * PLACE + held.by : at * PLACE}px`,
-              }}
+              style={{ translate: `${offset}px` }}
             >
               <button
                 type="button"
                 aria-label={`Move ${name}, ${at + 1} of ${TILES.length}`}
-                onPointerDown={(e) => {
-                  if (e.button !== 0 || held) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  setHeld({
-                    tile,
-                    pointer: e.pointerId,
-                    from: at,
-                    startX: e.clientX,
-                    by: 0,
-                  });
-                  play("lift");
-                }}
-                onPointerMove={(e) => {
-                  if (held?.pointer !== e.pointerId) return;
-                  const left = -held.from * PLACE;
-                  const by = Math.min(
-                    Math.max(e.clientX - held.startX, left),
-                    left + TILES.length * PLACE,
-                  );
-                  setHeld({ ...held, by });
-                  const to = held.from + Math.round(by / PLACE);
-                  if (to === at || to >= TILES.length) return;
-                  setOrder(moved(tile, to));
-                  play("swap");
-                }}
-                onPointerUp={release}
-                onPointerCancel={release}
-                onKeyDown={(e) => {
-                  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-                  if (!step) return;
-                  e.preventDefault();
-                  const to = at + step;
-                  if (to < 0 || to >= TILES.length) return refuse();
-                  setOrder(moved(tile, to));
-                  play("snap");
-                }}
+                {...handle}
                 className={cn(
                   "flex size-14 cursor-grab touch-none items-center justify-center rounded-[20px] text-foreground inner-ring transition-colors duration-150 ease-out active:cursor-grabbing",
                   lifted

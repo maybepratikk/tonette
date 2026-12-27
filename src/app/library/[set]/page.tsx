@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/button";
-import { Faq } from "@/components/faq";
+import { Faq } from "@/components/page/faq";
 import { IconArrowInbox } from "@/components/icons";
 import { Across } from "@/components/library/across";
 import { CommandButton } from "@/components/library/command";
@@ -12,22 +12,22 @@ import { KindLinks } from "@/components/library/kind-links";
 import { PresetCard } from "@/components/library/preset-card";
 import { SoundsData } from "@/components/library/library-data";
 import { WholePreset } from "@/components/library/whole-preset";
-import { MuteButton } from "@/components/mute-button";
-import { OutsideLink, textLinkClass } from "@/components/outside-link";
-import { PageData } from "@/components/page-data";
-import { WidePage, WideSection } from "@/components/wide-page";
+import { MuteButton } from "@/components/page/mute-button";
+import { OutsideLink, textLinkClass } from "@/components/page/outside-link";
+import { PageData } from "@/components/page/page-data";
+import { WidePage, WideSection } from "@/components/page/wide-page";
 import {
   moments,
   packSize,
   pageOf,
   sets,
   type LibrarySet,
-} from "@/lib/library";
-import { near } from "@/lib/library-suggest";
-import { pageMetadata } from "@/lib/page-metadata";
-import { stories } from "@/lib/preset-stories";
-import { guides, site } from "@/lib/site";
-import { soundKinds, type SoundKind } from "@/lib/sound-kinds";
+} from "@/lib/library/library";
+import { near } from "@/lib/library/library-suggest";
+import { pageMetadata } from "@/lib/site/page-metadata";
+import { stories } from "@/lib/library/preset-stories";
+import { guides, site } from "@/lib/site/site";
+import { soundKinds, type SoundKind } from "@/lib/library/sound-kinds";
 
 // A page for each preset, and one for each kind of sound that people search
 // for. Everything on them is in the library too: these are the way in for

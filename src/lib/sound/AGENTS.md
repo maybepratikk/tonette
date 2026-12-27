@@ -1,0 +1,13 @@
+# The engine and the set
+
+For `src/lib/sound/`.
+
+- `Sound` in `src/lib/sound/engine.ts` and all of `src/lib/sound/motion.ts` go into the package's types with their comments, so write those for the people who use it. Every function that `motion.ts` exports needs an explicit return type, or the package's build fails.
+- Rendering is repeatable: `render.ts` gives the noise the same start every time, so the checker always says the same. Keep random numbers out of anything it measures.
+- The checker's limits in `limits.ts` were measured on the original sounds, which must have nothing to fix, and Fix all must leave nothing on every preset.
+- A material (`MATERIALS` in `engine.ts`) is a table of measured pitch ratios, not something tuned by ear. Its fade is one rule: each pitch lasts as long as the lowest divided by its ratio. `outline` reads the same table, so change both together and compare them with `check.ts`.
+- What a sound means is said once: in `traits.ts` what an app needs in production, and in `about.ts` all that's only for the panel and the site, words above all. Make lists from those, never a new one by hand. The build stops if `about.ts` gets into what an app loads. What's tuned for one thing by listening or measuring, like `SPREAD`, stays with that.
+- Every set goes through `tune` (`src/lib/sound/tune.ts`), which puts it on one scale, in Tap's key, and one beat. Never change the `drafts` in `sounds.ts`: older saved work is read against them. A sound played higher or lower on the page or in the toolbar uses `up` and `down` from `sounds.ts`, so it stays on the scale.
+- Two sounds must never end up the same through a change to all of them, or go past the limits in `src/lib/sound/limits.ts`. Such a change goes through `applyMix` or `setFrom` in `src/lib/sound/set.ts`, which move each sound from its own settings.
+- `outline` in `limits.ts` estimates a sound's loudness and length from its settings, as rendering 44 sounds on every move of a slider is too slow. It was fitted to what `check.ts` measures, so if you change the engine, compare the two again.
+- **A preset of the library in an app** (`src/lib/sound/files.ts`): the package has what plays the files, but never a file itself. An app gives `preset`, a small object with where they are and how many takes each has, and only then does any of this load. Each of the package's 44 sounds becomes the file that fits it (`called` in `traits.ts`), and the library's other names go with the one they're closest to (`sound` in `library/moments.mjs` and `library/things/sounds.mjs`), so what someone changes about Success is heard in Paid too. A file plays exactly as it is until someone moves a slider, and one that isn't there yet is late or silent, never made by the engine instead.

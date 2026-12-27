@@ -8,7 +8,6 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
-  Plane,
   PlaneGeometry,
   Quaternion,
   SphereGeometry,
@@ -18,11 +17,12 @@ import {
   Vector4,
   type Material,
 } from "three";
+import { grab } from "@/components/playground/grab";
 import type { Start, World } from "@/components/playground/in-3d";
 import { isStill } from "@/components/playground/loop";
 import { studio } from "@/components/playground/studio";
 import { traced } from "@/components/playground/traced";
-import { sound } from "@/lib/playground";
+import { sound } from "@/lib/site/playground";
 
 export const balls = ["wood", "glass", "steel"] as const;
 export type Ball = (typeof balls)[number];
@@ -216,15 +216,7 @@ export function makeBalls({ canvas, box, wake }: Start): BallsWorld {
     sound("balls", body.name, { force, at: body.at.x / TRAY });
   };
 
-  let held:
-    | {
-        body: Body;
-        pointer: number;
-        plane: Plane;
-        offset: Vector3;
-        to: Vector3;
-      }
-    | undefined;
+  let held: { body: Body; offset: Vector3; to: Vector3 } | undefined;
   const between = new Vector3();
   const turn = new Quaternion();
   const axis = new Vector3();
@@ -342,78 +334,31 @@ export function makeBalls({ canvas, box, wake }: Start): BallsWorld {
     return moving;
   }
 
-  const meshes = all.map(({ mesh }) => mesh);
-  const hit = (e: { clientX: number; clientY: number }) => {
-    const [found] = stage.aim(e).intersectObjects(meshes, false);
-    return (
-      found && {
-        ...found,
-        body: all[
-          meshes.indexOf(found.object as Mesh<SphereGeometry, Material>)
-        ],
-      }
-    );
-  };
-
-  let pressed = { x: 0, y: 0, moved: false };
-  const onDown = (e: PointerEvent) => {
-    if (held || e.button) return;
-    const found = hit(e);
-    if (!found) return;
-    canvas.setPointerCapture(e.pointerId);
-    const { body, point } = found;
-    // It moves in the plane it's in, the way you're looking at it.
-    const plane = new Plane().setFromNormalAndCoplanarPoint(
-      new Vector3(0, 0, 1),
-      point,
-    );
-    held = {
-      body,
-      pointer: e.pointerId,
-      plane,
-      offset: body.at.clone().sub(point),
-      to: body.at.clone(),
-    };
-    pressed = { x: e.clientX, y: e.clientY, moved: false };
-    canvas.style.cursor = "grabbing";
-    wake();
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!held) {
-      if (e.pointerType === "mouse") canvas.style.cursor = hit(e) ? "grab" : "";
-      return;
-    }
-    if (e.pointerId !== held.pointer) return;
-    // Let go of where the page couldn't see it.
-    if (!e.buttons) return onUp(e);
-    if (Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 4)
-      pressed.moved = true;
-    if (!pressed.moved) return;
-    const at = stage.aim(e).ray.intersectPlane(held.plane, new Vector3());
-    if (!at) return;
-    held.to.copy(at.add(held.offset));
-    held.to.y = Math.min(Math.max(held.to.y, held.body.r), 2.7);
-    held.to.x = Math.min(Math.max(held.to.x, -TRAY), TRAY);
-  };
-  const onUp = (e: PointerEvent) => {
-    if (e.pointerId !== held?.pointer) return;
-    const { body } = held;
-    held = undefined;
-    canvas.style.cursor = "";
-    // As fast as the hand was going, within what the tray can take.
-    body.velocity.clampLength(0, 7);
-    if (!pressed.moved && e.type === "pointerup") toss(body.name);
-  };
-  // A finger on a ball moves it; anywhere else it scrolls the page.
-  const onTouch = (e: TouchEvent) => {
-    if (hit(e.touches[0])) e.preventDefault();
-  };
-  canvas.addEventListener("pointerdown", onDown);
-  canvas.addEventListener("pointermove", onMove);
-  canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", onUp);
-  // On the box, as Chrome only asks a canvas the first time.
-  box.addEventListener("touchstart", onTouch, { passive: false });
+  grab({
+    canvas,
+    stage,
+    meshes: all.map(({ mesh }) => mesh),
+    scrolls: box,
+    take(i, at) {
+      const body = all[i];
+      held = { body, offset: body.at.clone().sub(at), to: body.at.clone() };
+      wake();
+    },
+    pull(at) {
+      if (!held) return;
+      held.to.copy(at.add(held.offset));
+      held.to.y = Math.min(Math.max(held.to.y, held.body.r), 2.7);
+      held.to.x = Math.min(Math.max(held.to.x, -TRAY), TRAY);
+    },
+    drop(pressed) {
+      if (!held) return;
+      const { body } = held;
+      held = undefined;
+      // As fast as the hand was going, within what the tray can take.
+      body.velocity.clampLength(0, 7);
+      if (pressed) toss(body.name);
+    },
+  });
 
   function toss(name: Ball) {
     const body = all.find((one) => one.name === name)!;

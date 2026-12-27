@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { packageName } from "@/lib/site";
+import { packageName } from "@/lib/site/site";
 import { after, isVersion } from "@/lib/version";
 import type { Aliases } from "./find";
 import type * as Save from "./bring";

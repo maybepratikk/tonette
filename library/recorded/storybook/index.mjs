@@ -6,6 +6,7 @@
 // before the joke.
 import { note } from "../../studio.mjs";
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const toe = pick("toe", 3);
 const block = pick("block", 4);
@@ -16,7 +17,6 @@ const bubble = pick("bubble", 3);
 
 /** A frame of a film. */
 const f = 1000 / 24;
-const rings = (long) => ({ long, end: long * 0.7 });
 
 /** The mouse. `other` is its second pluck of the same string. */
 const mouse = (c, high, at = 0, level = 0, more = {}) =>

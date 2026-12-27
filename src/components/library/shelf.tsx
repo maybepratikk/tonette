@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
-import { track } from "@/lib/track";
+import { track } from "@/lib/site/track";
 
 /** A grid of cards, with the first few in view and a button for the rest. */
 export function Shelf<T>({

@@ -84,7 +84,7 @@ await build({
 const { add, isAsNew, closest } = await import(join(work, "add.mjs"));
 const { save } = await import(join(work, "bring.mjs"));
 const [, packageVersion] = readFileSync(
-  join(repo, "src/lib/site.ts"),
+  join(repo, "src/lib/site/site.ts"),
   "utf8",
 ).match(/packageVersion = "([^"]+)"/);
 
@@ -765,6 +765,30 @@ export default withMDX({ a: 1 } satisfies NextConfig);
     more.read("next.config.ts"),
     /export default withTonette\(withMDX\(\{ a: 1 \} satisfies NextConfig\)\);/,
   );
+});
+
+test("says what goes in the config where that isn't clear", async () => {
+  const config = "export default make({});\n";
+  for (const [uses, file, name, line] of [
+    [["next"], "next.config.ts", "Next.js", "withTonette(nextConfig)"],
+    [["vite", "react"], "vite.config.ts", "Vite", "plugins: [tonette()]"],
+    [["@sveltejs/kit", "vite"], "vite.config.ts", "Vite", "[tonette()]"],
+  ]) {
+    const it = app(uses, {
+      [file]: file.startsWith("next") ? "module.exports = {};\n" : config,
+    });
+    const { left, restart } = await it.add("upright");
+    assert.equal(restart, false);
+    const { what, lines } = left.at(-1);
+    assert.equal(
+      what,
+      `For Save and Update in the panel, put this in your ${name} config:`,
+    );
+    assert.ok(lines.at(-1).includes(line), lines.at(-1));
+  }
+  // Without one of those there's nothing to put it in.
+  const { left } = await app(["react-scripts", "react"], {}).add("upright");
+  assert.equal(left.length, 1);
 });
 
 test("knows a later version, and a name that's nearly right", () => {

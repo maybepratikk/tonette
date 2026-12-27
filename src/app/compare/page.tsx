@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/button";
-import { CompareData } from "@/components/compare-data";
-import { ComparisonTable } from "@/components/comparison-table";
-import { Faq, Folds } from "@/components/faq";
-import type { Question } from "@/components/faq-data";
-import { OutsideLink, textLinkClass } from "@/components/outside-link";
-import { PageData } from "@/components/page-data";
-import { Code } from "@/components/text";
-import { WidePage, WideSection } from "@/components/wide-page";
-import { checked, packages, sites, versus } from "@/lib/compare";
-import { moments, sets } from "@/lib/library";
-import { pageMetadata } from "@/lib/page-metadata";
-import { packageName, repo, site } from "@/lib/site";
+import { CompareData } from "@/components/page/compare-data";
+import { ComparisonTable } from "@/components/page/comparison-table";
+import { Faq, Folds } from "@/components/page/faq";
+import type { Question } from "@/components/page/faq-data";
+import { OutsideLink, textLinkClass } from "@/components/page/outside-link";
+import { PageData } from "@/components/page/page-data";
+import { Code } from "@/components/page/text";
+import { WidePage, WideSection } from "@/components/page/wide-page";
+import { checked, packages, sites, versus } from "@/lib/site/compare";
+import { soundTotal } from "@/lib/site/facts";
+import { moments, sets } from "@/lib/library/library";
+import { pageMetadata } from "@/lib/site/page-metadata";
+import { packageName, repo, site } from "@/lib/site/site";
 
 // What people search for, word for word. The line under it is the answer.
 const title = "The best UI sound libraries for React and the web";
@@ -72,9 +73,10 @@ const questions: Question[] = [
     ask: "What is a good alternative to use-sound?",
     answer: (
       <>
-        {site.name}, if you don’t have audio files, as it comes with 44 sounds
-        and plays them without a hook in each component. If you do have files
-        and want more than a hook, use Howler.js, which use-sound is built on.{" "}
+        {site.name}, if you don’t have audio files, as it comes with{" "}
+        {soundTotal} sounds and plays them without a hook in each component. If
+        you do have files and want more than a hook, use Howler.js, which
+        use-sound is built on.{" "}
         <Link
           href="/guides/tonette-vs-use-sound-howler"
           className={textLinkClass}

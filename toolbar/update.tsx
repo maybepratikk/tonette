@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
-import { packageName, packageVersion, homeUrl } from "@/lib/site";
+import { packageName, packageVersion, homeUrl } from "@/lib/site/site";
 import { cn } from "@/lib/utils";
 import { copy } from "./copy";
 import { hasHelper, update } from "./helper";

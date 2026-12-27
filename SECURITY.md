@@ -14,8 +14,8 @@ Tonette is a personal project, looked after in spare time. Reports are read and 
 
 ## What it's about
 
-- **The package:** what listens to an app, what plays, and the panel (`package/`, `toolbar/`, `helper/`, `src/lib/`), with the command that adds a preset.
-- **The website:** above all `/design`, which opens addresses that strangers type (`src/lib/read-site.ts`), and what reads the pages it finds.
+- **The package:** what listens to an app, what plays, and the panel (`package/`, `runtime/`, `toolbar/`, `helper/`, `src/lib/`), with the command that adds a preset.
+- **The website:** above all `/design`, which opens addresses that strangers type (`src/lib/matching/read-site.ts`), and what reads the pages it finds.
 
 Problems in React, Next.js or Vercel belong with those projects.
 

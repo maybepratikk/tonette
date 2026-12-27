@@ -7,8 +7,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import type { FilePreset } from "@/lib/changes";
-import { packageName, packageVersion } from "@/lib/site";
+import type { FilePreset } from "@/lib/studio/changes";
+import { packageName, packageVersion } from "@/lib/site/site";
 import { Unclear, type Notes } from "./code";
 import { Project, type Aliases } from "./find";
 import { commandFor, install, installed } from "./install";
@@ -26,7 +26,6 @@ import {
   addHelper,
   entryFor,
   FILE,
-  helperLines,
   linesFor,
   madeWith,
   playedNow,
@@ -276,7 +275,7 @@ export async function bring(from: string, asked: string, aliases?: Aliases) {
   const project = new Project(root, aliases);
   const now = playedNow(project);
   if (!now) throw new Unclear("Nobody knows where it plays.");
-  const plan = new Plan(project);
+  const plan = new Plan();
   turnOn(project, made, now, preset, notes, plan);
   // First, as the app asks for them the moment its code has them.
   const undo = putFiles(join(root, placeFor(made, found.id)), files);
@@ -334,8 +333,7 @@ export async function add(
     by = `${packageName} ${packageVersion}`;
   }
 
-  // Nuxt only serves a public folder that was there as it started.
-  const restart = made.name === "Nuxt" && !existsSync(join(root, made.files));
+  const restart = !!made.needsFiles && !existsSync(join(root, made.files));
   const folder = join(root, placeFor(made, found.id));
   putFiles(folder, files);
 
@@ -363,23 +361,24 @@ export async function add(
     start &&
     sure(() => {
       const its = project();
-      const plan = new Plan(its);
+      const plan = new Plan();
       done.dropped = turnOn(its, made, playedNow(its), preset, notes, plan);
       carryOut(plan);
     });
   done.isOn = !!isOn;
   if (!isOn) done.left.push(byHand(root, made, preset, notes, done));
   // The panel saves and updates with this. Without it, it still works.
-  if (/^(Next\.js|Nuxt)$/.test(made.name) || uses("vite")) {
+  const { helper } = made;
+  if (helper) {
     const isIn = sure(() => {
       const plan = new Plan();
-      addHelper(project(), made, plan);
+      addHelper(project(), helper, plan);
       carryOut(plan);
     });
     if (!isIn)
       done.left.push({
-        what: `For Save and Update in the panel, put this in your ${/^(Next\.js|Nuxt)$/.test(made.name) ? made.name : "Vite"} config:`,
-        lines: helperLines(made),
+        what: `For Save and Update in the panel, put this in your ${helper.name} config:`,
+        lines: helper.lines,
       });
   }
   return done;

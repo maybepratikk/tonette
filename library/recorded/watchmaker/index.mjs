@@ -5,6 +5,7 @@
 // and those are a yes, and the first one leaves you waiting for the rest.
 // Everything else is a small steel part that clicks into place.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const tick = pick("tick", 6);
 const tock = pick("tock", 6);
@@ -19,7 +20,6 @@ const DONG = "G5";
 const FIRST = ["B5", "A5", "G5", "D5"];
 const HALF = ["G5", "A5", "B5", "G5"];
 const LAST = ["D5", "A5", "B5", "G5"];
-const rings = (long) => ({ long, end: long * 0.7 });
 /** The gong of a clock, tuned. Below C5 it's a hand chime, or it would growl. */
 const strike = (c, high, at = 0, level = 0, more = {}) =>
   c.note(/[A-G]#?4/.test(high) ? "chime" : "gong", high, at, level, {

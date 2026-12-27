@@ -1,4 +1,4 @@
-import type { Bulb } from "@/lib/christmas";
+import type { Bulb } from "@/lib/site/christmas";
 
 /** Lit glass: where it's brightest, its own colour, and at the edge. */
 export const glass: Record<Bulb, readonly [string, string, string]> = {

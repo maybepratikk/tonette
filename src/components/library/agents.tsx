@@ -14,7 +14,7 @@ import {
 } from "@/components/icons";
 import { rowClass } from "@/components/library/menu";
 import { Swap } from "@/components/swap";
-import { track } from "@/lib/track";
+import { track } from "@/lib/site/track";
 import { useCopy } from "@/lib/use-copy";
 import { cn } from "@/lib/utils";
 

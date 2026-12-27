@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSyncExternalStore } from "react";
-import { isChristmas } from "@/lib/christmas";
+import { isChristmas } from "@/lib/site/christmas";
 
 const Decorations = dynamic(
   () => import("./decorations").then(({ Decorations }) => Decorations),

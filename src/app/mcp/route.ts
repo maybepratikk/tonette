@@ -5,7 +5,7 @@ import {
   prompts,
   promptText,
   tools,
-} from "@/lib/library-mcp";
+} from "@/lib/library/library-mcp";
 import {
   VIEW_TYPE,
   VIEW_URI,
@@ -13,9 +13,9 @@ import {
   viewHtml,
   viewMeta,
   VIEWS,
-} from "@/lib/library-view";
-import { originOf } from "@/lib/origin";
-import { site } from "@/lib/site";
+} from "@/lib/library/library-view";
+import { originOf } from "@/lib/site/origin";
+import { site } from "@/lib/site/site";
 
 // The library for coding agents, over MCP. Every request stands alone, so it
 // runs on any server and keeps nothing. The newest version of MCP has no

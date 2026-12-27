@@ -1,3 +1,4 @@
+import { inTurn } from "../gestures.mjs";
 import { bounces, note, walls } from "../studio.mjs";
 
 // A match, a small fire and its iron. Every crack is a pocket of steam that
@@ -176,14 +177,7 @@ const clink = (
     pan,
     send: 0.4,
   });
-const run = (t, at, names, gap, { from = 0, to = 0, damp = 3 } = {}) =>
-  names.forEach((name, i) =>
-    clink(t, at + i * gap, name, {
-      force: 0.6 + (0.35 * i) / names.length,
-      damp,
-      pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
-    }),
-  );
+const run = inTurn(clink, 3);
 
 export const ember = {
   id: "ember",

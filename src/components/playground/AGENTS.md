@@ -1,0 +1,9 @@
+# The playground
+
+For `src/components/playground/`, `src/app/playground/` and `src/lib/site/playground.ts`.
+
+- **Playground** (`/playground`): ten examples, each with its own sounds and changes, apart from the site's set (`src/lib/site/playground.ts`). They play through `sound()` there, in the same frame as what's seen, and never call the engine. Their own controls have `data-sound="none"`. They sound like the real thing: nothing that's struck slides in pitch (`bend: 0`) or hums an octave under itself (`depth: 0`), a softer touch is duller as well as quieter, and they share one small room. Measure a change against a recording before you trust it. A sound comes from where its object is until Pan is set, and then from exactly there.
+- The playground's objects are product drawings: real proportions, light from the top left, no brands, stock models, emoji or clip art. They're the one place with gradients and hard-coded colours, which stay in `colours.ts` and the scenes. The page and the panel around them stay flat.
+- In a scene, write to the element in `useLoop`, never state on every frame, and let nothing run once it's still or off screen. Everything works with a mouse, by touch and from the keyboard, and with less motion things jump to where they end. Contacts in 3D sound from the physics, a few at most at once, and what the pointer picks up there goes through `grab.ts`.
+- three.js is imported only inside the dynamic imports `in-3d.tsx` is given, on the playground and the 404 page. It must never reach the home page or the package.
+- `panel.tsx` is made of the same parts as the panel of the site and the toolbar, with this page's own store. A change to how the panel looks goes in those (`head-parts.tsx` and `setting-parts.tsx` in `src/components/panel/`), so that all three get it. What differs here is a prop.

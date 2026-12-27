@@ -4,6 +4,7 @@
 // know: the clave, the bell of a samba, the roll that brings everyone back in.
 // Nobody's exactly on the beat, and the last two of every four come early.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const quinto = pick("quinto", 3);
 const conga = pick("conga", 3);
@@ -26,7 +27,6 @@ const down = pick("agogo-low", 2);
 
 /** A sixteenth, at 140 beats a minute. */
 const S = 107;
-const rings = (long) => ({ long, end: long * 0.7 });
 /** What's played where there's an x, and a little louder where there's an X. */
 const grid = (pattern, who, { from = 0, level = 0, step = S, ...more } = {}) =>
   [...pattern].flatMap((mark, k) =>

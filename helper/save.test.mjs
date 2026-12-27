@@ -31,7 +31,7 @@ symlinkSync(
 );
 await build({
   absWorkingDir: repo,
-  entryPoints: ["helper/save.ts", "src/lib/saving.ts"],
+  entryPoints: ["helper/save.ts", "src/lib/studio/saving.ts"],
   entryNames: "[name]",
   outdir: work,
   outExtension: { ".js": ".mjs" },
@@ -1556,4 +1556,270 @@ test("Vue: without its compiler nothing is written", () => {
   );
   assert.notEqual(app.save({}, TAP).changes, true);
   assert.match(app.read("src/App.vue"), /<Sounds \/>/);
+});
+
+// ---- The same in React and in Vue ----
+
+/** Whether Save writes to the button in this, for all of them and for one. */
+function saves(kind, code, mark = {}) {
+  const isVue = kind === "Vue";
+  const name = isVue ? "src/A.vue" : "src/a.tsx";
+  const app = project({
+    [name]: isVue
+      ? component(code)
+      : `export const A = () => (\n  <>\n    ${code}\n  </>\n);\n`,
+  });
+  const text = app.read(name);
+  const place = placeIn(app, name, "<button", "button");
+  return [false, true].map((only) => {
+    writeFileSync(join(app.root, name), text);
+    const { marks } = app.save({}, {}, [like({ ...place, only, ...mark })]);
+    if (marks.length)
+      assert.equal(
+        app.read(name),
+        text.replace("<button", `<button data-sound="like"`),
+      );
+    else app.untouched();
+    return marks.length === 1;
+  });
+}
+const ALL = [true, true];
+const NOT_ONE = [true, false];
+const NEITHER = [false, false];
+
+/** What it is, what the page says, and what may be written: for all, for one. */
+function inBoth(cases) {
+  const got = {};
+  const wanted = {};
+  for (const [what, react, vue, may, mark] of cases) {
+    got[what] = [saves("React", react, mark), saves("Vue", vue, mark)];
+    wanted[what] = [may, may];
+  }
+  assert.deepEqual(got, wanted);
+}
+
+test("React and Vue: words that are worked out, however deep", () => {
+  const save3 = { text: "Save 3" };
+  inBoth([
+    [
+      "right on it",
+      `<button>Save {n}</button>`,
+      `<button>Save {{ n }}</button>`,
+      NOT_ONE,
+      save3,
+    ],
+    [
+      "in something on it",
+      `<button>Save <b>{n}</b></button>`,
+      `<button>Save <b>{{ n }}</b></button>`,
+      NOT_ONE,
+      save3,
+    ],
+    [
+      "deeper",
+      `<button>Save <i><b>{n}</b></i></button>`,
+      `<button>Save <i><b>{{ n }}</b></i></button>`,
+      NOT_ONE,
+      save3,
+    ],
+    [
+      // What's there now is no sign of what's there later.
+      "and empty for now",
+      `<button>Save <b>{n}</b></button>`,
+      `<button>Save <b>{{ n }}</b></button>`,
+      NOT_ONE,
+      { text: "Save" },
+    ],
+    [
+      "in a label",
+      `<button>Save <Icon aria-label={n} /></button>`,
+      `<button>Save <Icon :aria-label="n" /></button>`,
+      NOT_ONE,
+      save3,
+    ],
+  ]);
+});
+
+test("React and Vue: words that something on it can bring", () => {
+  inBoth([
+    [
+      "all of its attributes",
+      `<button>Go <b {...rest} /></button>`,
+      `<button>Go <b v-bind="rest" /></button>`,
+      NOT_ONE,
+    ],
+    [
+      "its words",
+      `<button>Go <b children={x} /></button>`,
+      `<button>Go <b v-text="x" /></button>`,
+      NOT_ONE,
+    ],
+    [
+      "its HTML",
+      `<button>Go <b dangerouslySetInnerHTML={x} /></button>`,
+      `<button>Go <b v-html="x" /></button>`,
+      NOT_ONE,
+    ],
+    [
+      "something that's only there at times",
+      `<button>Go {x && <b />}</button>`,
+      `<button>Go <b v-if="x" /></button>`,
+      NOT_ONE,
+    ],
+    [
+      "nothing, as with a comment",
+      `<button>{/* On. */}Go</button>`,
+      `<button><!-- On. -->Go</button>`,
+      ALL,
+    ],
+    [
+      "nothing, as with an icon",
+      `<button><Icon /> Go</button>`,
+      `<button><Icon /> Go</button>`,
+      ALL,
+    ],
+    [
+      "a label",
+      `<button><Icon aria-label="Go" /></button>`,
+      `<button><Icon aria-label="Go" /></button>`,
+      ALL,
+    ],
+  ]);
+});
+
+test("React and Vue: one of several is a guess", () => {
+  inBoth([
+    [
+      "a list",
+      `{all.map((a) => <button>Go</button>)}`,
+      `<i v-for="a in all"><button>Go</button></i>`,
+      NOT_ONE,
+    ],
+    [
+      "what a component does with each",
+      `<Each of={all}>{(a) => <button>Go</button>}</Each>`,
+      `<Each :of="all" v-slot="{ a }"><button>Go</button></Each>`,
+      NOT_ONE,
+    ],
+    [
+      "the same by a name",
+      `<Each item={(a) => <button>Go</button>} />`,
+      `<Each><template #item="{ a }"><button>Go</button></template></Each>`,
+      NOT_ONE,
+    ],
+    [
+      "only there at times",
+      `{x && <button>Go</button>}`,
+      `<button v-if="x">Go</button>`,
+      ALL,
+    ],
+  ]);
+});
+
+test("React and Vue: what's written on it", () => {
+  inBoth([
+    [
+      "another class",
+      `<button className="x">Go</button>`,
+      `<button class="x">Go</button>`,
+      NEITHER,
+      { attributes: { class: "y" } },
+    ],
+    [
+      "its class and others",
+      `<button className="x">Go</button>`,
+      `<button class="x">Go</button>`,
+      ALL,
+      { attributes: { class: "y x" } },
+    ],
+    [
+      "another id",
+      `<button id="x">Go</button>`,
+      `<button id="x">Go</button>`,
+      NEITHER,
+      { attributes: { id: "y" } },
+    ],
+    [
+      "one that's worked out",
+      `<button id={x}>Go</button>`,
+      `<button :id="x">Go</button>`,
+      ALL,
+      { attributes: { id: "y" } },
+    ],
+    [
+      "a sound without a name",
+      `<button data-sound>Go</button>`,
+      `<button data-sound>Go</button>`,
+      NEITHER,
+    ],
+    [
+      "a sound that's worked out",
+      `<button data-sound={x}>Go</button>`,
+      `<button :data-sound="x">Go</button>`,
+      NEITHER,
+    ],
+    [
+      "two sounds",
+      `<button data-sound="tap" data-sound="copy">Go</button>`,
+      `<button data-sound="tap" data-sound="copy">Go</button>`,
+      NEITHER,
+    ],
+    [
+      "a sound that comes from elsewhere",
+      `<button {...rest}>Go</button>`,
+      `<button v-bind="rest">Go</button>`,
+      NEITHER,
+      { attributes: { "data-sound": "tap" } },
+    ],
+  ]);
+});
+
+test("React: more from elsewhere, as long as that has no sound", () => {
+  assert.deepEqual(saves("React", `<button {...rest}>Go</button>`), ALL);
+});
+
+test("React: what's spread on it only counts where it can win", () => {
+  const save = (tag, attributes, ...names) => {
+    const code = (said) => `export const A = (rest) => (\n  ${said}\n);\n`;
+    const app = project({ "a.tsx": code(tag) });
+    // The page stays as it was in between.
+    const at = placeIn(app, "a.tsx", "<button", "button");
+    const done = names.map((name) => {
+      const mark = like({ ...at, only: false, attributes, name });
+      return app.save({}, {}, [mark]).marks.length;
+    });
+    return [done, app.read("a.tsx").split("\n")[1].trim()];
+  };
+  assert.deepEqual(save(`<button {...rest}>Go</button>`, {}, "like", "copy"), [
+    [1, 1],
+    `<button data-sound="copy" {...rest}>Go</button>`,
+  ]);
+  const tap = { "data-sound": "tap" };
+  const last = `<button {...rest} data-sound="like">Go</button>`;
+  assert.deepEqual(save(last, tap, "copy"), [
+    [1],
+    last.replace("like", "copy"),
+  ]);
+  // The page has another one, so that can be from what's spread.
+  const first = `<button data-sound="like" {...rest}>Go</button>`;
+  assert.deepEqual(save(first, tap, "copy"), [[0], first]);
+});
+
+test("React: a component that hands it on to several has it for none", () => {
+  for (const [is, inside] of [
+    [true, `on ? <Slot {...rest} />\n: <button {...rest} />`],
+    [false, `<p>{on && <Slot {...rest} />}\n<button {...rest} /></p>`],
+    [false, `<p><i {...rest} />\n<button {...rest} /></p>`],
+    [false, `<p {...rest}>\n<button {...rest} /></p>`],
+  ]) {
+    const app = project({
+      "src/a.tsx": `export const A = () => (\n  <Fancy>Go</Fancy>\n);\n`,
+      "src/fancy.tsx": `export function Fancy({ on, ...rest }) {\n  return ${inside};\n}\n`,
+    });
+    const mark = like({
+      ...placeIn(app, "src/a.tsx", "<Fancy", "Fancy"),
+      through: placeIn(app, "src/fancy.tsx", "<button", "button"),
+    });
+    assert.equal(app.save({}, {}, [mark]).marks.length === 1, is, inside);
+  }
 });

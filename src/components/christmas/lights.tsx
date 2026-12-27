@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isStill, useLoop } from "@/components/playground/loop";
-import { bulbs, chime, type Bulb } from "@/lib/christmas";
+import { bulbs, chime, type Bulb } from "@/lib/site/christmas";
 import { glass, ridge, socket, wire } from "./colours";
 import { followHand, type Pointing } from "./hand";
 

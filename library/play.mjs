@@ -26,10 +26,10 @@ const CHROME =
 
 /** Runs in the page: one moment of a preset, as text of its two sides. */
 const page = `
-import { length, schedule } from "@/lib/engine";
-import { down, up } from "@/lib/sounds";
-import { prepare } from "@/lib/struck/real";
-import { setNamed } from "@/lib/struck/sets";
+import { length, schedule } from "@/lib/sound/engine";
+import { down, up } from "@/lib/sound/sounds";
+import { prepare } from "@/lib/sound/struck/real";
+import { setNamed } from "@/lib/sound/struck/sets";
 
 prepare();
 const asText = (samples) => {

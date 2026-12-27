@@ -10,7 +10,7 @@ import {
   sceneClass,
   useStage,
 } from "@/components/playground/scene";
-import { sound } from "@/lib/playground";
+import { sound } from "@/lib/site/playground";
 import { cn } from "@/lib/utils";
 
 const MARKS = 100;

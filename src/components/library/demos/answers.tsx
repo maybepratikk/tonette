@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
-import { FIELD, Meter, useLater } from "@/components/examples/shared";
+import { FIELD, Meter, useLater } from "@/components/home/examples/shared";
 import {
   IconArrowUp,
   IconBell,

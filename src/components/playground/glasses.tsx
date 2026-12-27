@@ -10,7 +10,12 @@ import {
   sceneClass,
   useStage,
 } from "@/components/playground/scene";
-import { exampleOf, sound, soundOf, usePlayground } from "@/lib/playground";
+import {
+  exampleOf,
+  sound,
+  soundOf,
+  usePlayground,
+} from "@/lib/site/playground";
 
 const GAP = 75;
 const TOP = -84;

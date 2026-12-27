@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { CompilerOptions, SFCTemplateBlock } from "vue/compiler-sfc";
-import { AT, AT_KEY, idOf, markOf, ROOT_KEY } from "@/lib/saving";
+import { AT, AT_KEY, idOf, markOf, ROOT_KEY } from "@/lib/studio/saving";
 
 // Has Vue say where each element of a template is written, during development.
 // It only says the file by itself, and Save has to know which of several

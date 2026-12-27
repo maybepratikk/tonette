@@ -1,7 +1,7 @@
 // Makes every sound: `node library/make.mjs`, or some sets or moments with
 // their names after it. Writes an MP3 of each to public/library, and what the
-// page and the MCP link say about them to src/lib/library.json, with the list for
-// the panel in library-list.json. The WAVs they're made from stay in library/out, to listen to. Needs ffmpeg for the MP3s.
+// page and the MCP link say about them to src/lib/library/library.json, with the list for
+// the panel in library-list.json, and library-sounds.json for the package. The WAVs they're made from stay in library/out, to listen to. Needs ffmpeg for the MP3s.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -12,7 +12,7 @@ import {
   workerData,
 } from "node:worker_threads";
 import { apps, characters, feels } from "./characters.mjs";
-import { listFrom } from "./list.mjs";
+import { listFrom, writeSounds } from "./list.mjs";
 import { describe } from "./measure.mjs";
 import { groups, kinds, limits, moments, takesOf } from "./moments.mjs";
 import { compose } from "./recorded/compose.mjs";
@@ -157,11 +157,12 @@ async function makeSets(only) {
       ),
     })),
   };
-  writeFileSync("src/lib/library.json", JSON.stringify(library) + "\n");
+  writeFileSync("src/lib/library/library.json", JSON.stringify(library) + "\n");
   writeFileSync(
-    "src/lib/library-list.json",
+    "src/lib/library/library-list.json",
     JSON.stringify(listFrom(library)) + "\n",
   );
+  writeSounds();
   console.log(`${jobs.length} sounds made`);
 }
 

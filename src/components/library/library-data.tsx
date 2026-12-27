@@ -5,9 +5,8 @@ import {
   pageOf,
   sets,
   type LibrarySet,
-  type MomentId,
-} from "@/lib/library";
-import { siteUrl } from "@/lib/site-url";
+} from "@/lib/library/library";
+import { siteUrl } from "@/lib/site/site-url";
 
 const at = (path: string) => new URL(path, siteUrl).href;
 const LICENCE = "https://opensource.org/licenses/MIT";
@@ -62,7 +61,7 @@ export function SoundsData({
 }: {
   path: string;
   name: string;
-  sounds: { set: LibrarySet; id: MomentId; name: string }[];
+  sounds: { set: LibrarySet; id: string; name: string }[];
 }) {
   const data = {
     "@context": "https://schema.org",

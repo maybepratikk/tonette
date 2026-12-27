@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
 import { Collapse } from "@/components/collapse";
 import { Swap } from "@/components/swap";
-import { nameFor, type Part, type Parts, type Where } from "@/lib/parts";
-import { soundNames, type SoundId } from "@/lib/sounds";
-import { partsBefore } from "@/lib/store";
+import { nameFor, type Part, type Parts, type Where } from "@/lib/studio/parts";
+import { soundNames } from "@/lib/sound/about";
+import type { SoundId } from "@/lib/sound/sounds";
+import { partsBefore } from "@/lib/studio/store";
 import { cn } from "@/lib/utils";
 import { copy } from "./copy";
 import {
@@ -12,22 +13,19 @@ import {
   aloneOf,
   describe,
   everything,
-  functionsIn,
-  originOf,
   partOf,
-  propsOf,
   shown,
-  steady,
   textAlone,
   usualKind,
   wordFor,
 } from "./find";
 import type { Heard } from "./heard";
 import { IconChevronDownMedium } from "./icons";
-import { ANY, FIELD, givenTo, OURS } from "./listen";
+import { ANY, FIELD, givenTo, OURS } from "../runtime/listen";
 import { promptForMissing } from "./prompt";
+import { functionsIn, originOf, propsOf, steady } from "./origin";
 import { gently, ROW } from "./selection";
-import { onPlay } from "./sounds";
+import { onPlay } from "../runtime/sounds";
 import { sourceOf } from "./source";
 
 // The parts of an app that have no fitting sound yet: a button that says it

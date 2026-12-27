@@ -4,11 +4,9 @@ import {
   Euler,
   Mesh,
   MeshPhysicalMaterial,
-  Plane,
   PlaneGeometry,
   ShadowMaterial,
   SRGBColorSpace,
-  Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -21,12 +19,13 @@ import {
 } from "@/components/not-found/tumble";
 import { brickOf, plastic } from "@/components/playground/brick-shape";
 import { paint } from "@/components/playground/colours";
+import { grab } from "@/components/playground/grab";
 import type { Start, World } from "@/components/playground/in-3d";
 import { isStill } from "@/components/playground/loop";
 import { studio } from "@/components/playground/studio";
-import type { Sound } from "@/lib/engine";
-import { originals } from "@/lib/sounds";
-import { play } from "../../../toolbar/sounds";
+import type { Sound } from "@/lib/sound/engine";
+import { originals } from "@/lib/sound/sounds";
+import { play } from "../../../runtime/sounds";
 
 const blocks = [
   { digit: "4", colour: paint.clay, ink: paint.paper, x: -2.25, yaw: 0.11 },
@@ -108,6 +107,19 @@ function sides() {
   ]);
 }
 
+/** Where they start: in the air, or where they'd land. */
+export const dropped = (still: boolean) =>
+  blocks.map(({ x, yaw }, i) => {
+    // They drop in one after another, a touch askew, as if put down by hand.
+    const cube = cubeAt(x, still ? HALF : 6.4 + i * 1.6, 0);
+    cube.turned.setFromEuler(
+      new Euler(still ? 0 : 0.007, yaw, still ? 0 : 0.012 * (i - 1 || 0.6)),
+    );
+    return cube;
+  });
+
+export const ROOM: Room = { side: 6, back: -1.8, front: 0.6 };
+
 export interface BlocksWorld extends World {
   /** Throws one up, to tumble and land again. */
   toss: (i: number) => void;
@@ -151,14 +163,9 @@ export function makeBlocks({ canvas, box, wake }: Start): BlocksWorld {
   floor.receiveShadow = true;
   stage.scene.add(sun, fill, floor);
 
-  const still = isStill();
+  const cubes = dropped(isStill());
   const family = getComputedStyle(document.body).fontFamily;
-  const all = blocks.map(({ digit, colour, ink, x, yaw }, i) => {
-    // They drop in one after another, a touch askew, as if put down by hand.
-    const cube = cubeAt(x, still ? HALF : 6.4 + i * 1.6, 0);
-    cube.turned.setFromEuler(
-      new Euler(still ? 0 : 0.007, yaw, still ? 0 : 0.012 * (i - 1 || 0.6)),
-    );
+  const all = blocks.map(({ digit, colour, ink }, i) => {
     const mesh = new Mesh(
       brickOf(2, 2, 2 * HALF, 0.08).translate(0, -HALF, 0),
       plastic(colour),
@@ -180,10 +187,9 @@ export function makeBlocks({ canvas, box, wake }: Start): BlocksWorld {
     front.receiveShadow = true;
     mesh.add(front);
     stage.scene.add(mesh);
-    return { cube, mesh };
+    return { cube: cubes[i], mesh };
   });
-  const cubes = all.map(({ cube }) => cube);
-  const room: Room = { side: 6, back: -1.8, front: 0.6 };
+  const room = { ...ROOM };
 
   // What was knocked since the last frame. Four corners that land within one
   // are heard as one slap.
@@ -251,82 +257,30 @@ export function makeBlocks({ canvas, box, wake }: Start): BlocksWorld {
     return moving;
   }
 
-  const meshes = all.map(({ mesh }) => mesh);
-  const hit = (e: { clientX: number; clientY: number }) => {
-    const [found] = stage.aim(e).intersectObjects(meshes, false);
-    return (
-      found && {
-        point: found.point,
-        i: meshes.findIndex((mesh) => mesh === found.object),
-      }
-    );
-  };
-
-  let held:
-    | {
-        i: number;
-        pointer: number;
-        plane: Plane;
-        x: number;
-        y: number;
-        moved: boolean;
-      }
-    | undefined;
-  const onDown = (e: PointerEvent) => {
-    if (held || e.button) return;
-    const found = hit(e);
-    if (!found) return;
-    canvas.setPointerCapture(e.pointerId);
-    held = {
-      i: found.i,
-      pointer: e.pointerId,
-      // It moves in the plane it's in, the way you're looking at it.
-      plane: new Plane().setFromNormalAndCoplanarPoint(
-        new Vector3(0, 0, 1),
-        found.point,
-      ),
-      x: e.clientX,
-      y: e.clientY,
-      moved: false,
-    };
-    const cube = cubes[found.i];
-    world.hold(cube, found.point);
-    play({ ...TAKE, pan: panOf(cube) }, { transpose: OWN[found.i] });
-    canvas.style.cursor = "grabbing";
-    wake();
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!held) {
-      if (e.pointerType === "mouse") canvas.style.cursor = hit(e) ? "grab" : "";
-      return;
-    }
-    if (e.pointerId !== held.pointer) return;
-    // Let go of where the page couldn't see it.
-    if (!e.buttons) return onUp(e);
-    if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 4)
-      held.moved = true;
-    if (!held.moved) return;
-    const at = stage.aim(e).ray.intersectPlane(held.plane, new Vector3());
-    if (!at) return;
-    at.y = Math.max(at.y, 0.1);
-    world.pull(at);
-  };
-  const onUp = (e: PointerEvent) => {
-    if (e.pointerId !== held?.pointer) return;
-    const { i, moved } = held;
-    held = undefined;
-    canvas.style.cursor = "";
-    world.letGo();
-    if (!moved && e.type === "pointerup") toss(i);
-    wake();
-  };
   // The page has nothing to scroll, so a finger that goes up or down is a
   // throw as well.
   canvas.style.touchAction = "pinch-zoom";
-  canvas.addEventListener("pointerdown", onDown);
-  canvas.addEventListener("pointermove", onMove);
-  canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", onUp);
+  let taken = 0;
+  grab({
+    canvas,
+    stage,
+    meshes: all.map(({ mesh }) => mesh),
+    take(i, at) {
+      taken = i;
+      world.hold(cubes[i], at);
+      play({ ...TAKE, pan: panOf(cubes[i]) }, { transpose: OWN[i] });
+      wake();
+    },
+    pull(at) {
+      at.y = Math.max(at.y, 0.1);
+      world.pull(at);
+    },
+    drop(pressed) {
+      world.letGo();
+      if (pressed) toss(taken);
+      wake();
+    },
+  });
 
   const either = () => (Math.random() < 0.5 ? -1 : 1);
   function toss(i: number) {

@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import type * as Tree from "@babel/types";
-import type { FilePreset } from "@/lib/changes";
-import { packageName, site } from "@/lib/site";
+import type { FilePreset } from "@/lib/studio/changes";
+import { packageName, site } from "@/lib/site/site";
 import {
   indentAt,
   lineStart,
@@ -16,19 +16,10 @@ import {
   type Node,
   type Notes,
 } from "./code";
-import {
-  givenTo,
-  isTyped,
-  objectFor,
-  Project,
-  startsIn,
-  type Aliases,
-  type File,
-  type Start,
-  type TagStart,
-} from "./find";
-import { givenInTag, styleIn } from "./vue";
-import { add, besideFile, bringIn, nameFor, nameIn, type Plan } from "./plan";
+import { isTyped, objectFor, Project, type Aliases, type File } from "./find";
+import type { Start, WrittenObject } from "./markup";
+import { startsIn } from "./places";
+import { besideFile, bringIn, nameFor, type Plan } from "./plan";
 
 // Has an app play a preset: finds where it starts, and puts Tonette there. Like
 // Save, it only does what it's certain about.
@@ -211,11 +202,60 @@ function entryOf(project: Project) {
   return path;
 }
 
+/** The config that the helper goes in. */
+interface HelperConfig {
+  /** Whose it is, in words. */
+  name: string;
+  /** What its file starts with, and what the helper for it is called. */
+  kind: "next" | "nuxt" | "vite";
+  /** What to import there, and what to call it where that's taken. */
+  brings?: [what: string, other: string];
+  /** The list that it goes in. Without one, it goes around the config. */
+  into?: string;
+  /** What to write there by hand. */
+  lines: string[];
+}
+
+const NEXT: HelperConfig = {
+  name: "Next.js",
+  kind: "next",
+  brings: ["withTonette", "withSounds"],
+  lines: [
+    `import { withTonette } from "${packageName}/next";`,
+    "",
+    "export default withTonette(nextConfig);",
+  ],
+};
+const NUXT: HelperConfig = {
+  name: "Nuxt",
+  kind: "nuxt",
+  // It takes the name of one, and finds it by itself.
+  into: "modules",
+  lines: [
+    `export default defineNuxtConfig({ modules: ["${packageName}/nuxt"] });`,
+  ],
+};
+const VITE: HelperConfig = {
+  name: "Vite",
+  kind: "vite",
+  brings: ["tonette", "sounds"],
+  into: "plugins",
+  lines: [
+    `import { tonette } from "${packageName}/vite";`,
+    "",
+    "export default defineConfig({ plugins: [tonette()] });",
+  ],
+};
+
 /** What the project is made with, by what it installs. */
 export interface Made {
   name: string;
   /** The folder that the browser gets as it is. */
   files: string;
+  /** Whether it only serves that if it was there as it started. */
+  needsFiles?: boolean;
+  /** Where the helper goes, for Save and Update in the panel. */
+  helper?: HelperConfig;
   react: boolean;
   /** Whether it goes in a template, as in React and not as a call. */
   vue?: boolean;
@@ -244,10 +284,12 @@ function homeInNuxt(root: string) {
 
 export function madeWith(root: string, uses: (name: string) => boolean): Made {
   const react = uses("react");
+  const helper = uses("vite") ? VITE : undefined;
   if (uses("next"))
     return {
       name: "Next.js",
       files: "public",
+      helper: NEXT,
       react,
       where: "at the end of <body> in app/layout.tsx",
       find: (project) => {
@@ -263,6 +305,7 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: "SvelteKit",
       files: "static",
+      helper,
       react: false,
       where: "in src/hooks.client.ts, which you can make if it isn't there",
     };
@@ -271,6 +314,8 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: "Nuxt",
       files: "public",
+      needsFiles: true,
+      helper: NUXT,
       react: false,
       vue: true,
       home,
@@ -284,6 +329,7 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: "Astro",
       files: "public",
+      helper,
       react: false,
       where: "in a <script> of the layout that all pages have",
     };
@@ -291,6 +337,7 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: "React Router",
       files: "public",
+      helper,
       react,
       where: "at the end of <body> in app/root.tsx",
       find: (project) =>
@@ -300,6 +347,7 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: "TanStack Start",
       files: "public",
+      helper,
       react,
       where: "at the end of <body> in src/routes/__root.tsx",
       find: (project) =>
@@ -320,6 +368,7 @@ export function madeWith(root: string, uses: (name: string) => boolean): Made {
     return {
       name: isOld ? "Create React App" : "Vite",
       files: "public",
+      helper,
       react,
       where: react
         ? "beside <App /> in the file that starts your app, like src/main.tsx"
@@ -405,10 +454,6 @@ export function rewrite(
   );
 }
 
-/** What it's given by a name, in code or in a template. */
-const givenIn = (start: Start | TagStart, name?: string) =>
-  "tag" in start ? givenInTag(start, name) : givenTo(start, name);
-
 /** Makes that file beside another one, and gives what it's called in there. */
 function begin(
   project: Project,
@@ -429,42 +474,36 @@ function begin(
 
 /** What the app plays now. */
 export interface Now {
-  start: Start | TagStart;
+  start: Start;
   /** Its preset, and the object that it's written in. */
-  preset?: { file: File; node: Node; value: FilePreset };
+  preset?: WrittenObject & { value: FilePreset };
 }
 
 export function playedNow(project: Project): Now | undefined {
   const starts = startsIn(project);
   if (!starts.length) return undefined;
   const start = only(starts, "There are several.");
-  const from = givenIn(start, "preset");
-  if (!from) return { start };
-  if ("tag" in start && from.type === "ObjectExpression")
-    throw new Unclear("It's all in the tag.");
-  const { file, node } = objectFor(project, start.file, from);
-  const value = valueOf(node) as unknown as FilePreset;
+  const object = start.object("preset");
+  if (!object) return { start };
+  if (object.isInTag) throw new Unclear("It's all in the tag.");
+  const value = valueOf(object.node) as unknown as FilePreset;
   if (typeof value.folder !== "string" || typeof value.takes !== "object")
     throw new Unclear("It's something else.");
-  return { start, preset: { file, node, value } };
+  return { start, preset: { ...object, value } };
 }
 
 /** What someone saved can say that all of it is Glass, which goes first. */
-function withoutOther(project: Project, { start }: Now, plan: Plan) {
-  const from = givenIn(start);
-  if (!from) return undefined;
-  const { file, node } = objectFor(project, start.file, from);
+function withoutOther({ start }: Now, plan: Plan) {
+  const object = start.object("changes");
+  if (!object) return undefined;
+  const { file, node, style, check } = object;
   const changes = valueOf(node) as { all?: { preset?: string } };
   if (!changes.all?.preset) return undefined;
   const { preset, ...all } = changes.all;
   const rest = { ...changes };
   delete rest.all;
   const next = Object.keys(all).length ? { ...changes, all } : rest;
-  const isInTag = "tag" in start && node === from;
-  const style = isInTag ? styleIn(file.text, node.start) : styleOf(file.text);
-  const edits = toBecome(file.text, node, next as never, style);
-  if (isInTag) plan.editTemplate(file, edits);
-  else plan.edit(file, edits);
+  plan.edit(file, toBecome(file.text, node, next as never, style), check);
   return preset;
 }
 
@@ -481,20 +520,17 @@ export function turnOn(
   plan: Plan,
 ) {
   if (now?.preset) {
-    const { file, node } = now.preset;
-    plan.edit(
-      file,
-      toBecome(file.text, node, preset as never, styleOf(file.text), notes),
-    );
-    return withoutOther(project, now, plan);
+    const { file, node, style } = now.preset;
+    plan.edit(file, toBecome(file.text, node, preset as never, style, notes));
+    return withoutOther(now, plan);
   }
   if (now) {
     const { start } = now;
     const { file, from } = start;
-    const as = nameIn(start, NAME, OTHER);
+    const as = start.nameFor(NAME, OTHER);
     const name = begin(project, file, preset, notes, from, plan, as);
-    add(start, [[NAME, name]], plan);
-    return withoutOther(project, now, plan);
+    plan.edit(file, [start.put([[NAME, name]])], start.check);
+    return withoutOther(now, plan);
   }
   if (!made.find) throw new Unclear("Nobody knows where.");
   const [file, put] = made.find(project);
@@ -523,20 +559,15 @@ export function turnOn(
 // ---- Save and Update ----
 
 /** Puts the helper in the config, so that Save writes in the app's code. */
-export function addHelper(project: Project, made: Made, plan: Plan) {
-  const isNext = made.name === "Next.js";
-  const isNuxt = made.name === "Nuxt";
-  const kind = isNext ? "next" : isNuxt ? "nuxt" : "vite";
+export function addHelper(project: Project, config: HelperConfig, plan: Plan) {
+  const { kind, brings, into } = config;
   const names = ending([`${kind}.config`], CONFIGS);
   const file = project.open(only(there(project, names), "Not one config."));
   const from = `${packageName}/${kind}`;
   if (file.text.includes(from)) return;
-  const what = isNext ? "withTonette" : "tonette";
-  const name = nameFor(file, what, isNext ? "withSounds" : "sounds");
+  const name = brings && nameFor(file, ...brings);
   const { quote } = styleOf(file.text);
-  // Nuxt takes the name of one, and finds it by itself.
-  const said = isNuxt ? `${quote}${from}${quote}` : `${name}()`;
-  if (isNext) {
+  if (!into) {
     const given = file.tree.body.find(
       (each) => each.type === "ExportDefaultDeclaration",
     )?.declaration;
@@ -548,11 +579,12 @@ export function addHelper(project: Project, made: Made, plan: Plan) {
       { start: end, end, text: ")" },
     ]);
   } else {
+    const said = name ? `${name}()` : `${quote}${from}${quote}`;
     // The config's own list, and not one of something in it.
     const lists = nodesOf(file).flatMap(({ node, around }) =>
       node.type === "ObjectProperty" &&
       node.key.type === "Identifier" &&
-      node.key.name === (isNuxt ? "modules" : "plugins") &&
+      node.key.name === into &&
       node.value.type === "ArrayExpression" &&
       around.filter(({ type }) => type === "ObjectExpression").length === 1
         ? [node.value as Tree.ArrayExpression & Node]
@@ -573,24 +605,6 @@ export function addHelper(project: Project, made: Made, plan: Plan) {
       ]);
     }
   }
-  if (!isNuxt) bringIn(file, what, name, from, plan);
+  if (brings) bringIn(file, brings[0], name!, from, plan);
   return basename(file.path);
 }
-
-/** What to write in the config by hand. */
-export const helperLines = ({ name }: Made) =>
-  name === "Next.js"
-    ? [
-        `import { withTonette } from "${packageName}/next";`,
-        "",
-        "export default withTonette(nextConfig);",
-      ]
-    : name === "Nuxt"
-      ? [
-          `export default defineNuxtConfig({ modules: ["${packageName}/nuxt"] });`,
-        ]
-      : [
-          `import { tonette } from "${packageName}/vite";`,
-          "",
-          "export default defineConfig({ plugins: [tonette()] });",
-        ];

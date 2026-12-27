@@ -6,12 +6,17 @@ import { buttonClass } from "@/components/button";
 import { CommandButton } from "@/components/library/command";
 import { SoundPills } from "@/components/library/sound-pills";
 import { Wave } from "@/components/library/wave";
-import { nameLinkClass } from "@/components/outside-link";
-import { fileOf, pageOf, type LibrarySet, type SetId } from "@/lib/library";
-import { prepareSome } from "@/lib/library-player";
-import { PATIENT, playAlone } from "@/lib/play-files";
-import { track } from "@/lib/track";
-import { useTakes } from "@/lib/use-takes";
+import { nameLinkClass } from "@/components/page/outside-link";
+import {
+  fileOf,
+  pageOf,
+  type LibrarySet,
+  type SetId,
+} from "@/lib/library/library";
+import { prepareSome } from "@/lib/library/library-player";
+import { PATIENT, playAlone } from "@/lib/sound/play-files";
+import { track } from "@/lib/site/track";
+import { useTakes } from "@/lib/library/use-takes";
 import { whenNear } from "@/lib/when-near";
 
 /** What a preset is judged by: what's heard most, and what says the most. */

@@ -1,5 +1,5 @@
-import type { FilePreset } from "@/lib/changes";
-import { homeUrl } from "@/lib/site";
+import type { FilePreset } from "@/lib/studio/changes";
+import { homeUrl } from "@/lib/site/site";
 
 // Fetches a preset from the library on the website: which sounds it has, and
 // their files. Nothing else is asked for, and nothing is told about the app.

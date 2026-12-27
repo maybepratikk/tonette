@@ -1,0 +1,97 @@
+{"made":"Vue 3.5.48"}
+{"element":"body","attributes":{},"has":[{"at":1}],"is":{}}
+{"element":"div","attributes":{"id":"root","data-v-app":""},"has":[{"at":2}],"is":{}}
+{"element":"main","attributes":{},"has":["",{"at":3},{"at":29},"",{"at":47},{"at":61},{"at":83},{"at":87},{"at":89}],"is":{"__vnode":{"at":17},"__vueParentComponent":{"at":13}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":4}],"is":{"__vnode":{"at":7},"__vueParentComponent":{"at":6}}}
+{"element":"span","attributes":{},"has":["One"],"is":{"__vnode":{"at":5},"__vueParentComponent":{"at":6}}}
+{"is":{"type":"span","props":null,"key":null,"children":"One","component":null,"suspense":null,"el":{"at":4},"ctx":{"at":6}}}
+{"is":{"vnode":{"at":7},"type":{"at":8},"parent":{"at":13},"subTree":{"at":92},"render":{"at":11},"ctx":{"at":94},"props":{"at":95},"suspense":null}}
+{"is":{"type":{"at":8},"props":{"at":12},"key":"One","children":null,"component":{"at":6},"suspense":null,"el":{"at":3},"ctx":{"at":13}}}
+{"is":{"__name":"TileButton","props":{"at":9},"render":{"at":11},"__hmrId":"tilebutton","__file":"/app/src/TileButton.vue"}}
+{"is":{"name":{"at":10}}}
+{"code":"function String() { [native code] }","name":"String","is":{"name":"String"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createElementBlock(\"button\", _hoisted_1, [\n    _createElementVNode(\"span\", null, _toDisplayString($props.name), 1 /* TEXT */)\n  ]))\n}","name":"render","is":{"name":"render"}}
+{"is":{"key":"One","name":"One"}}
+{"is":{"vnode":{"at":14},"type":{"at":15},"parent":null,"subTree":{"at":17},"render":{"at":16},"ctx":{"at":90},"props":{"at":91},"suspense":null}}
+{"is":{"type":{"at":15},"props":null,"key":null,"children":null,"component":{"at":13},"suspense":null,"el":{"at":2},"ctx":null}}
+{"is":{"__name":"App","render":{"at":16},"__hmrId":"app","__file":"/app/src/App.vue"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createElementBlock(\"main\", null, [\n    (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['One', 'Two'], (name) => {\n      return _createVNode($setup[\"TileButton\"], {\n        key: name,\n        name: name\n      }, null, 8 /* PROPS */, [\"name\"])\n    }), 64 /* STABLE_FRAGMENT */)),\n    _createVNode($setup[\"SaveButton\"]),\n    _createVNode($setup[\"LibraryButton\"], null, {\n      default: _withCtx(() => [...(_cache[0] || (_cache[0] = [\n        _createTextVNode(\"Share\", -1 /* CACHED */)\n      ]))]),\n      _: 1 /* STABLE */\n    }),\n    _createElementVNode(\"ul\", null, [\n      (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['a', 'b'], (row) => {\n        return _createElementVNode(\"li\", { key: row }, [\n          _createElementVNode(\"button\", _hoisted_1, \"Open \" + _toDisplayString(row), 1 /* TEXT */)\n        ])\n      }), 64 /* STABLE_FRAGMENT */))\n    ]),\n    _createElementVNode(\"button\", {\n      class: \"more\",\n      onClick: $setup.more\n    }, \"More\"),\n    _createElementVNode(\"p\", null, _toDisplayString($setup.count), 1 /* TEXT */)\n  ]))\n}","name":"render","is":{"name":"render"}}
+{"is":{"type":"main","props":null,"key":null,"children":{"at":18},"component":null,"suspense":null,"el":{"at":2},"ctx":{"at":13}}}
+{"list":[{"at":19},{"at":33},{"at":53},{"at":65},{"at":84},{"at":88}]}
+{"is":{"type":{"symbol":"v-fgt"},"props":null,"key":null,"children":{"at":20},"component":null,"suspense":null,"el":{"at":32},"ctx":{"at":13}}}
+{"list":[{"at":7},{"at":21}]}
+{"is":{"type":{"at":8},"props":{"at":22},"key":"Two","children":null,"component":{"at":23},"suspense":null,"el":{"at":29},"ctx":{"at":13}}}
+{"is":{"key":"Two","name":"Two"}}
+{"is":{"vnode":{"at":21},"type":{"at":8},"parent":{"at":13},"subTree":{"at":24},"render":{"at":11},"ctx":{"at":30},"props":{"at":31},"suspense":null}}
+{"is":{"type":"button","props":{"at":25},"key":null,"children":{"at":26},"component":null,"suspense":null,"el":{"at":29},"ctx":{"at":23}}}
+{"is":{}}
+{"list":[{"at":27}]}
+{"is":{"type":"span","props":null,"key":null,"children":"Two","component":null,"suspense":null,"el":{"at":28},"ctx":{"at":23}}}
+{"element":"span","attributes":{},"has":["Two"],"is":{"__vnode":{"at":27},"__vueParentComponent":{"at":23}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":28}],"is":{"__vnode":{"at":21},"__vueParentComponent":{"at":23}}}
+{"is":{"name":"Two"}}
+{"is":{"name":"Two"}}
+{"is":{}}
+{"is":{"type":{"at":34},"props":null,"key":null,"children":null,"component":{"at":36},"suspense":null,"el":{"at":47},"ctx":{"at":13}}}
+{"is":{"__name":"SaveButton","render":{"at":35},"__hmrId":"savebutton","__file":"/app/src/SaveButton.vue"}}
+{"code":"function render(_ctx, _cache, $props, $setup, $data, $options) {\n  return (_openBlock(), _createBlock($setup[\"LibraryButton\"], { \"data-sound\": \"success\" }, {\n    default: _withCtx(() => [...(_cache[0] || (_cache[0] = [\n      _createTextVNode(\"Save\", -1 /* CACHED */)\n    ]))]),\n    _: 1 /* STABLE */\n  }))\n}","name":"render","is":{"name":"render"}}
+{"is":{"vnode":{"at":33},"type":{"at":34},"parent":{"at":13},"subTree":{"at":37},"render":{"at":35},"ctx":{"at":51},"props":{"at":52},"suspense":null}}
+{"is":{"type":{"at":38},"props":{"at":39},"key":null,"children":{"at":40},"component":{"at":41},"suspense":null,"el":{"at":47},"ctx":{"at":36}}}
+{"is":{"name":"LibraryButton"}}
+{"is":{}}
+{"is":{}}
+{"is":{"vnode":{"at":37},"type":{"at":38},"parent":{"at":36},"subTree":{"at":42},"render":{"at":48},"ctx":{"at":49},"props":{"at":50},"suspense":null}}
+{"is":{"type":"button","props":{"at":43},"key":null,"children":{"at":44},"component":null,"suspense":null,"el":{"at":47},"ctx":{"at":41}}}
+{"is":{"type":"button"}}
+{"list":[{"at":45}]}
+{"is":{"type":{"symbol":"v-txt"},"props":null,"key":null,"children":"Save","component":null,"suspense":null,"el":{"at":46},"ctx":{"at":36}}}
+{"is":{}}
+{"element":"button","attributes":{"type":"button","data-sound":"success"},"has":["Save"],"is":{"__vnode":{"at":33},"__vueParentComponent":{"at":41}}}
+{"code":"() => Vue.h(\"button\", { type: \"button\" }, slots.default?.())","name":"","is":{"name":""}}
+{"is":{}}
+{"is":{}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":{"at":38},"props":null,"key":null,"children":{"at":54},"component":{"at":55},"suspense":null,"el":{"at":61},"ctx":{"at":13}}}
+{"is":{}}
+{"is":{"vnode":{"at":53},"type":{"at":38},"parent":{"at":13},"subTree":{"at":56},"render":{"at":62},"ctx":{"at":63},"props":{"at":64},"suspense":null}}
+{"is":{"type":"button","props":{"at":57},"key":null,"children":{"at":58},"component":null,"suspense":null,"el":{"at":61},"ctx":{"at":55}}}
+{"is":{"type":"button"}}
+{"list":[{"at":59}]}
+{"is":{"type":{"symbol":"v-txt"},"props":null,"key":null,"children":"Share","component":null,"suspense":null,"el":{"at":60},"ctx":{"at":13}}}
+{"is":{}}
+{"element":"button","attributes":{"type":"button"},"has":["Share"],"is":{"__vnode":{"at":53},"__vueParentComponent":{"at":55}}}
+{"code":"() => Vue.h(\"button\", { type: \"button\" }, slots.default?.())","name":"","is":{"name":""}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":"ul","props":null,"key":null,"children":{"at":66},"component":null,"suspense":null,"el":{"at":83},"ctx":{"at":13}}}
+{"list":[{"at":67}]}
+{"is":{"type":{"symbol":"v-fgt"},"props":null,"key":null,"children":{"at":68},"component":null,"suspense":null,"el":{"at":82},"ctx":{"at":13}}}
+{"list":[{"at":69},{"at":76}]}
+{"is":{"type":"li","props":{"at":70},"key":"a","children":{"at":71},"component":null,"suspense":null,"el":{"at":75},"ctx":{"at":13}}}
+{"is":{"key":"a"}}
+{"list":[{"at":72}]}
+{"is":{"type":"button","props":{"at":73},"key":null,"children":"Open a","component":null,"suspense":null,"el":{"at":74},"ctx":{"at":13}}}
+{"is":{}}
+{"element":"button","attributes":{"class":"row"},"has":["Open a"],"is":{"__vnode":{"at":72},"__vueParentComponent":{"at":13}}}
+{"element":"li","attributes":{},"has":[{"at":74}],"is":{"__vnode":{"at":69},"__vueParentComponent":{"at":13}}}
+{"is":{"type":"li","props":{"at":77},"key":"b","children":{"at":78},"component":null,"suspense":null,"el":{"at":81},"ctx":{"at":13}}}
+{"is":{"key":"b"}}
+{"list":[{"at":79}]}
+{"is":{"type":"button","props":{"at":73},"key":null,"children":"Open b","component":null,"suspense":null,"el":{"at":80},"ctx":{"at":13}}}
+{"element":"button","attributes":{"class":"row"},"has":["Open b"],"is":{"__vnode":{"at":79},"__vueParentComponent":{"at":13}}}
+{"element":"li","attributes":{},"has":[{"at":80}],"is":{"__vnode":{"at":76},"__vueParentComponent":{"at":13}}}
+{"is":{}}
+{"element":"ul","attributes":{},"has":["",{"at":75},{"at":81},""],"is":{"__vnode":{"at":65},"__vueParentComponent":{"at":13}}}
+{"is":{"type":"button","props":{"at":85},"key":null,"children":"More","component":null,"suspense":null,"el":{"at":87},"ctx":{"at":13}}}
+{"is":{"onClick":{"at":86}}}
+{"code":"() => count.value++","name":"more","is":{"name":"more"}}
+{"element":"button","attributes":{"class":"more"},"has":["More"],"is":{"__vnode":{"at":84},"__vueParentComponent":{"at":13}}}
+{"is":{"type":"p","props":null,"key":null,"children":"1","component":null,"suspense":null,"el":{"at":89},"ctx":{"at":13}}}
+{"element":"p","attributes":{},"has":["1"],"is":{"__vnode":{"at":88},"__vueParentComponent":{"at":13}}}
+{"is":{}}
+{"is":{}}
+{"is":{"type":"button","props":{"at":25},"key":null,"children":{"at":93},"component":null,"suspense":null,"el":{"at":3},"ctx":{"at":6}}}
+{"list":[{"at":5}]}
+{"is":{"name":"One"}}
+{"is":{"name":"One"}}

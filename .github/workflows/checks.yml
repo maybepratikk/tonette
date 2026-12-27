@@ -1,0 +1,40 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to a pull request makes the older one's checks pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: pnpm ${{ matrix.script }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Not `typecheck` and `build`: those use Central Icons, which ask for a
+        # licence key that pull requests from forks can't have. Run them before
+        # you push.
+        script: [test, lint, "format:check", "build:package"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # It then uses the version that package.json names.
+      - run: npm install --global pnpm@11
+      # The icons ask for the key in an install script, and nothing here needs
+      # them, or any other install script.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm ${{ matrix.script }}

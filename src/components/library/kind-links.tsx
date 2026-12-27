@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/button";
-import { soundKinds } from "@/lib/sound-kinds";
+import { soundKinds } from "@/lib/library/sound-kinds";
 
 /** The kinds of sound that have a page, to hear one from every preset. */
 export const KindLinks = ({ but }: { but?: string }) => (

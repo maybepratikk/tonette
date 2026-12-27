@@ -6,9 +6,9 @@ import {
   IconSquareBehindSquare1,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
-import { addCommand } from "@/lib/add-command";
-import { sets, type SetId } from "@/lib/library";
-import { track } from "@/lib/track";
+import { addCommand } from "@/lib/library/add-command";
+import { sets, type SetId } from "@/lib/library/library";
+import { track } from "@/lib/site/track";
 import { useCopy } from "@/lib/use-copy";
 import { cn } from "@/lib/utils";
 

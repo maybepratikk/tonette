@@ -1,5 +1,5 @@
-import { mayRead } from "@/lib/rate-limit";
-import { readSite } from "@/lib/read-site";
+import { mayRead } from "@/lib/matching/rate-limit";
+import { readSite } from "@/lib/matching/read-site";
 
 /** The design of a public page: /design?url=example.com */
 export async function GET(request: Request) {

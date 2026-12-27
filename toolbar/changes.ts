@@ -6,9 +6,9 @@ import {
   type Given,
   type SoundChange,
   type WholeChange,
-} from "@/lib/changes";
-import { isFile, type Sound } from "@/lib/engine";
-import { allChanges, withPreset } from "@/lib/files";
+} from "@/lib/studio/changes";
+import { isFile, type Sound } from "@/lib/sound/engine";
+import { allChanges, withPreset } from "@/lib/sound/files";
 import {
   applyLinks,
   applyOwn,
@@ -16,8 +16,8 @@ import {
   change,
   groupOf,
   type Family,
-} from "@/lib/family";
-import type { Sounds } from "@/lib/match";
+} from "@/lib/sound/family";
+import type { Sounds } from "@/lib/sound/match";
 import {
   difference,
   hasOwn,
@@ -26,14 +26,14 @@ import {
   partSound,
   titled,
   type Parts,
-} from "@/lib/parts";
-import { follow, pickedIn, type Picked } from "@/lib/panel-presets";
-import { same, type Work } from "@/lib/saved";
-import { movedTo, withoutPreset } from "@/lib/saving";
-import { applyMix, flat, type Mix } from "@/lib/set";
-import { originals, soundIds, type SoundId } from "@/lib/sounds";
-import { ORIGINAL, setNamed, setNames } from "@/lib/struck/sets";
-import { whole, workOf } from "@/lib/whole";
+} from "@/lib/studio/parts";
+import { follow, pickedIn, type Picked } from "@/lib/studio/panel-presets";
+import { same, type Work } from "@/lib/studio/saved";
+import { movedTo, withoutPreset } from "@/lib/studio/saving";
+import { applyMix, flat, type Mix } from "@/lib/sound/set";
+import { originals, soundIds, type SoundId } from "@/lib/sound/sounds";
+import { ORIGINAL, setNamed, setNames } from "@/lib/sound/struck/sets";
+import { whole, workOf } from "@/lib/studio/whole";
 
 // Between what someone has in the panel and what their code says: reads the
 // code's `changes` into the panel, and says in the same words what's new. What

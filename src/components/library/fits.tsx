@@ -5,10 +5,10 @@ import { IconPlay, IconStop } from "@/components/icons";
 import { FIRST_HEARD } from "@/components/library/random";
 import { PresetCard } from "@/components/library/preset-card";
 import { Swap } from "@/components/swap";
-import { apps, type SetId } from "@/lib/library";
-import type { suggest } from "@/lib/library-suggest";
-import { track } from "@/lib/track";
-import type { useInTurn } from "@/lib/use-in-turn";
+import { apps, type SetId } from "@/lib/library/library";
+import type { suggest } from "@/lib/library/library-suggest";
+import { track } from "@/lib/site/track";
+import type { useInTurn } from "@/lib/library/use-in-turn";
 
 const and = (words: string[]) => new Intl.ListFormat("en-GB").format(words);
 

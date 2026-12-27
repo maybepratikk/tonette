@@ -9,10 +9,10 @@ import { CommandButton } from "@/components/library/command";
 import { SoundCard } from "@/components/library/sound-card";
 import { SoundPills } from "@/components/library/sound-pills";
 import { Wave } from "@/components/library/wave";
-import { textLinkClass } from "@/components/outside-link";
+import { textLinkClass } from "@/components/page/outside-link";
 import { Swap } from "@/components/swap";
-import { h2Class, topBarClass } from "@/components/wide-page";
-import { choosePreset, useChosenPreset } from "@/lib/chosen-preset";
+import { h2Class, topBarClass } from "@/components/page/wide-page";
+import { choosePreset, useChosenPreset } from "@/lib/library/chosen-preset";
 import {
   fileOf,
   moments,
@@ -22,14 +22,13 @@ import {
   THINGS,
   thingSounds,
   type LibrarySet,
-  type MomentId,
-} from "@/lib/library";
-import { prepareSome } from "@/lib/library-player";
-import { PATIENT, playAlone } from "@/lib/play-files";
-import { track } from "@/lib/track";
-import { useInTurn } from "@/lib/use-in-turn";
-import { useTakes } from "@/lib/use-takes";
-import { useWake } from "@/lib/use-wake";
+} from "@/lib/library/library";
+import { prepareSome } from "@/lib/library/library-player";
+import { PATIENT, playAlone } from "@/lib/sound/play-files";
+import { track } from "@/lib/site/track";
+import { useInTurn } from "@/lib/library/use-in-turn";
+import { useTakes } from "@/lib/library/use-takes";
+import { useWake } from "@/lib/library/use-wake";
 import { cn } from "@/lib/utils";
 import { whenNear } from "@/lib/when-near";
 
@@ -43,7 +42,7 @@ function Version({
   onPlay,
 }: {
   set: LibrarySet;
-  sound: MomentId;
+  sound: string;
   /** It's playing without a press, as one of them all. */
   isNow: boolean;
   onPlay: () => void;
@@ -96,7 +95,7 @@ export function Across({
   sounds,
   real,
 }: {
-  sounds: MomentId[];
+  sounds: string[];
   /** Real things that go with them. */
   real?: string[];
 }) {
@@ -108,7 +107,7 @@ export function Across({
 
   const { name, use } = moments.find(({ id }) => id === sound)!;
   const set = sets.find(({ id }) => id === (turn.now ?? chosen))!;
-  const hear = (one: LibrarySet, what: MomentId) => {
+  const hear = (one: LibrarySet, what: string) => {
     const take = nextTake(`${one.id} ${what}`, one.sounds[what]);
     playAlone(fileOf(one.id, what, take), PATIENT);
     track("library_play", { set: one.id, sound: what });

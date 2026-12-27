@@ -10,8 +10,8 @@ import { Shelf } from "@/components/library/shelf";
 import { SoundCard } from "@/components/library/sound-card";
 import { pillClass } from "@/components/library/sound-pills";
 import { Wave } from "@/components/library/wave";
-import { h2Class } from "@/components/wide-page";
-import { choosePreset } from "@/lib/chosen-preset";
+import { h2Class } from "@/components/page/wide-page";
+import { choosePreset } from "@/lib/library/chosen-preset";
 import {
   fileOf,
   groups,
@@ -21,12 +21,12 @@ import {
   type LibrarySet,
   type Moment,
   type SetId,
-} from "@/lib/library";
-import { prepareSome } from "@/lib/library-player";
-import { PATIENT, playAlone } from "@/lib/play-files";
-import { track } from "@/lib/track";
-import { useTakes } from "@/lib/use-takes";
-import { useWake } from "@/lib/use-wake";
+} from "@/lib/library/library";
+import { prepareSome } from "@/lib/library/library-player";
+import { PATIENT, playAlone } from "@/lib/sound/play-files";
+import { track } from "@/lib/site/track";
+import { useTakes } from "@/lib/library/use-takes";
+import { useWake } from "@/lib/library/use-wake";
 import { whenNear } from "@/lib/when-near";
 
 const listed = groups.map(({ id, name }) => ({

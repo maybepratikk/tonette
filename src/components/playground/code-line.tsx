@@ -1,15 +1,15 @@
 "use client";
 
 import { CopyButton } from "@/components/copy-button";
-import type { Sound } from "@/lib/engine";
+import type { Sound } from "@/lib/sound/engine";
 import {
   differs,
   shownIn,
   soundOf,
   usePlayground,
   type ExampleId,
-} from "@/lib/playground";
-import { track } from "@/lib/track";
+} from "@/lib/site/playground";
+import { track } from "@/lib/site/track";
 
 const written = (value: Required<Sound>[keyof Sound]) =>
   typeof value === "string" ? `"${value}"` : `${Number(value.toFixed(3))}`;

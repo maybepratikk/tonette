@@ -1,4 +1,4 @@
-import { pace } from "../gestures.mjs";
+import { inTurn, pace } from "../gestures.mjs";
 import { bounces, DESK, note } from "../studio.mjs";
 
 // A cup, a saucer and a spoon. A cup rings like a small bell, and its handle
@@ -124,14 +124,7 @@ const stir = (t, at, len, speed, { pan = 0, to = pan, level = 0.5 } = {}) =>
     to,
     send: 0.25,
   });
-const run = (t, at, names, gap, { from = 0, to = 0, damp = 3 } = {}) =>
-  names.forEach((name, i) =>
-    ting(t, at + i * gap, name, {
-      force: 0.6 + (0.35 * i) / names.length,
-      damp,
-      pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
-    }),
-  );
+const run = inTurn(ting, 3);
 
 export const porcelain = {
   id: "porcelain",

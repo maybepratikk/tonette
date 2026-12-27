@@ -9,11 +9,11 @@ import { CommandButton } from "@/components/library/command";
 import { DownloadLink } from "@/components/library/get";
 import { pillClass, SoundPills } from "@/components/library/sound-pills";
 import { Wave } from "@/components/library/wave";
-import { choosePreset, useChosenPreset } from "@/lib/chosen-preset";
-import { ALL, fileOf, packSize, sets, type SetId } from "@/lib/library";
-import { prepareSome } from "@/lib/library-player";
-import { PATIENT, playAlone } from "@/lib/play-files";
-import { track } from "@/lib/track";
+import { choosePreset, useChosenPreset } from "@/lib/library/chosen-preset";
+import { ALL, fileOf, packSize, sets, type SetId } from "@/lib/library/library";
+import { prepareSome } from "@/lib/library/library-player";
+import { PATIENT, playAlone } from "@/lib/sound/play-files";
+import { track } from "@/lib/site/track";
 import { cn } from "@/lib/utils";
 import { whenNear } from "@/lib/when-near";
 

@@ -101,40 +101,6 @@ export function expressionIn(file: File, prop: Directive): Node {
   return readExpression(text, start.offset, isTyped(file));
 }
 
-// ---- The words on it ----
-
-/** The words on it, if all of them are written right there. */
-export function wordsOnTag(tag: Tag): string | undefined {
-  for (const prop of tag.props) {
-    if (prop.type === 6 && prop.name === "aria-label")
-      return prop.value?.content;
-    if (
-      prop.type === 7 &&
-      (/^(text|html)$/.test(prop.name) ||
-        (prop.name === "bind" &&
-          (!argOf(prop)?.isStatic || argOf(prop)!.content === "aria-label")))
-    )
-      return undefined;
-  }
-  let words = "";
-  for (const child of tag.children) {
-    if (child.type !== 1) {
-      if (child.type === 5) return undefined;
-      if (child.type === 2) words += ` ${child.content}`;
-      continue;
-    }
-    // A slot, or something that's only there at times, or several times.
-    if (child.tagType > COMPONENT) return undefined;
-    if (["if", "else-if", "else", "for"].some((name) => directive(child, name)))
-      return undefined;
-    const inner = wordsOnTag(child);
-    // An icon has none, and says nothing about the rest.
-    if (inner) words += ` ${inner}`;
-    else if (inner === undefined) return undefined;
-  }
-  return words;
-}
-
 /** Whether it can be there more than once, as one of a list. */
 export const isRepeatedTag = (tag: Tag, around: Tag[]) =>
   [tag, ...around].some(

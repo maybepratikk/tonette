@@ -4,6 +4,7 @@
 // up to where it belongs, and a no is one that's let go of. Nothing's in time,
 // apart from the clapper, which says that a thought is finished.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const log = pick("log", 3);
 const lowLog = pick("log-low", 3);
@@ -15,7 +16,6 @@ const drip = pick("drip", 6);
 const door = pick("slide", 4);
 const shut = pick("stop", 3);
 
-const rings = (long) => ({ long, end: long * 0.7 });
 /** Its seven steps, as they were measured on a master's own instrument. */
 const cents = [0, 171, 342, 514, 685, 887, 1028];
 const step = (n) =>

@@ -1,4 +1,4 @@
-import { pace } from "../gestures.mjs";
+import { inTurn, pace } from "../gestures.mjs";
 import { bounces, note } from "../studio.mjs";
 
 // Ice and snow. A frozen lake answers a stone with a falling whistle, because
@@ -154,14 +154,7 @@ const shower = (t, at, len, count, { force = 0.4, pan = 0, to = pan } = {}) => {
   }
   return t;
 };
-const run = (t, at, names, gap, { from = 0, to = 0, damp = 2.4 } = {}) =>
-  names.forEach((name, i) =>
-    tink(t, at + i * gap, name, {
-      force: 0.6 + (0.35 * i) / names.length,
-      damp,
-      pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
-    }),
-  );
+const run = inTurn(tink, 2.4);
 
 export const frost = {
   id: "frost",

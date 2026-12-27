@@ -1,17 +1,8 @@
-import {
-  aloneOf,
-  functionsIn,
-  isPart,
-  isPressed,
-  meant,
-  originOf,
-  propsOf,
-  steady,
-  textAlone,
-} from "./find";
-import { givenTo, ANY, OURS } from "./listen";
-import { isKnown, isMuted, NONE, onPlay } from "./sounds";
-import type { Where } from "@/lib/parts";
+import { aloneOf, isPart, isPressed, meant, textAlone } from "./find";
+import { functionsIn, originOf, propsOf, steady } from "./origin";
+import { givenTo, ANY, OURS } from "../runtime/listen";
+import { isKnown, isMuted, NONE, onPlay } from "../runtime/sounds";
+import type { Where } from "@/lib/studio/parts";
 
 // Which sounds an app's code plays for a button. Only the code knows that a
 // copy worked, so nothing on the button says it: this links each `play` to the

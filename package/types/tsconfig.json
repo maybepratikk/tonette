@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": [],
+    "types": ["node"],
+    "paths": {
+      "@/components/icons": ["../../toolbar/icons.tsx"],
+      "@/*": ["../../src/*"]
+    }
+  },
+  "files": ["check.ts", "../../node_modules/next/types/global.d.ts"],
+  "include": [],
+  "exclude": []
+}

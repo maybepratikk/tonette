@@ -1,0 +1,207 @@
+{"made":"React 19.3.0"}
+{"element":"body","attributes":{},"has":[{"at":1}],"is":{}}
+{"element":"div","attributes":{"id":"root"},"has":[{"at":2}],"is":{}}
+{"element":"main","attributes":{},"has":[{"at":3},{"at":22},{"at":41},{"at":47},{"at":54},{"at":58},{"at":91},{"at":94}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":10},"__reactProps$a9gcjd9e7e7":{"at":180}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":4}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":6},"__reactProps$a9gcjd9e7e7":{"at":201}}}
+{"element":"span","attributes":{},"has":["One"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":5},"__reactProps$a9gcjd9e7e7":{"at":203}}}
+{"is":{"tag":5,"key":null,"type":"span","stateNode":{"at":4},"return":{"at":6},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":203},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":7},"_debugStack":{"at":204}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":3},"return":{"at":7},"child":{"at":5},"sibling":null,"index":0,"memoizedProps":{"at":201},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":7},"_debugStack":{"at":205}}}
+{"is":{"tag":15,"key":"One","type":{"at":8},"stateNode":null,"return":{"at":9},"child":{"at":6},"sibling":{"at":26},"index":0,"memoizedProps":{"at":33},"alternate":{"at":19},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":34}}}
+{"code":"function TileButton({ name }) {\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"button\", { className: \"tile\", children: /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"span\", { children: name }, void 0, false, {\n    fileName: \"/app/src/tile.jsx\",\n    lineNumber: 6,\n    columnNumber: 7\n  }, this) }, void 0, false, {\n    fileName: \"/app/src/tile.jsx\",\n    lineNumber: 5,\n    columnNumber: 5\n  }, this);\n}","name":"TileButton","is":{"name":"TileButton"}}
+{"is":{"tag":7,"key":null,"type":null,"stateNode":null,"return":{"at":10},"child":{"at":7},"sibling":{"at":44},"index":0,"memoizedProps":{"at":182},"alternate":{"at":18},"_debugInfo":null,"_debugOwner":{"at":10},"_debugStack":null}}
+{"is":{"tag":5,"key":null,"type":"main","stateNode":{"at":2},"return":{"at":11},"child":{"at":9},"sibling":null,"index":0,"memoizedProps":{"at":180},"alternate":{"at":17},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":177}}}
+{"is":{"tag":0,"key":null,"type":{"at":12},"stateNode":null,"return":{"at":13},"child":{"at":10},"sibling":null,"index":0,"memoizedProps":{"at":178},"alternate":{"at":16},"_debugInfo":null,"_debugOwner":null,"_debugStack":{"at":179}}}
+{"code":"function App() {\n  const [count, setCount] = (0, import_react.useState)(0);\n  function more() {\n    setCount(count + 1);\n  }\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"main\", { children: [\n    [\"One\", \"Two\"].map((name) => /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(import_tile.Tile, { name }, name, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 15,\n      columnNumber: 9\n    }, this)),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(import_save.Save, {}, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 17,\n      columnNumber: 7\n    }, this),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(import_some_library.Button, { children: \"Share\" }, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 18,\n      columnNumber: 7\n    }, this),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(import_link.default, { href: \"/next\", children: \"Next\" }, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 19,\n      columnNumber: 7\n    }, this),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"ul\", { children: [\"a\", \"b\"].map((row) => /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"li\", { children: /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"button\", { className: \"row\", children: [\n      \"Open \",\n      row\n    ] }, void 0, true, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 23,\n      columnNumber: 13\n    }, this) }, row, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 22,\n      columnNumber: 11\n    }, this)) }, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 20,\n      columnNumber: 7\n    }, this),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"button\", { className: \"more\", onClick: more, children: \"More\" }, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 27,\n      columnNumber: 7\n    }, this),\n    /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"p\", { children: count }, void 0, false, {\n      fileName: \"/app/src/app.jsx\",\n      lineNumber: 30,\n      columnNumber: 7\n    }, this)\n  ] }, void 0, true, {\n    fileName: \"/app/src/app.jsx\",\n    lineNumber: 13,\n    columnNumber: 5\n  }, this);\n}","name":"App","is":{"name":"App"}}
+{"is":{"tag":3,"key":null,"type":null,"stateNode":{"at":14},"return":null,"child":{"at":11},"sibling":null,"index":0,"memoizedProps":null,"alternate":{"at":15},"_debugInfo":null,"_debugOwner":null,"_debugStack":null}}
+{"is":{"tag":1,"current":{"at":13}}}
+{"is":{"tag":3,"key":null,"type":null,"stateNode":{"at":14},"return":null,"child":{"at":16},"sibling":null,"index":0,"memoizedProps":null,"alternate":{"at":13},"_debugInfo":null,"_debugOwner":null,"_debugStack":null}}
+{"is":{"tag":0,"key":null,"type":{"at":12},"stateNode":null,"return":{"at":15},"child":{"at":17},"sibling":null,"index":0,"memoizedProps":{"at":178},"alternate":{"at":11},"_debugInfo":null,"_debugOwner":null,"_debugStack":{"at":179}}}
+{"is":{"tag":5,"key":null,"type":"main","stateNode":{"at":2},"return":{"at":16},"child":{"at":18},"sibling":null,"index":0,"memoizedProps":{"at":163},"alternate":{"at":10},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":177}}}
+{"is":{"tag":7,"key":null,"type":null,"stateNode":null,"return":{"at":17},"child":{"at":19},"sibling":{"at":35},"index":0,"memoizedProps":{"at":155},"alternate":{"at":9},"_debugInfo":null,"_debugOwner":{"at":10},"_debugStack":null}}
+{"is":{"tag":15,"key":"One","type":{"at":8},"stateNode":null,"return":{"at":18},"child":{"at":6},"sibling":{"at":20},"index":0,"memoizedProps":{"at":33},"alternate":{"at":7},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":34}}}
+{"is":{"tag":15,"key":"Two","type":{"at":8},"stateNode":null,"return":{"at":18},"child":{"at":21},"sibling":null,"index":1,"memoizedProps":{"at":27},"alternate":{"at":26},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":28}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":22},"return":{"at":26},"child":{"at":24},"sibling":null,"index":0,"memoizedProps":{"at":30},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":26},"_debugStack":{"at":32}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":23}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":21},"__reactProps$a9gcjd9e7e7":{"at":30}}}
+{"element":"span","attributes":{},"has":["Two"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":24},"__reactProps$a9gcjd9e7e7":{"at":25}}}
+{"is":{"tag":5,"key":null,"type":"span","stateNode":{"at":23},"return":{"at":21},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":25},"alternate":null,"_debugInfo":null,"_debugOwner":{"at":26},"_debugStack":{"at":29}}}
+{"is":{"children":"Two"}}
+{"is":{"tag":15,"key":"Two","type":{"at":8},"stateNode":null,"return":{"at":9},"child":{"at":21},"sibling":null,"index":1,"memoizedProps":{"at":27},"alternate":{"at":20},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":28}}}
+{"is":{"name":"Two"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at TileButton (http://localhost:5173/src/tile.jsx:26:152)"}}
+{"is":{"className":"tile","children":{"at":31}}}
+{"is":{"type":"span","key":null,"props":{"at":25},"_debugInfo":null,"_debugStack":{"at":29}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at TileButton (http://localhost:5173/src/tile.jsx:26:60)"}}
+{"is":{"name":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"tag":0,"key":null,"type":{"at":36},"stateNode":null,"return":{"at":17},"child":{"at":37},"sibling":{"at":50},"index":1,"memoizedProps":{"at":154},"alternate":{"at":44},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":147}}}
+{"code":"function Save() {\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(import_some_library.Button, { \"data-sound\": \"success\", children: \"Save\" }, void 0, false, {\n    fileName: \"/app/src/save.jsx\",\n    lineNumber: 4,\n    columnNumber: 10\n  }, this);\n}","name":"Save","is":{"name":"Save"}}
+{"is":{"tag":11,"key":null,"type":{"at":38},"stateNode":null,"return":{"at":35},"child":{"at":40},"sibling":null,"index":0,"memoizedProps":{"at":153},"alternate":{"at":43},"_debugInfo":null,"_debugOwner":{"at":35},"_debugStack":{"at":149}}}
+{"is":{"render":{"at":39}}}
+{"code":"function Button2(props, ref) {\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"button\", { ...props, ref, type: \"button\" }, void 0, false, {\n    fileName: \"/app/node_modules/some-library/button.jsx\",\n    lineNumber: 3,\n    columnNumber: 10\n  }, this);\n}","name":"Button2","is":{"name":"Button2"}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":41},"return":{"at":37},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":152},"alternate":{"at":42},"_debugInfo":null,"_debugOwner":{"at":37},"_debugStack":{"at":151}}}
+{"element":"button","attributes":{"data-sound":"success","type":"button"},"has":["Save"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":42},"__reactProps$a9gcjd9e7e7":{"at":150}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":41},"return":{"at":43},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":150},"alternate":{"at":40},"_debugInfo":null,"_debugOwner":{"at":43},"_debugStack":{"at":151}}}
+{"is":{"tag":11,"key":null,"type":{"at":38},"stateNode":null,"return":{"at":44},"child":{"at":42},"sibling":null,"index":0,"memoizedProps":{"at":148},"alternate":{"at":37},"_debugInfo":null,"_debugOwner":{"at":44},"_debugStack":{"at":149}}}
+{"is":{"tag":0,"key":null,"type":{"at":36},"stateNode":null,"return":{"at":10},"child":{"at":43},"sibling":{"at":45},"index":1,"memoizedProps":{"at":146},"alternate":{"at":35},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":147}}}
+{"is":{"tag":11,"key":null,"type":{"at":38},"stateNode":null,"return":{"at":10},"child":{"at":46},"sibling":{"at":56},"index":2,"memoizedProps":{"at":145},"alternate":{"at":50},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":142}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":47},"return":{"at":45},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":48},"alternate":{"at":49},"_debugInfo":null,"_debugOwner":{"at":45},"_debugStack":{"at":144}}}
+{"element":"button","attributes":{"type":"button"},"has":["Share"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":46},"__reactProps$a9gcjd9e7e7":{"at":48}}}
+{"is":{"children":"Share","type":"button"}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":47},"return":{"at":50},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":143},"alternate":{"at":46},"_debugInfo":null,"_debugOwner":{"at":50},"_debugStack":{"at":144}}}
+{"is":{"tag":11,"key":null,"type":{"at":38},"stateNode":null,"return":{"at":17},"child":{"at":49},"sibling":{"at":51},"index":2,"memoizedProps":{"at":141},"alternate":{"at":45},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":142}}}
+{"is":{"tag":0,"key":null,"type":{"at":52},"stateNode":null,"return":{"at":17},"child":{"at":53},"sibling":{"at":74},"index":3,"memoizedProps":{"at":140},"alternate":{"at":56},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":136}}}
+{"code":"function LinkComponent({ legacyBehavior, ...rest }) {\n  return /* @__PURE__ */ (0, import_jsx_dev_runtime.jsxDEV)(\"a\", { ...rest }, void 0, false, {\n    fileName: \"/app/src/link.jsx\",\n    lineNumber: 2,\n    columnNumber: 10\n  }, this);\n}","name":"LinkComponent","is":{"name":"LinkComponent"}}
+{"is":{"tag":5,"key":null,"type":"a","stateNode":{"at":54},"return":{"at":51},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":139},"alternate":{"at":55},"_debugInfo":null,"_debugOwner":{"at":51},"_debugStack":{"at":138}}}
+{"element":"a","attributes":{"href":"/next"},"has":["Next"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":55},"__reactProps$a9gcjd9e7e7":{"at":137}}}
+{"is":{"tag":5,"key":null,"type":"a","stateNode":{"at":54},"return":{"at":56},"child":null,"sibling":null,"index":0,"memoizedProps":{"at":137},"alternate":{"at":53},"_debugInfo":null,"_debugOwner":{"at":56},"_debugStack":{"at":138}}}
+{"is":{"tag":0,"key":null,"type":{"at":52},"stateNode":null,"return":{"at":10},"child":{"at":55},"sibling":{"at":57},"index":3,"memoizedProps":{"at":135},"alternate":{"at":51},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":136}}}
+{"is":{"tag":5,"key":null,"type":"ul","stateNode":{"at":58},"return":{"at":10},"child":{"at":62},"sibling":{"at":92},"index":4,"memoizedProps":{"at":129},"alternate":{"at":74},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":115}}}
+{"element":"ul","attributes":{},"has":[{"at":59},{"at":64}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":57},"__reactProps$a9gcjd9e7e7":{"at":129}}}
+{"element":"li","attributes":{},"has":[{"at":60}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":62},"__reactProps$a9gcjd9e7e7":{"at":124}}}
+{"element":"button","attributes":{"class":"row"},"has":["Open ","a"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":61},"__reactProps$a9gcjd9e7e7":{"at":126}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":60},"return":{"at":62},"child":{"at":82},"sibling":null,"index":0,"memoizedProps":{"at":126},"alternate":{"at":76},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":85}}}
+{"is":{"tag":5,"key":"a","type":"li","stateNode":{"at":59},"return":{"at":57},"child":{"at":61},"sibling":{"at":63},"index":0,"memoizedProps":{"at":124},"alternate":{"at":75},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":89}}}
+{"is":{"tag":5,"key":"b","type":"li","stateNode":{"at":64},"return":{"at":57},"child":{"at":66},"sibling":null,"index":1,"memoizedProps":{"at":121},"alternate":{"at":73},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":116}}}
+{"element":"li","attributes":{},"has":[{"at":65}],"is":{"__reactFiber$a9gcjd9e7e7":{"at":63},"__reactProps$a9gcjd9e7e7":{"at":121}}}
+{"element":"button","attributes":{"class":"row"},"has":["Open ","b"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":66},"__reactProps$a9gcjd9e7e7":{"at":119}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":65},"return":{"at":63},"child":{"at":67},"sibling":null,"index":0,"memoizedProps":{"at":119},"alternate":{"at":72},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":118}}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":68},"return":{"at":66},"child":null,"sibling":{"at":69},"index":0,"memoizedProps":"Open ","alternate":{"at":117},"_debugInfo":null,"_debugOwner":{"at":66},"_debugStack":null}}
+{"is":{}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":70},"return":{"at":66},"child":null,"sibling":null,"index":1,"memoizedProps":"b","alternate":{"at":71},"_debugInfo":null,"_debugOwner":{"at":66},"_debugStack":null}}
+{"is":{}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":70},"return":{"at":72},"child":null,"sibling":null,"index":1,"memoizedProps":"b","alternate":{"at":69},"_debugInfo":null,"_debugOwner":{"at":66},"_debugStack":null}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":65},"return":{"at":73},"child":{"at":117},"sibling":null,"index":0,"memoizedProps":{"at":111},"alternate":{"at":66},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":118}}}
+{"is":{"tag":5,"key":"b","type":"li","stateNode":{"at":64},"return":{"at":74},"child":{"at":72},"sibling":null,"index":1,"memoizedProps":{"at":109},"alternate":{"at":63},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":116}}}
+{"is":{"tag":5,"key":null,"type":"ul","stateNode":{"at":58},"return":{"at":17},"child":{"at":75},"sibling":{"at":90},"index":4,"memoizedProps":{"at":104},"alternate":{"at":57},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":115}}}
+{"is":{"tag":5,"key":"a","type":"li","stateNode":{"at":59},"return":{"at":74},"child":{"at":76},"sibling":{"at":73},"index":0,"memoizedProps":{"at":86},"alternate":{"at":62},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":89}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":60},"return":{"at":75},"child":{"at":77},"sibling":null,"index":0,"memoizedProps":{"at":83},"alternate":{"at":61},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":85}}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":78},"return":{"at":76},"child":null,"sibling":{"at":79},"index":0,"memoizedProps":"Open ","alternate":{"at":82},"_debugInfo":null,"_debugOwner":{"at":61},"_debugStack":null}}
+{"is":{}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":80},"return":{"at":76},"child":null,"sibling":null,"index":1,"memoizedProps":"a","alternate":{"at":81},"_debugInfo":null,"_debugOwner":{"at":61},"_debugStack":null}}
+{"is":{}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":80},"return":{"at":61},"child":null,"sibling":null,"index":1,"memoizedProps":"a","alternate":{"at":79},"_debugInfo":null,"_debugOwner":{"at":61},"_debugStack":null}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":78},"return":{"at":61},"child":null,"sibling":{"at":81},"index":0,"memoizedProps":"Open ","alternate":{"at":77},"_debugInfo":null,"_debugOwner":{"at":61},"_debugStack":null}}
+{"is":{"className":"row","children":{"at":84}}}
+{"list":["Open ","a"]}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"children":{"at":87}}}
+{"is":{"type":"button","key":null,"props":{"at":83},"_debugInfo":null,"_debugStack":{"at":88}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":91},"return":{"at":17},"child":null,"sibling":{"at":96},"index":5,"memoizedProps":{"at":102},"alternate":{"at":92},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":101}}}
+{"element":"button","attributes":{"class":"more"},"has":["More"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":92},"__reactProps$a9gcjd9e7e7":{"at":99}}}
+{"is":{"tag":5,"key":null,"type":"button","stateNode":{"at":91},"return":{"at":10},"child":null,"sibling":{"at":93},"index":5,"memoizedProps":{"at":99},"alternate":{"at":90},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":101}}}
+{"is":{"tag":5,"key":null,"type":"p","stateNode":{"at":94},"return":{"at":10},"child":null,"sibling":null,"index":6,"memoizedProps":{"at":95},"alternate":{"at":96},"_debugInfo":null,"_debugOwner":{"at":11},"_debugStack":{"at":98}}}
+{"element":"p","attributes":{},"has":["2"],"is":{"__reactFiber$a9gcjd9e7e7":{"at":93},"__reactProps$a9gcjd9e7e7":{"at":95}}}
+{"is":{"children":2}}
+{"is":{"tag":5,"key":null,"type":"p","stateNode":{"at":94},"return":{"at":17},"child":null,"sibling":null,"index":6,"memoizedProps":{"at":97},"alternate":{"at":93},"_debugInfo":null,"_debugOwner":{"at":16},"_debugStack":{"at":98}}}
+{"is":{"children":1}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:86:55)"}}
+{"is":{"className":"more","onClick":{"at":100},"children":"More"}}
+{"code":"function more() {\n    setCount(count + 1);\n  }","name":"more","is":{"name":"more"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:81:55)"}}
+{"is":{"className":"more","onClick":{"at":103},"children":"More"}}
+{"code":"function more() {\n    setCount(count + 1);\n  }","name":"more","is":{"name":"more"}}
+{"is":{"children":{"at":105}}}
+{"list":[{"at":106},{"at":108}]}
+{"is":{"type":"li","key":"a","props":{"at":86},"_debugInfo":null,"_debugStack":{"at":107}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"type":"li","key":"b","props":{"at":109},"_debugInfo":null,"_debugStack":{"at":114}}}
+{"is":{"children":{"at":110}}}
+{"is":{"type":"button","key":null,"props":{"at":111},"_debugInfo":null,"_debugStack":{"at":113}}}
+{"is":{"className":"row","children":{"at":112}}}
+{"list":["Open ","b"]}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:65:55)"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"tag":6,"key":null,"type":null,"stateNode":{"at":68},"return":{"at":72},"child":null,"sibling":{"at":71},"index":0,"memoizedProps":"Open ","alternate":{"at":67},"_debugInfo":null,"_debugOwner":{"at":66},"_debugStack":null}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"className":"row","children":{"at":120}}}
+{"list":["Open ","b"]}
+{"is":{"children":{"at":122}}}
+{"is":{"type":"button","key":null,"props":{"at":119},"_debugInfo":null,"_debugStack":{"at":123}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"children":{"at":125}}}
+{"is":{"type":"button","key":null,"props":{"at":126},"_debugInfo":null,"_debugStack":{"at":128}}}
+{"is":{"className":"row","children":{"at":127}}}
+{"list":["Open ","a"]}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:217"}}
+{"is":{"children":{"at":130}}}
+{"list":[{"at":131},{"at":133}]}
+{"is":{"type":"li","key":"a","props":{"at":124},"_debugInfo":null,"_debugStack":{"at":132}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"type":"li","key":"b","props":{"at":121},"_debugInfo":null,"_debugStack":{"at":134}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:65:148"}}
+{"is":{"children":"Next"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:60:55)"}}
+{"is":{"children":"Next"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at LinkComponent (http://localhost:5173/src/link.jsx:25:60)"}}
+{"is":{"children":"Next"}}
+{"is":{"children":"Next"}}
+{"is":{"children":"Share"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:55:55)"}}
+{"is":{"children":"Share","type":"button"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at Button2 (http://localhost:5173/node_modules/.vite/deps/some-library.js?v=1a2b3c4d:26:60)"}}
+{"is":{"children":"Share"}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:50:55)"}}
+{"is":{"children":"Save"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at Save (http://localhost:5173/src/save.jsx:26:60)"}}
+{"is":{"children":"Save","type":"button"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at Button2 (http://localhost:5173/node_modules/.vite/deps/some-library.js?v=1a2b3c4d:26:60)"}}
+{"is":{"children":"Save","type":"button"}}
+{"is":{"children":"Save"}}
+{"is":{}}
+{"list":[{"at":156},{"at":160}]}
+{"is":{"type":{"at":157},"key":"One","props":{"at":158},"_debugInfo":null,"_debugStack":{"at":159}}}
+{"is":{"type":{"at":8}}}
+{"is":{"name":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"type":{"at":157},"key":"Two","props":{"at":161},"_debugInfo":null,"_debugStack":{"at":162}}}
+{"is":{"name":"Two"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"children":{"at":164}}}
+{"list":[{"at":155},{"at":165},{"at":167},{"at":169},{"at":171},{"at":173},{"at":175}]}
+{"is":{"type":{"at":36},"key":null,"props":{"at":154},"_debugInfo":null,"_debugStack":{"at":166}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:50:55)"}}
+{"is":{"type":{"at":38},"key":null,"props":{"at":141},"_debugInfo":null,"_debugStack":{"at":168}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:55:55)"}}
+{"is":{"type":{"at":52},"key":null,"props":{"at":140},"_debugInfo":null,"_debugStack":{"at":170}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:60:55)"}}
+{"is":{"type":"ul","key":null,"props":{"at":104},"_debugInfo":null,"_debugStack":{"at":172}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:65:55)"}}
+{"is":{"type":"button","key":null,"props":{"at":102},"_debugInfo":null,"_debugStack":{"at":174}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:81:55)"}}
+{"is":{"type":"p","key":null,"props":{"at":97},"_debugInfo":null,"_debugStack":{"at":176}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:86:55)"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:44:60)"}}
+{"is":{}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/main.jsx:4:121"}}
+{"is":{"children":{"at":181}}}
+{"list":[{"at":182},{"at":189},{"at":191},{"at":193},{"at":195},{"at":197},{"at":199}]}
+{"list":[{"at":183},{"at":186}]}
+{"is":{"type":{"at":157},"key":"One","props":{"at":184},"_debugInfo":null,"_debugStack":{"at":185}}}
+{"is":{"name":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"type":{"at":157},"key":"Two","props":{"at":187},"_debugInfo":null,"_debugStack":{"at":188}}}
+{"is":{"name":"Two"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at http://localhost:5173/src/app.jsx?t=1700000000000:45:84"}}
+{"is":{"type":{"at":36},"key":null,"props":{"at":146},"_debugInfo":null,"_debugStack":{"at":190}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:50:55)"}}
+{"is":{"type":{"at":38},"key":null,"props":{"at":145},"_debugInfo":null,"_debugStack":{"at":192}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:55:55)"}}
+{"is":{"type":{"at":52},"key":null,"props":{"at":135},"_debugInfo":null,"_debugStack":{"at":194}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:60:55)"}}
+{"is":{"type":"ul","key":null,"props":{"at":129},"_debugInfo":null,"_debugStack":{"at":196}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:65:55)"}}
+{"is":{"type":"button","key":null,"props":{"at":99},"_debugInfo":null,"_debugStack":{"at":198}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:81:55)"}}
+{"is":{"type":"p","key":null,"props":{"at":95},"_debugInfo":null,"_debugStack":{"at":200}}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at App (http://localhost:5173/src/app.jsx?t=1700000000000:86:55)"}}
+{"is":{"className":"tile","children":{"at":202}}}
+{"is":{"type":"span","key":null,"props":{"at":203},"_debugInfo":null,"_debugStack":{"at":204}}}
+{"is":{"children":"One"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at TileButton (http://localhost:5173/src/tile.jsx:26:152)"}}
+{"is":{"stack":"Error: react-stack-top-frame\n    at process.env.NODE_ENV.exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js:333:29)\n    at TileButton (http://localhost:5173/src/tile.jsx:26:60)"}}

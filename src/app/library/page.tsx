@@ -1,23 +1,23 @@
 import Link from "next/link";
 import { IconClaudeai, IconCursor, IconOpenai } from "@/components/icons";
-import { Faq } from "@/components/faq";
-import type { Question } from "@/components/faq-data";
+import { Faq } from "@/components/page/faq";
+import type { Question } from "@/components/page/faq-data";
 import { ConnectMenu, GetPreset } from "@/components/library/get";
 import { KindLinks } from "@/components/library/kind-links";
 import { Library } from "@/components/library/library";
 import { LibraryData } from "@/components/library/library-data";
 import { Steps, type Asked } from "@/components/library/steps";
-import { OutsideLink, textLinkClass } from "@/components/outside-link";
-import { PageData } from "@/components/page-data";
-import { Code } from "@/components/text";
-import { WidePage, WideSection } from "@/components/wide-page";
-import { addCommand } from "@/lib/add-command";
-import { moments, sets, soundCount, things } from "@/lib/library";
-import { suggestFor } from "@/lib/library-search";
-import { pageMetadata } from "@/lib/page-metadata";
-import { guides, site } from "@/lib/site";
-import { siteUrl } from "@/lib/site-url";
-import { kindOfSound } from "@/lib/sound-kinds";
+import { OutsideLink, textLinkClass } from "@/components/page/outside-link";
+import { PageData } from "@/components/page/page-data";
+import { Code } from "@/components/page/text";
+import { WidePage, WideSection } from "@/components/page/wide-page";
+import { addCommand } from "@/lib/library/add-command";
+import { moments, sets, soundCount, things } from "@/lib/library/library";
+import { suggestFor } from "@/lib/library/library-search";
+import { pageMetadata } from "@/lib/site/page-metadata";
+import { guides, site } from "@/lib/site/site";
+import { siteUrl } from "@/lib/site/site-url";
+import { kindOfSound } from "@/lib/library/sound-kinds";
 
 const count = soundCount.toLocaleString("en");
 

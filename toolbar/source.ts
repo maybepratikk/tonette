@@ -1,6 +1,6 @@
-import { idOf, type Tag } from "@/lib/saving";
+import { idOf, type Tag } from "@/lib/studio/saving";
 import { lineIn, type Call } from "./call";
-import { versionOf, type Spot } from "./find";
+import type { Spot } from "./origin";
 
 // Turns a place in the file the browser runs into the one that was written:
 // src/components/tile.tsx:5. Only to help find it, so it may well not know.
@@ -86,6 +86,9 @@ function inProject(place: string) {
 // A file can change while the page runs the code it had before, and then a line
 // in that is no line in what's there now. Vite gives the new code an address of
 // its own, and Next.js says when a file last changed.
+/** When the file was made, in the way Vite puts that in its address. */
+const versionOf = (address: string) =>
+  Number(address.match(/[?&]t=(\d+)/)?.[1] ?? 0);
 /** Several files that change together can each have the others made again. */
 const SAME = 1000;
 const newest = new Map<string, number>();

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/button";
-import { track } from "@/lib/track";
+import { track } from "@/lib/site/track";
 import { cn } from "@/lib/utils";
 
 /** One of a few things to press in a list. 4px in from a menu's edge, or 8px in

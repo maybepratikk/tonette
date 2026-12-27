@@ -13,26 +13,17 @@ import {
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import type * as Tree from "@babel/types";
-import { packageName } from "@/lib/site";
+import { packageName } from "@/lib/site/site";
 import {
   lineStart,
   read,
   styleOf,
-  Unclear,
   withEdits,
   within,
   type Edit,
   type Node,
 } from "./code";
-import {
-  isTyped,
-  type File,
-  type Project,
-  type Start,
-  type TagStart,
-} from "./find";
-import { templateOf } from "./template";
-import { asProp, putIn } from "./vue";
+import { isTyped, type File } from "./find";
 import { remember } from "./written";
 
 // Changes to someone's files: what they'd be, and then all of them or none.
@@ -42,19 +33,15 @@ export class Locked extends Error {}
 
 /** What to do to the project's files, before any of it is done. */
 export class Plan {
-  constructor(private readonly project?: Project) {}
-  private templates = new Set<File>();
+  private checks = new Map<File, (text: string) => unknown>();
   private edits = new Map<File, Edit[]>();
   private made = new Map<string, string>();
 
-  edit(file: File, edits: Edit[]) {
+  /** With what reads the markup in it again, where some of it is in there. */
+  edit(file: File, edits: Edit[], check?: (text: string) => unknown) {
+    if (check) this.checks.set(file, check);
     if (edits.length)
       this.edits.set(file, [...(this.edits.get(file) ?? []), ...edits]);
-  }
-  /** The same in the template of a .vue file. */
-  editTemplate(file: File, edits: Edit[]) {
-    this.templates.add(file);
-    this.edit(file, edits);
   }
   make(path: string, text: string) {
     this.made.set(path, text);
@@ -71,8 +58,7 @@ export class Plan {
     return [...this.edits].map(([file, edits]) => {
       const text = withEdits(file.text, edits);
       read(file.path, text);
-      if (this.project && this.templates.has(file))
-        templateOf(this.project, file.path, text);
+      this.checks.get(file)?.(text);
       return { path: realpathSync(file.path), was: file.text, text, edits };
     });
   }
@@ -126,50 +112,6 @@ export class Plan {
   }
 }
 
-// ---- The changes ----
-
-/** Something to give it: a name alone where that's enough, or with a value. */
-export type Added = [name: string, value: string];
-
-/** What's between two things in a tag or an object: a line of its own, or not. */
-function gapIn({ text }: File, start: number, next: Tree.Node | undefined) {
-  const gap = next ? text.slice(start, next.start!) : "";
-  return /^\s*\n\s*$/.test(gap) ? gap : " ";
-}
-
-/** Puts these in the tag, or in the options of `start()`. */
-export function add(where: Start | TagStart, added: Added[], plan: Plan) {
-  if (!added.length) return;
-  if ("tag" in where)
-    return plan.editTemplate(where.file, [
-      putIn(where.file, where.tag, added.map(asProp)),
-    ]);
-  const { file, node } = where;
-  if (node.type === "JSXOpeningElement") {
-    const at = node.typeParameters?.end ?? node.name.end!;
-    const gap = gapIn(file, at, node.attributes[0]);
-    const text = added
-      .map(([name, value]) => (value === "true" ? name : `${name}={${value}}`))
-      .map((each) => gap + each)
-      .join("");
-    return plan.edit(file, [{ start: at, end: at, text }]);
-  }
-  const said = added.map(([name, value]) =>
-    name === value ? name : `${name}: ${value}`,
-  );
-  const options = node.arguments[0] as Tree.ObjectExpression | undefined;
-  const last = options?.properties.at(-1);
-  if (options && last) {
-    const gap = gapIn(file, options.start! + 1, options.properties[0]);
-    const text = said.map((each) => `,${gap}${each}`).join("");
-    return plan.edit(file, [{ start: last.end!, end: last.end!, text }]);
-  }
-  const [start, end] = options
-    ? [options.start!, options.end!]
-    : [node.end - 1, node.end - 1];
-  plan.edit(file, [{ start, end, text: `{ ${said.join(", ")} }` }]);
-}
-
 // ---- Imports ----
 
 const importsOf = (file: File) =>
@@ -185,24 +127,6 @@ export function nameFor(file: File, name: string, other: string) {
       node.name === name,
   );
   return isTaken ? other : name;
-}
-
-/** The same for where it starts, once what's imported can be had there. */
-export function nameIn(
-  start: Start | TagStart,
-  name: string,
-  other: string,
-): string {
-  const { file } = start;
-  if (!("tag" in start)) return nameFor(file, name, other);
-  // What's imported is only there in the template with `setup`.
-  if (!start.isSetup) throw new Unclear("No way to give it.");
-  // A template can have a name that isn't in the script, like a prop.
-  const isTaken = (it: string) =>
-    new RegExp(`(?<![\\w$-])${it}(?![\\w$-])`).test(file.text);
-  if (!isTaken(name)) return name;
-  if (isTaken(other)) throw new Unclear("Both names are taken.");
-  return other;
 }
 
 /** How this file asks for one beside it, with or without the ending. */

@@ -1,0 +1,50 @@
+{"made":"Svelte 5.51.2"}
+{"element":"body","attributes":{},"has":[{"at":1}],"is":{}}
+{"element":"div","attributes":{"id":"root"},"has":[{"at":2},"",""],"is":{}}
+{"element":"main","attributes":{},"has":[{"at":3},{"at":11}," ",{"at":18}," ",{"at":22}," ",{"at":25}," ",{"at":41}," ",{"at":44}],"is":{"__svelte_meta":{"at":47}}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":4}],"is":{"__svelte_meta":{"at":9}}}
+{"element":"span","attributes":{},"has":["One"],"is":{"__svelte_meta":{"at":5}}}
+{"is":{"parent":{"at":6},"loc":{"at":8}}}
+{"is":{"type":"component","file":"src/App.svelte","line":10,"column":4,"parent":{"at":7},"componentTag":"TileButton"}}
+{"is":{"type":"each","file":"src/App.svelte","line":9,"column":2,"parent":null}}
+{"is":{"file":"src/TileButton.svelte","line":5,"column":21}}
+{"is":{"parent":{"at":6},"loc":{"at":10}}}
+{"is":{"file":"src/TileButton.svelte","line":5,"column":0}}
+{"element":"button","attributes":{"class":"tile"},"has":[{"at":12}],"is":{"__svelte_meta":{"at":16}}}
+{"element":"span","attributes":{},"has":["Two"],"is":{"__svelte_meta":{"at":13}}}
+{"is":{"parent":{"at":14},"loc":{"at":15}}}
+{"is":{"type":"component","file":"src/App.svelte","line":10,"column":4,"parent":{"at":7},"componentTag":"TileButton"}}
+{"is":{"file":"src/TileButton.svelte","line":5,"column":21}}
+{"is":{"parent":{"at":14},"loc":{"at":17}}}
+{"is":{"file":"src/TileButton.svelte","line":5,"column":0}}
+{"element":"button","attributes":{"data-sound":"success"},"has":["Save"],"is":{"__svelte_meta":{"at":19}}}
+{"is":{"parent":{"at":20},"loc":{"at":21}}}
+{"is":{"type":"component","file":"src/App.svelte","line":12,"column":2,"parent":null,"componentTag":"SaveButton"}}
+{"is":{"file":"src/SaveButton.svelte","line":1,"column":0}}
+{"element":"small","attributes":{},"has":["Saves it"],"is":{"__svelte_meta":{"at":23}}}
+{"is":{"parent":{"at":20},"loc":{"at":24}}}
+{"is":{"file":"src/SaveButton.svelte","line":2,"column":0}}
+{"element":"ul","attributes":{},"has":[{"at":26},{"at":33},""],"is":{"__svelte_meta":{"at":39}}}
+{"element":"li","attributes":{},"has":[{"at":27}],"is":{"__svelte_meta":{"at":31}}}
+{"element":"button","attributes":{"class":"row"},"has":["Open a"],"is":{"__svelte_meta":{"at":28}}}
+{"is":{"parent":{"at":29},"loc":{"at":30}}}
+{"is":{"type":"each","file":"src/App.svelte","line":14,"column":4,"parent":null}}
+{"is":{"file":"src/App.svelte","line":15,"column":10}}
+{"is":{"parent":{"at":29},"loc":{"at":32}}}
+{"is":{"file":"src/App.svelte","line":15,"column":6}}
+{"element":"li","attributes":{},"has":[{"at":34}],"is":{"__svelte_meta":{"at":37}}}
+{"element":"button","attributes":{"class":"row"},"has":["Open b"],"is":{"__svelte_meta":{"at":35}}}
+{"is":{"parent":{"at":29},"loc":{"at":36}}}
+{"is":{"file":"src/App.svelte","line":15,"column":10}}
+{"is":{"parent":{"at":29},"loc":{"at":38}}}
+{"is":{"file":"src/App.svelte","line":15,"column":6}}
+{"is":{"parent":null,"loc":{"at":40}}}
+{"is":{"file":"src/App.svelte","line":13,"column":2}}
+{"element":"button","attributes":{"class":"more"},"has":["More"],"is":{"__svelte_meta":{"at":42}}}
+{"is":{"parent":null,"loc":{"at":43}}}
+{"is":{"file":"src/App.svelte","line":18,"column":2}}
+{"element":"p","attributes":{},"has":["0"],"is":{"__svelte_meta":{"at":45}}}
+{"is":{"parent":null,"loc":{"at":46}}}
+{"is":{"file":"src/App.svelte","line":19,"column":2}}
+{"is":{"parent":null,"loc":{"at":48}}}
+{"is":{"file":"src/App.svelte","line":8,"column":0}}

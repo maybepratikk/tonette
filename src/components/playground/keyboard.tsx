@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import styles from "@/components/playground/keyboard.module.css";
 import { Inner, sceneClass, useStage } from "@/components/playground/scene";
-import { sound, usePlayground } from "@/lib/playground";
+import { sound, usePlayground } from "@/lib/site/playground";
 import { cn } from "@/lib/utils";
 
 // A letter's width, in the scene's pixels.

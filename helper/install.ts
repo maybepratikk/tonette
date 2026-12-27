@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { packageName } from "@/lib/site";
+import { packageName } from "@/lib/site/site";
 
 /** Every folder from this one up. */
 function* above(folder: string) {

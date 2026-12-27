@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { MuteButton } from "@/components/mute-button";
+import { MuteButton } from "@/components/page/mute-button";
 import type { BlocksWorld } from "@/components/not-found/blocks-world";
-import { textLinkClass } from "@/components/outside-link";
+import { textLinkClass } from "@/components/page/outside-link";
 import { In3d } from "@/components/playground/in-3d";
-import { track } from "@/lib/track";
+import { track } from "@/lib/site/track";
 import { cn } from "@/lib/utils";
 
 const NAMES = ["The first 4", "The 0", "The last 4"];

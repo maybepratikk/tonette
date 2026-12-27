@@ -4,6 +4,7 @@
 // hits the steel drum by the door. What went wrong
 // is what every workshop knows: a bent nail, or steel on a stone floor.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const thock = pick("thock", 5);
 const mallet = pick("mallet", 5);
@@ -16,7 +17,6 @@ const steel = pick("steel", 4);
 const saw = pick("saw", 5);
 const file = pick("file", 3);
 
-const rings = (long) => ({ long, end: long * 0.7 });
 const drum = (c, high, at = 0, level = 0, more = {}) =>
   c.note("drum", high, at, level, { ...rings(800), ...more });
 const anvil = (c, high, at = 0, level = 0, more = {}) =>

@@ -19,7 +19,7 @@ await build({
     lines: "helper/lines.ts",
     nuxt: "helper/nuxt.ts",
     helper: "helper/answer.ts",
-    saving: "src/lib/saving.ts",
+    saving: "src/lib/studio/saving.ts",
   },
   entryNames: "[name]",
   outdir: work,

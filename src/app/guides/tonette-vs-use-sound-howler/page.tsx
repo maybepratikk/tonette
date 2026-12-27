@@ -1,10 +1,17 @@
 import Link from "next/link";
-import { GuidePage } from "@/components/guide-page";
-import { OutsideLink, textLinkClass } from "@/components/outside-link";
-import { Code, CodeBlock, Entry, New, TextSection } from "@/components/text";
-import { howTos } from "@/lib/how-to";
-import { pageMetadata } from "@/lib/page-metadata";
-import { packageName, site } from "@/lib/site";
+import { GuidePage } from "@/components/page/guide-page";
+import { OutsideLink, textLinkClass } from "@/components/page/outside-link";
+import {
+  Code,
+  CodeBlock,
+  Entry,
+  New,
+  TextSection,
+} from "@/components/page/text";
+import { soundTotal } from "@/lib/site/facts";
+import { howTos } from "@/lib/site/how-to";
+import { pageMetadata } from "@/lib/site/page-metadata";
+import { packageName, site } from "@/lib/site/site";
 import { cn } from "@/lib/utils";
 
 const guide = howTos.vs;
@@ -29,7 +36,7 @@ const names = [
 
 /** What each one has, in the order of the names. */
 const rows: [what: string, values: string[]][] = [
-  ["Sounds included", ["44", "Yours", "Yours", "72", "700+"]],
+  ["Sounds included", [`${soundTotal}`, "Yours", "Yours", "72", "700+"]],
   ["Size, zipped", ["12 KB", "11 KB", "10 KB", "14 KB", "Varies"]],
   ["Plays by itself", ["Yes", "No", "No", "No", "No"]],
   ["Tuning panel", ["Yes", "No", "No", "No", "No"]],
@@ -227,9 +234,9 @@ export default function TonetteVsUseSoundHowler() {
               Can I add UI sound effects to React without MP3 files?
             </h3>
             <p className="text-body text-pretty">
-              Yes. {site.name} generates all 44 UI sounds at runtime using the
-              Web Audio API, so you do not need any MP3, WAV or OGG files in
-              your project.
+              Yes. {site.name} generates all {soundTotal} UI sounds at runtime
+              using the Web Audio API, so you do not need any MP3, WAV or OGG
+              files in your project.
             </p>
           </div>
           <div className="flex flex-col gap-1">

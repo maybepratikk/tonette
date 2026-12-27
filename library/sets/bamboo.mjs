@@ -1,4 +1,4 @@
-import { shifted } from "../gestures.mjs";
+import { inTurn, shifted } from "../gestures.mjs";
 import { bounces, note } from "../studio.mjs";
 
 // Canes that knock together in a garden. Two things are heard at once: the
@@ -137,14 +137,7 @@ const breath = (
       send: 0.4,
     });
 };
-const run = (t, at, names, gap, { from = 0, to = 0, damp = 2 } = {}) =>
-  names.forEach((name, i) =>
-    clack(t, at + i * gap, name, {
-      force: 0.6 + (0.35 * i) / names.length,
-      damp,
-      pan: from + ((to - from) * i) / Math.max(names.length - 1, 1),
-    }),
-  );
+const run = inTurn(clack, 2);
 
 export const bamboo = {
   id: "bamboo",

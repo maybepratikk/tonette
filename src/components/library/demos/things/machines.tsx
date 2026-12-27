@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
-import { useLater } from "@/components/examples/shared";
+import { useLater } from "@/components/home/examples/shared";
 import {
   IconCamera1,
   IconCheckmark2Medium,

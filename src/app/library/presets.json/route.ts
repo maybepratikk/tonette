@@ -1,4 +1,4 @@
-import { byKind } from "@/lib/library";
+import { byKind } from "@/lib/library/library";
 
 // Every preset in a few words, for `tonette list`.
 

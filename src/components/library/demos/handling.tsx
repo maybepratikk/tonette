@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { buttonClass } from "@/components/button";
-import { useLater } from "@/components/examples/shared";
+import { useLater } from "@/components/home/examples/shared";
 import {
   IconArrowUndoUp,
   IconCheckmark2Medium,
@@ -15,6 +15,7 @@ import {
   IconTrashCan,
 } from "@/components/icons";
 import { Swap } from "@/components/swap";
+import { useReorder } from "@/components/use-reorder";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "./kinds";
 
@@ -22,31 +23,19 @@ const SONGS = ["Slow morning", "Two lamps", "Paper boats"];
 /** A row and the gap under it, in pixels. */
 const ROW = 52;
 
-const moved = (order: string[], song: string, to: number) =>
-  order.filter((other) => other !== song).toSpliced(to, 0, song);
-
 export function Reorder({ play }: DemoProps) {
-  const [order, setOrder] = useState(SONGS);
-  const [held, setHeld] = useState<{
-    song: string;
-    pointer: number;
-    from: number;
-    startY: number;
-    by: number;
-  } | null>(null);
-  const release = (e: React.PointerEvent) => {
-    if (held?.pointer !== e.pointerId) return;
-    setHeld(null);
-    play("drop");
-  };
+  const item = useReorder(SONGS, {
+    size: ROW,
+    onLift: () => play("lift"),
+    onDrop: () => play("drop"),
+  });
   return (
     <ul
       className="relative w-full max-w-64"
       style={{ height: SONGS.length * ROW - 6 }}
     >
       {SONGS.map((song) => {
-        const at = order.indexOf(song);
-        const lifted = held?.song === song;
+        const { at, lifted, offset, handle } = item(song);
         return (
           <li
             key={song}
@@ -56,9 +45,7 @@ export function Reorder({ play }: DemoProps) {
                 ? "z-10 scale-[1.04] bg-toast-edge transition-[scale,background-color]"
                 : "bg-control",
             )}
-            style={{
-              translate: `0 ${lifted ? held.from * ROW + held.by : at * ROW}px`,
-            }}
+            style={{ translate: `0 ${offset}px` }}
           >
             <span className="w-3 text-muted-foreground tabular-nums">
               {at + 1}
@@ -67,40 +54,7 @@ export function Reorder({ play }: DemoProps) {
             <button
               type="button"
               aria-label={`Move ${song}, ${at + 1} of ${SONGS.length}`}
-              onPointerDown={(e) => {
-                if (e.button !== 0 || held) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setHeld({
-                  song,
-                  pointer: e.pointerId,
-                  from: at,
-                  startY: e.clientY,
-                  by: 0,
-                });
-                play("lift");
-              }}
-              onPointerMove={(e) => {
-                if (held?.pointer !== e.pointerId) return;
-                const top = -held.from * ROW;
-                const bottom = top + (SONGS.length - 1) * ROW;
-                const by = Math.min(
-                  Math.max(e.clientY - held.startY, top),
-                  bottom,
-                );
-                setHeld({ ...held, by });
-                const to = held.from + Math.round(by / ROW);
-                if (to !== at) setOrder(moved(order, song, to));
-              }}
-              onPointerUp={release}
-              onPointerCancel={release}
-              onKeyDown={(e) => {
-                const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-                if (!step) return;
-                e.preventDefault();
-                if (!order[at + step]) return;
-                setOrder(moved(order, song, at + step));
-                play("drop");
-              }}
+              {...handle}
               className="flex size-9 cursor-grab touch-none items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground active:cursor-grabbing"
             >
               <IconDotGrid2x3 size={18} />

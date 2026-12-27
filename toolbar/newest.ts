@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { packageName, packageVersion } from "@/lib/site";
+import { packageName, packageVersion } from "@/lib/site/site";
 import { after } from "@/lib/version";
 
 const KEPT = "tonette-update";

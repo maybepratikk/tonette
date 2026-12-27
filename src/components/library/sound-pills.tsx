@@ -1,4 +1,4 @@
-import { moments, things } from "@/lib/library";
+import { moments, things } from "@/lib/library/library";
 import { cn } from "@/lib/utils";
 
 const names = new Map(

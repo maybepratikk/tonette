@@ -1,4 +1,4 @@
-/* The same shape as the site's panel (src/components/panel.module.css), but
+/* The same shape as the site's panel (src/components/panel/panel.module.css), but
    it always floats, and closes into a button that can be dragged anywhere.
 
    --x and --y are how far the button is from the sides it's nearest to, which

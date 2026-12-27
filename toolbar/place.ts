@@ -1,5 +1,6 @@
-import type { Where } from "@/lib/parts";
-import { everything, originOf, steady, type Spot } from "./find";
+import type { Where } from "@/lib/studio/parts";
+import { everything } from "./find";
+import { originOf, steady, type Spot } from "./origin";
 import { provenAt } from "./source";
 
 // Where something is in the code, for Save. That's looked up as it's selected,

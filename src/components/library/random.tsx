@@ -10,8 +10,8 @@ import {
   IconDice5,
   IconDice6,
 } from "@/components/icons";
-import { sets, type SetId } from "@/lib/library";
-import { prepareSome } from "@/lib/library-player";
+import { sets, type SetId } from "@/lib/library/library";
+import { prepareSome } from "@/lib/library/library-player";
 
 /** In an order where the next is never the other side of the one before. */
 const FACES = [

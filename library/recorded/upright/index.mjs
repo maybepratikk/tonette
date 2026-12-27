@@ -2,6 +2,7 @@
 // in chords, the way a pianist would: a question stays open, an answer comes
 // home to F, and something that's off stops its strings.
 import { pick } from "../pick.mjs";
+import { rings } from "../rings.mjs";
 
 const wood = pick("wood", 8);
 const page = pick("page", 3);
@@ -27,7 +28,6 @@ const line = (c, highs, step, level = 0, more = {}, from = 0) =>
     }),
   );
 const stopped = { long: 170, end: 90 };
-const rings = (long) => ({ long, end: long * 0.7 });
 
 export const upright = {
   id: "upright",

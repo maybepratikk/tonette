@@ -1,4 +1,5 @@
-import { claim, listen, type Options } from "../../toolbar/listen";
+import type { Options } from "../../package/types/vanilla";
+import { claim, listen } from "../../runtime/listen";
 import { play, prepare } from "./sounds";
 
 // What people get with the files, and all they need to play them. `build.mjs`

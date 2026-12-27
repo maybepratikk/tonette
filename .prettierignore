@@ -3,7 +3,7 @@ node_modules
 pnpm-lock.yaml
 dist
 toolbar/dist
-src/lib/library*.json
+src/lib/library/library*.json
 library/bank/*.json
 library/recorded/*/*.json
-src/lib/things.json
+src/lib/library/things.json

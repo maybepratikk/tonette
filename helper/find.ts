@@ -7,12 +7,10 @@ import {
 } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import type * as Tree from "@babel/types";
-import { packageName } from "@/lib/site";
 import { Broken, plain, read, Unclear, within, type Node } from "./code";
-import { tagsIn, templateOf, type Tag } from "./template";
 
-// Finds the one place in a project where Tonette starts, and the object with
-// its `changes`. If it can't be sure, it says so and nothing is changed.
+// The files of a project, and what's imported from one in another. If it can't
+// be sure, it says so and nothing is changed.
 
 const CODE = /\.([cm]?[jt]s|[jt]sx|vue|svelte)$/;
 const SCRIPTS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"];
@@ -146,115 +144,6 @@ export class Project {
     if (rest) return [resolve(this.root, "src", rest)];
     const [, lib] = source.match(/^\$lib\/(.*)$/) ?? [];
     return lib ? [resolve(this.root, "src/lib", lib)] : [];
-  }
-}
-
-/** Where Tonette starts: `<Sounds />`, or `start()` without React or Vue. */
-export interface Start {
-  file: File;
-  node: Node & (Tree.JSXOpeningElement | Tree.CallExpression);
-  /** What it's imported from. */
-  from: string;
-}
-/** The same in the template of a .vue file. */
-export interface TagStart {
-  file: File;
-  tag: Tag;
-  /** What it's in there. */
-  around: Tag[];
-  isSetup: boolean;
-  from: string;
-}
-
-/** What a file calls something it imports from the package. */
-function imported({ tree }: File, name: string, from: string[]) {
-  for (const node of tree.body)
-    if (node.type === "ImportDeclaration" && from.includes(node.source.value))
-      for (const each of node.specifiers)
-        if (
-          each.type === "ImportSpecifier" &&
-          (each.imported.type === "Identifier"
-            ? each.imported.name
-            : each.imported.value) === name
-        )
-          return { name: each.local.name, from: node.source.value };
-}
-
-const MODULES = [`${packageName}/vanilla`, `${packageName}/plain`];
-const FOR_VUE = `${packageName}/vue`;
-
-/** my-card, for MyCard. */
-const inTag = (name: string) => name.replace(/\B([A-Z])/g, "-$1").toLowerCase();
-
-export function startsIn(project: Project): (Start | TagStart)[] {
-  const found: (Start | TagStart)[] = [];
-  for (const path of project.containing(packageName)) {
-    let file: File;
-    try {
-      file = project.open(path);
-    } catch (error) {
-      // Something in it is beyond this, so it may be the one.
-      if (/\b(Sounds|start)\b/.test(readFileSync(path, "utf8")))
-        throw error instanceof Broken
-          ? error
-          : new Unclear("Can't read a file that may have it.");
-      continue;
-    }
-    const element = imported(file, "Sounds", [packageName, FOR_VUE]);
-    const call = imported(file, "start", MODULES);
-    if (!element && !call) continue;
-    if (element && /\.vue$/.test(path)) {
-      const { children, isSetup } = templateOf(project, path, file.text);
-      for (const { tag, around } of tagsIn(children))
-        if (tag.tag === element.name || tag.tag === inTag(element.name))
-          found.push({ file, tag, around, isSetup, from: element.from });
-    }
-    for (const { node } of within(file.tree as unknown as Node)) {
-      const isIt =
-        (element &&
-          node.type === "JSXOpeningElement" &&
-          node.name.type === "JSXIdentifier" &&
-          node.name.name === element.name) ||
-        (call &&
-          node.type === "CallExpression" &&
-          node.callee.type === "Identifier" &&
-          node.callee.name === call.name);
-      if (isIt)
-        found.push({
-          file,
-          node: node as Start["node"],
-          from: (node.type === "CallExpression" ? call : element)!.from,
-        });
-    }
-  }
-  return found;
-}
-
-/** What it's given as `changes`, or by another name, if that's there. */
-export function givenTo({ node }: Start, name = "changes"): Node | undefined {
-  if (node.type === "JSXOpeningElement") {
-    let found: Node | undefined;
-    for (const attribute of node.attributes) {
-      if (attribute.type !== "JSXAttribute")
-        throw new Unclear("Its props come from somewhere else.");
-      if (attribute.name.name !== name) continue;
-      const { value } = attribute;
-      if (value?.type !== "JSXExpressionContainer")
-        throw new Unclear("Not an expression.");
-      found = plain(value.expression as Tree.Expression);
-    }
-    return found;
-  }
-  if (!node.arguments.length) return undefined;
-  const options = plain(node.arguments[0]);
-  if (node.arguments.length > 1 || options.type !== "ObjectExpression")
-    throw new Unclear("Its options come from somewhere else.");
-  for (const property of options.properties) {
-    if (property.type !== "ObjectProperty" || property.computed)
-      throw new Unclear("Its options come from somewhere else.");
-    const { key } = property;
-    if (key.type === "Identifier" && key.name === name)
-      return plain(property.value);
   }
 }
 

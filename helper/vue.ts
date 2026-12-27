@@ -1,11 +1,21 @@
 import type * as Tree from "@babel/types";
-import type { Mark } from "@/lib/saving";
-import { print, styleOf, Unclear, within, type Edit, type Node } from "./code";
-import type { File, Project, TagStart } from "./find";
+import type { Mark } from "@/lib/studio/saving";
+import { styleOf, Unclear, within, type Node } from "./code";
+import { objectFor, type File, type Project } from "./find";
+import {
+  inCode,
+  putBefore,
+  wordsFrom,
+  type Added,
+  type Imported,
+  type Start,
+  type Tag,
+} from "./markup";
 import {
   afterName,
   argOf,
   COMPONENT,
+  directive,
   endOf,
   expOf,
   expressionIn,
@@ -17,32 +27,23 @@ import {
   templateOf,
   type Attribute,
   type Directive,
-  type Tag,
+  type Tag as Written,
+  type Template,
 } from "./template";
 
-// What Save has to know about Vue's templates: where `<Sounds />` has its
-// changes, and which tags give an element what's written on them.
+// Markup in a .vue file's template: where `<Sounds />` has its changes, and
+// which tags give an element what's written on them.
 
-/** What's between the name of a tag and the first thing on it. */
-function gapIn({ text }: File, tag: Tag) {
-  const [first] = tag.props;
-  const gap = first ? text.slice(afterName(tag), startOf(first)) : "";
-  return /^\s*\n\s*$/.test(gap) ? gap : " ";
-}
+const putIn = (file: File, tag: Written, said: string[]) =>
+  putBefore(file, afterName(tag), tag.props[0] && startOf(tag.props[0]), said);
 
-export const putIn = (file: File, tag: Tag, said: string[]): Edit => ({
-  start: afterName(tag),
-  end: afterName(tag),
-  text: said.map((each) => gapIn(file, tag) + each).join(""),
+const spanOf = (it: Attribute | Directive) => ({
+  start: startOf(it),
+  end: endOf(it),
 });
 
-export function takeOut({ text }: File, prop: Attribute | Directive): Edit {
-  const [gap] = text.slice(0, startOf(prop)).match(/\s*$/)!;
-  return { start: startOf(prop) - gap.length, end: endOf(prop), text: "" };
-}
-
 /** What it has under a name, written out or bound. */
-function givenAs(tag: Tag, name: string) {
+function givenAs(tag: Written, name: string) {
   if (isBoundWhole(tag)) throw new Unclear("Its props come from elsewhere.");
   const found = tag.props.filter((prop) =>
     prop.type === 6
@@ -59,11 +60,16 @@ function givenAs(tag: Tag, name: string) {
 
 // ---- <Sounds /> ----
 
-/** What it's given as `changes`, or by another name, if that's there. */
-export function givenInTag(
-  { file, tag, around, isSetup }: TagStart,
-  name = "changes",
+/** The code that it's given by a name, if that's there. */
+function givenIn(
+  { children, isSetup }: Template,
+  file: File,
+  start: number,
+  name: string,
 ) {
+  const found = [...tagsIn(children)].find(({ tag }) => startOf(tag) === start);
+  if (!found) return undefined;
+  const { tag, around } = found;
   const given = givenAs(tag, name);
   if (!given) return undefined;
   if (given.type === 6) throw new Unclear("Not an expression.");
@@ -78,39 +84,72 @@ export function givenInTag(
   return node;
 }
 
-/** How an object is written in there: in the quotes that the tag doesn't use. */
-export const styleIn = (text: string, at = -1) => ({
+/** How code is written in there: in the quotes that the tag doesn't use. */
+const styleIn = (text: string, code?: Node) => ({
   ...styleOf(text),
-  quote: text[at - 1] === "'" ? '"' : "'",
+  quote: code && text[code.start - 1] === "'" ? '"' : "'",
 });
 
 /** Names alone where that's enough, or with the code for a value. */
-export const asProp = ([name, value]: [string, string]) =>
+const asProp = ([name, value]: Added) =>
   value === "true" ? name : `:${name}="${value}"`;
 
-/** Its `hover`, and the code that says it. */
-export function hoverOf({ file, tag }: TagStart) {
-  const at = givenAs(tag, "hover");
-  if (at?.type === 6) {
-    if (at.value?.content) throw new Unclear("It's a text.");
-    return { at };
-  }
-  return at && { at, value: expressionIn(file, at) };
-}
+/** my-card, for MyCard. */
+const inTag = (name: string) => name.replace(/\B([A-Z])/g, "-$1").toLowerCase();
 
-/** Changes its `hover` to this, from something else. */
-export function hoverEdit(
+/** Every place in a template that starts Tonette, by what it's called. */
+export function startsInTemplate(
+  project: Project,
   file: File,
-  { at, value }: NonNullable<ReturnType<typeof hoverOf>>,
-  next: boolean | object,
-): Edit {
-  const style = styleIn(file.text, value?.start);
-  const said = print(next as never, style);
-  if (value && !(next === true && value.type === "ObjectExpression"))
-    return { start: value.start, end: value.end, text: said };
-  return next
-    ? { start: startOf(at), end: endOf(at), text: asProp(["hover", said]) }
-    : takeOut(file, at);
+  { name: called, from }: Imported,
+): Start[] {
+  const template = templateOf(project, file.path, file.text);
+  const read = (text: string) => templateOf(project, file.path, text);
+  return [...tagsIn(template.children)]
+    .filter(({ tag: { tag } }) => tag === called || tag === inTag(called))
+    .map(({ tag }) => ({
+      file,
+      from,
+      check: read,
+      object(name) {
+        const given = givenIn(template, file, startOf(tag), name);
+        if (!given) return undefined;
+        const object = objectFor(project, file, given);
+        if (object.node !== given) return inCode(object);
+        return {
+          ...object,
+          check: read,
+          style: styleIn(file.text, given),
+          isInTag: true,
+          again: (text) =>
+            givenIn(read(text), { ...file, text }, startOf(tag), name),
+        };
+      },
+      find(name) {
+        const at = givenAs(tag, name);
+        if (at?.type === 6 && at.value?.content)
+          throw new Unclear("It's a text.");
+        return (
+          at && {
+            ...spanOf(at),
+            ...(at.type === 7 && { code: expressionIn(file, at) }),
+          }
+        );
+      },
+      put: (added) => putIn(file, tag, added.map(asProp)),
+      say: asProp,
+      styleAt: (code) => styleIn(file.text, code),
+      nameFor(name, other) {
+        // What's imported is only there in the template with `setup`.
+        if (!template.isSetup) throw new Unclear("No way to give it.");
+        // A template can have a name that isn't in the script, like a prop.
+        const isTaken = (it: string) =>
+          new RegExp(`(?<![\\w$-])${it}(?![\\w$-])`).test(file.text);
+        if (!isTaken(name)) return name;
+        if (isTaken(other)) throw new Unclear("Both names are taken.");
+        return other;
+      },
+    }));
 }
 
 // ---- The elements ----
@@ -131,9 +170,9 @@ const isOwnName = ({ tree }: File, tag: string) =>
  * Whether a tag is that element. One of a library's component is when the
  * element has what's written on the tag, as that got there the same way.
  */
-export function isElement(
+function isElement(
   file: File,
-  { tag, tagType, props }: Tag,
+  { tag, tagType, props }: Written,
   name: string,
   attributes: Mark["attributes"],
 ) {
@@ -164,11 +203,11 @@ const camel = (name: string) =>
   name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 /** Whether a component gives this tag what's put on it where it's used. */
-export function isHandedOn(
+function isHandedOn(
   project: Project,
   file: File,
-  tag: Tag,
-  around: Tag[],
+  tag: Written,
+  around: Written[],
   names: string[],
 ) {
   let inherits = true;
@@ -226,44 +265,64 @@ function isOff({ tree }: File) {
   );
 }
 
-/** Puts these on a tag, or takes them out where there's no value. */
-export function soundEdits(
-  file: File,
-  tag: Tag,
-  wanted: [name: string, value: string | undefined][],
-): Edit[] {
-  return wanted.map(([name, value]) => {
-    const there = givenAs(tag, name) ?? givenAs(tag, camel(name));
-    if (!there) {
-      if (value === undefined) throw new Unclear("It isn't there.");
-      return putIn(file, tag, [`${name}="${value}"`]);
-    }
-    if (there.type === 7 || !there.value)
-      throw new Unclear("It's worked out there.");
-    // The page would have it, so something keeps it from getting there.
-    if (there.value.content === value) throw new Unclear("It's there.");
-    if (value === undefined) return takeOut(file, there);
-    const { loc } = there.value;
-    return { start: startOf({ loc }), end: endOf({ loc }), text: `"${value}"` };
+/** All the words on it, or nothing for what comes from somewhere else. */
+function partsOf(tag: Written): (string | undefined)[] {
+  for (const prop of tag.props) {
+    if (prop.type === 6 && prop.name === "aria-label")
+      return [prop.value?.content];
+    if (
+      prop.type === 7 &&
+      (/^(text|html)$/.test(prop.name) ||
+        (prop.name === "bind" &&
+          (!argOf(prop)?.isStatic || argOf(prop)!.content === "aria-label")))
+    )
+      return [undefined];
+  }
+  return tag.children.flatMap((child) => {
+    if (child.type === 5) return undefined;
+    if (child.type === 2) return child.content;
+    if (child.type !== 1) return [];
+    // A slot, or something that's only there at times, or several times.
+    const isCertain =
+      child.tagType <= COMPONENT &&
+      !["if", "else-if", "else", "for"].some((name) => directive(child, name));
+    return isCertain ? partsOf(child) : undefined;
   });
 }
 
-const SAME = /^(id|type|role|title|name|href|alt|placeholder|(aria|data)-.+)$/;
+function findOn(tag: Written, name: string) {
+  const there = givenAs(tag, name) ?? givenAs(tag, camel(name));
+  if (!there) return undefined;
+  if (there.type === 7 || !there.value) return spanOf(there);
+  const { content, loc } = there.value;
+  const text = { start: startOf({ loc }), end: endOf({ loc }), value: content };
+  return { ...spanOf(there), text };
+}
 
-/** Whether an element on the page can be from a tag, by what's written on it. */
-export const fitsTag = (tag: Tag, attributes: Mark["attributes"]) =>
-  tag.props.every((prop) => {
-    if (prop.type !== 6) return true;
-    const { name } = prop;
-    const value = prop.value?.content ?? "";
-    if (name === "class") {
-      const has = (attributes.class ?? "").split(/\s+/);
-      return value.split(/\s+/).every((one) => !one || has.includes(one));
-    }
-    return (
-      name === "data-sound" ||
-      name === "data-hover-sound" ||
-      !SAME.test(name) ||
-      attributes[name] === value
-    );
-  });
+/** Every tag in a file's template. */
+export function tagsInTemplate(project: Project, file: File): Tag[] {
+  if (!file.path.endsWith(".vue")) throw new Unclear("Not a template.");
+  const check = (text: string) => templateOf(project, file.path, text);
+  return [...tagsIn(check(file.text).children)].map(({ tag, around }) => ({
+    file,
+    check,
+    start: startOf(tag),
+    // Only the helper's own marks say it all.
+    isAt: ({ place, column, code }) =>
+      !!code &&
+      place.endsWith(`:${tag.loc.start.line}`) &&
+      column === tag.loc.start.column,
+    words: () => wordsFrom(partsOf(tag)),
+    isRepeated: () => isRepeatedTag(tag, around),
+    // A file is one component.
+    isWithin: () => true,
+    isElement: (name, attributes) => isElement(file, tag, name, attributes),
+    isHandedOn: (names) => isHandedOn(project, file, tag, around, names),
+    written: () =>
+      tag.props.flatMap((prop): Added[] =>
+        prop.type === 6 ? [[prop.name, prop.value?.content ?? ""]] : [],
+      ),
+    find: (name) => findOn(tag, name),
+    put: (said) => putIn(file, tag, said),
+  }));
+}
