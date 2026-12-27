@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import {
   callTool,
   instructions,
@@ -14,13 +15,15 @@ import {
   viewMeta,
   VIEWS,
 } from "@/lib/library-view";
+import { appOf, countUse, isCheck, type Use } from "@/lib/mcp-counts";
 import { originOf } from "@/lib/origin";
 import { site } from "@/lib/site";
 
 // The library for coding agents, over MCP. Every request stands alone, so it
 // runs on any server and keeps nothing. The newest version of MCP has no
 // handshake: each request says which version it speaks. Older agents still
-// begin with `initialize`, and get the answers of their time.
+// begin with `initialize`, and get the answers of their time. How often it's
+// used is counted once an answer is on its way (`mcp-counts.ts`).
 
 const NEWEST = "2026-07-28";
 const OLDER = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -146,6 +149,10 @@ export async function POST(request: Request) {
     answer(id, isNew ? { resultType: "complete", ...result } : result);
   const keep = isNew ? { ttlMs: KEEP, cacheScope: "public" } : {};
   const origin = originOf(request);
+  const isOurs = isCheck(request);
+  const count = (use: Use, params: Record<string, string>) => {
+    if (!isOurs) after(() => countUse(use, params));
+  };
 
   switch (method) {
     case "server/discover":
@@ -157,6 +164,7 @@ export async function POST(request: Request) {
         ...keep,
       });
     case "initialize": {
+      count("mcp_connect", { app: appOf(params.clientInfo) });
       const asked = params.protocolVersion;
       return answer(id, {
         protocolVersion:
@@ -169,6 +177,12 @@ export async function POST(request: Request) {
     case "ping":
       return whole({});
     case "tools/list":
+      // There's no handshake to count, but every agent needs these first, and
+      // keeps them for a while.
+      if (isNew)
+        count("mcp_connect", {
+          app: appOf(meta["io.modelcontextprotocol/clientInfo"]),
+        });
       return whole({ tools, ...keep });
     case "tools/call": {
       const { name, arguments: args = {} } = params;
@@ -185,6 +199,11 @@ export async function POST(request: Request) {
             -32602,
             `Unknown tool: ${String(name).slice(0, 60)}`,
           );
+        // It answered, so these are names from the lists, not someone's words.
+        count("mcp_tool", {
+          tool: String(name),
+          ...(name === "add_sounds" && { set: String(args.preset) }),
+        });
         return say(
           found.text,
           found.view && { _meta: { "tonette/view": found.view } },

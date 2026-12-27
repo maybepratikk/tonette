@@ -172,8 +172,8 @@ const topics: {
         answer: (
           <>
             No. A live app sends nothing anywhere. While you build, the panel
-            asks npm for the newest version. This website counts visits and
-            presses, but never what you type.{" "}
+            asks npm for the newest version. This website counts visits, presses
+            and how often agents use the library, but never what anyone writes.{" "}
             <OutsideLink href={`${guides}/docs/privacy.md`}>
               Privacy
             </OutsideLink>{" "}

@@ -133,7 +133,7 @@ Each preset has a page, and so does each kind of sound that people look for by n
 
 - `src/lib/library-suggest.ts` picks the presets, from what's asked for and `library/characters.mjs`. One of the four is always unlike the others. `src/lib/library-ideas.ts` has which sounds each kind of app has a use for, what's easy to miss there, and the words people use.
 - Apps that can show it, such as Claude, get a small player in the chat (`src/lib/library-view.ts`). A terminal can't, so there's a link to `/library/hear` too.
-- It has no limits and no accounts, and it answers in a few milliseconds from what's in memory. Keep it that way: nothing in it may fetch or render.
+- It has no limits and no accounts, and it answers in a few milliseconds from what's in memory. Keep it that way: nothing in it may fetch or render. [Counting its uses](#agents) waits until the answer is on its way.
 
 ### The shared half
 
@@ -266,6 +266,21 @@ The live site has Google Analytics (`src/components/analytics.tsx`). Previews, a
 | `page_not_found`                          | The 404 page is shown                                            |                                                                                                                 |
 
 What people type or paste is never sent, nor which site they matched. Nothing is used for ads.
+
+### Agents
+
+What agents do at `/mcp` never passes a browser, so the server counts it (`src/lib/mcp-counts.ts`), for the same Google Analytics:
+
+| Event         | When                                  | With                                                       |
+| ------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `mcp_connect` | An app connects                       | `app`: one of the names on our list, other, or not said    |
+| `mcp_tool`    | A tool answers, but not with an error | `tool`, and `set` when `add_sounds` was asked for a preset |
+
+- They're uses, not people. Everyone has the same visitor number, so all agents together are one user in the reports, and one person can connect many times a day. Apps on the older MCP connect each time they start a session. Newer ones have no handshake, so it's when they ask for the tools, which they may keep for an hour.
+- What an app calls itself can be anything, so only the names on our list are passed on. What someone wrote never is.
+- It takes `GOOGLE_ANALYTICS_SECRET`, a Measurement Protocol secret of the site's data stream, in the host's settings for production only. Without it, and on previews or your computer, nothing is counted.
+- It's sent after the answer, so it never slows one down, and if Google can't be reached that use isn't counted.
+- When you try the live server yourself, send a `User-Agent` that starts with `tonette-check`, and it isn't counted.
 
 ## Before going public
 

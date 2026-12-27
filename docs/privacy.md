@@ -48,19 +48,19 @@ So for the people who use your app there are two entries at most, and only if th
 
 [tonette.maybepratik.com](https://tonette.maybepratik.com) is where you try the sounds. What you change there stays in your browser.
 
-| What                         | What happens to it                                                                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What you press               | Counted with Google Analytics: visits, links, copies, presets and settings. It sets cookies to tell visits apart. [The full list](development.md#whats-counted) |
-| What you type                | Not sent to Analytics, and neither is the address of a site you match. Ad features are off                                                                      |
-| What you say about your app  | Read in your browser, in the library's search. Only which kind of app it was taken for is counted, like a game or a shop                                        |
-| What an agent asks at `/mcp` | Answered and forgotten. The request can be in our host's logs for a short while                                                                                 |
-| CSS or tokens you paste      | Read in your browser, and sent nowhere                                                                                                                          |
-| A link you match             | Sent to our server, which reads the page and forgets it. The request can be in our host's logs for a short while                                                |
-| Your IP address              | Kept in the server's memory for up to a minute after you match a site, to limit how often that can be done                                                      |
+| What                         | What happens to it                                                                                                                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What you press               | Counted with Google Analytics: visits, links, copies, presets and settings. It sets cookies to tell visits apart. [The full list](development.md#whats-counted)                                                       |
+| What you type                | Not sent to Analytics, and neither is the address of a site you match. Ad features are off                                                                                                                            |
+| What you say about your app  | Read in your browser, in the library's search. Only which kind of app it was taken for is counted, like a game or a shop                                                                                              |
+| What an agent asks at `/mcp` | Answered and forgotten. [Counted with Google Analytics](development.md#agents): which app, which tool and which preset. Never what was written, or who asked. The request can be in our host's logs for a short while |
+| CSS or tokens you paste      | Read in your browser, and sent nowhere                                                                                                                                                                                |
+| A link you match             | Sent to our server, which reads the page and forgets it. The request can be in our host's logs for a short while                                                                                                      |
+| Your IP address              | Kept in the server's memory for up to a minute after you match a site, to limit how often that can be done                                                                                                            |
 
 The server that reads a page [is careful about where it goes](matching-a-site.md#safety).
 
-An ad blocker stops the counting, and everything still works.
+An ad blocker stops the counting in your browser, and everything still works.
 
 ## Clear it
 
