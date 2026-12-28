@@ -9,7 +9,7 @@ import { CommandButton } from "@/components/library/command";
 import { SoundCard } from "@/components/library/sound-card";
 import { SoundPills } from "@/components/library/sound-pills";
 import { Wave } from "@/components/library/wave";
-import { textLinkClass } from "@/components/outside-link";
+import { nameLinkClass, textLinkClass } from "@/components/outside-link";
 import { Swap } from "@/components/swap";
 import { h2Class, topBarClass } from "@/components/wide-page";
 import { choosePreset, useChosenPreset } from "@/lib/chosen-preset";
@@ -65,6 +65,16 @@ function Version({
       ref={row}
       className="relative flex h-14 items-center rounded-card bg-card pr-3 pointer-coarse:pr-2"
     >
+      {/* The name goes to the preset; the rest of the row still plays. */}
+      <Link
+        href={pageOf(id)}
+        className={cn(
+          nameLinkClass,
+          "flex h-full shrink-0 items-center pl-5.5 text-title",
+        )}
+      >
+        {name}
+      </Link>
       <button
         type="button"
         aria-label={`Play ${name}’s ${sound.replaceAll("-", " ")}`}
@@ -72,9 +82,8 @@ function Version({
           setPlays(plays + 1);
           onPlay();
         }}
-        className="flex h-full min-w-0 flex-1 items-center justify-between gap-4 rounded-card pr-3 pl-5.5 text-left text-title"
+        className="flex h-full min-w-0 flex-1 items-center justify-end rounded-card pr-3 pl-3"
       >
-        {name}
         <Wave {...sounds[sound]} plays={plays} className="w-20" />
       </button>
       <a

@@ -149,13 +149,20 @@ function PresetPage({ set, title }: { set: LibrarySet; title: string }) {
             and hear four that fit.
           </>
         }
-        className="pb-28"
       >
         <div className="grid gap-3 lg:grid-cols-3">
           {near(set.id, 3).map((set) => (
             <PresetCard key={set.id} set={set} />
           ))}
         </div>
+      </WideSection>
+      <WideSection
+        id="kinds"
+        title="One sound, in every style"
+        about={`${set.name} has a click, a notification and the rest. Hear each one beside the other presets.`}
+        className="pb-28"
+      >
+        <KindLinks />
       </WideSection>
     </WidePage>
   );
@@ -190,7 +197,8 @@ function KindPage({ kind, title }: { kind: SoundKind; title: string }) {
             <Link href="/library" className={textLinkClass}>
               the library
             </Link>{" "}
-            has all of them, in one style.
+            has all of them, in one style. Open one to hear the rest of its
+            sounds.
           </>
         }
         className="pb-28"
