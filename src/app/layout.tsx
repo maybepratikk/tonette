@@ -50,8 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${allo.variable} ${geistMono.variable}`}
     >
-      {/* Something drawn behind the page stays in front of its background. */}
-      <body className="isolate">
+      <body>
         {children}
         <DevTools />
         {/* Only the live site: not previews, nor anyone's own copy. */}

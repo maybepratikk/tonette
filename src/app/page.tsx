@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Christmas } from "@/components/christmas/christmas";
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
 import { Downloads } from "@/components/downloads";
@@ -62,7 +61,6 @@ export default async function Home() {
   const downloaded = await downloads();
   return (
     <>
-      <Christmas />
       <SectionNav sections={sections} menu="crowded" />
       <main className="pt-[max(100px,calc(env(safe-area-inset-top)+2rem))] pr-[max(1rem,env(safe-area-inset-right))] pb-40 pl-[max(1rem,env(safe-area-inset-left))] max-panel:pt-[max(56px,calc(env(safe-area-inset-top)+2rem))] max-nav:panel:pr-[calc(368px+max(1rem,env(safe-area-inset-right)))]">
         <div className="mx-auto flex w-full max-w-[480px] flex-col gap-20">

@@ -161,7 +161,6 @@ src/
     playground/              the playground: its scenes, panel and 3D
     library/                 the library: its search, cards, what they show and the address for agents
     not-found/               the 404 page's blocks, and how they fall
-    christmas/               the lights and the snow on the home page, in season
     previews/                the colophon's pictures of sites, and how they sway
   lib/
     engine.ts                the synthesizer
@@ -179,7 +178,6 @@ src/
     library-view.ts          the player that a chat with an agent shows
     library-code.ts          the player that comes with the files
     origin.ts                the address someone asked at, for the links in an answer
-    christmas.ts             when it's Christmas, and what the lights and the snow play
     store.ts                 the sounds being edited, and their history
     saved.ts                 what the browser keeps, and older versions of it
     set.ts                   the sliders for all sounds, and differences from the set
