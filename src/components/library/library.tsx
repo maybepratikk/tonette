@@ -80,6 +80,8 @@ export function Library({
   const field = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const sounds = useRef<HTMLElement>(null);
+  /** The query already counted, so Enter and a pause don't both send it. */
+  const counted = useRef("");
   const set = sets.find(({ id }) => id === chosen)!;
   // One letter is the start of too many things.
   const asked = text.trim().length > 1 ? text.trim() : "";
@@ -130,6 +132,25 @@ export function Library({
     return () => seen.disconnect();
   }, []);
   useWake();
+  useEffect(() => {
+    // Live results don't wait for Enter, so a pause is the search.
+    if (!asked) {
+      counted.current = "";
+      return;
+    }
+    if (!engine) return;
+    const query = asked;
+    const timer = setTimeout(() => {
+      if (counted.current === query) return;
+      counted.current = query;
+      // The words stay in the browser: only how it was asked, and what it found.
+      track("library_search", {
+        way: "typed",
+        result: engine.understand(query, true).first,
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [asked, engine]);
 
   const choose = (id: string) => {
     choosePreset(id);
@@ -164,8 +185,12 @@ export function Library({
     // Nearly always there, and then it's still the press that plays it.
     const { understand } = engine ?? (await loadEngine());
     const { first, sounds, fits } = understand(words);
+    const query = words.trim();
     // The words stay in the browser: only how it was asked, and what it found.
-    track("library_search", { way, result: first });
+    if (counted.current !== query) {
+      counted.current = query;
+      track("library_search", { way, result: first });
+    }
     if (first === "sound") {
       playFile(sounds[0].id in thingSounds ? THINGS : chosen, sounds[0].id);
       setCue((cue) => cue + 1);
