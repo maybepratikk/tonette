@@ -23,6 +23,20 @@ import { downloads, stars } from "@/lib/counts";
 import { exampleGroups } from "@/lib/examples";
 import { sets } from "@/lib/library";
 import { mixControls } from "@/lib/set";
+import { soundKinds } from "@/lib/sound-kinds";
+
+/** A few kinds of sound people look for by name, linked from the introduction. */
+const homeKinds = (
+  [
+    ["click-sounds", "click sounds"],
+    ["notification-sounds", "notification sounds"],
+    ["success-sounds", "success sounds"],
+    ["error-sounds", "error sounds"],
+  ] as const
+).map(([slug, text]) => ({
+  text,
+  href: `/library/${soundKinds.find((kind) => kind.slug === slug)!.slug}`,
+}));
 
 /** What the contents menu lists. */
 const sections: Section[] = [
@@ -62,16 +76,37 @@ export default async function Home() {
                 </div>
               </div>
               <p className="text-body text-pretty">
-                Design UI sound effects for your website or app. Press anything
-                below to hear it and change it, and the others move with it, so
-                they stay one set. Then install it, and tune the sounds in your
-                own app, on localhost. The ones it comes with need no audio
-                files: they’re made by code as they play. Or hear them on CDs,
-                bricks and marbles in the{" "}
+                An open source UI sound library for React, with UI sound effects
+                for web apps. Design them for your website or app: press
+                anything below to hear it and change it, and the others move
+                with it, so they stay one set. Then install it, and tune the
+                sounds in your own app, on localhost. The ones it comes with
+                need no audio files: they’re made by code as they play. Or hear
+                them on CDs, bricks and marbles in the{" "}
                 <Link href="/playground" className={textLinkClass}>
                   playground
                 </Link>
-                .
+                . For MP3s, the{" "}
+                <Link href="/library" className={textLinkClass}>
+                  library
+                </Link>{" "}
+                has{" "}
+                <Link href={homeKinds[0].href} className={textLinkClass}>
+                  {homeKinds[0].text}
+                </Link>
+                ,{" "}
+                <Link href={homeKinds[1].href} className={textLinkClass}>
+                  {homeKinds[1].text}
+                </Link>
+                ,{" "}
+                <Link href={homeKinds[2].href} className={textLinkClass}>
+                  {homeKinds[2].text}
+                </Link>{" "}
+                and{" "}
+                <Link href={homeKinds[3].href} className={textLinkClass}>
+                  {homeKinds[3].text}
+                </Link>{" "}
+                from every preset.
               </p>
             </div>
             <QuickInstall />
